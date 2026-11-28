@@ -6,7 +6,21 @@
   <description>국가 통계로 보는 시도별 아파트 공급과 주간 시세. 한국부동산원 주간 발표, 시도 공급 리포트 분기 갱신, 이달의 통계를 알립니다.</description>
   <language>ko</language>
   <atom:link href="https://www.agongmap.co.kr/feed.xml" rel="self" type="application/rss+xml"/>
-  <lastBuildDate>Thu, 26 Nov 2026 00:00:00 +0900</lastBuildDate>
+  <lastBuildDate>Sun, 29 Nov 2026 00:00:00 +0900</lastBuildDate>
+  <item>
+    <title>광명 아파트 입주물량, 2027년 적정물량의 205% 뒤 신축이 끊깁니다</title>
+    <link>https://www.agongmap.co.kr/city/gwangmyeong-2027-moveins/</link>
+    <guid isPermaLink="false">agongmap-content-city-gwangmyeong-2027-moveins</guid>
+    <pubDate>Sun, 29 Nov 2026 00:00:00 +0900</pubDate>
+    <description>광명 아파트 입주는 2027년 4,983세대로 한 해 적정물량의 205%가 대단지 두 곳에 몰립니다. 2028년 상반기까지 공개된 목록에는 광명 입주 단지가 없어, 입주장이 지나면 신축이 다시 귀해집니다.</description>
+  </item>
+  <item>
+    <title>파주 아파트 입주물량, 2027년 운정3지구 입주장 뒤 목록이 비어 있습니다</title>
+    <link>https://www.agongmap.co.kr/city/paju-2027-moveins/</link>
+    <guid isPermaLink="false">agongmap-content-city-paju-2027-moveins</guid>
+    <pubDate>Sun, 29 Nov 2026 00:00:00 +0900</pubDate>
+    <description>파주 아파트 입주는 2027년 4,619세대로 한 해 적정물량의 107%입니다. 대부분 운정3지구 물량이고, 2028년 상반기까지 공개된 목록에는 뒤를 잇는 파주 단지가 없습니다.</description>
+  </item>
   <item>
     <title>주간 아파트가격 동향 2026년 11월 넷째 주 · 전국·서울 아파트 시세 지도</title>
     <link>https://www.agongmap.co.kr/weekly/</link>
