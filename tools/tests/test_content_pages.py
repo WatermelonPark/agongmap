@@ -556,8 +556,9 @@ def test_chart_numbers_come_from_the_data_files():
         assert {y: v for y, v in pts.items() if v is not None} == {y: v for y, v in f['by_year'].items()}, \
             '%s: 막대가 by_year 와 다르다' % name
         # 빈 해(None)는 첫 해와 끝 해 사이에서 목록에 없는 해뿐이다(2026-11-12 대표 결정 '빈 해를 입주 예정 없음으로' —
-        # 변이(실제로 확인): CT.year_span 대신 옛 sorted(by) 로 되돌리면 아래 단정이, 빈 해를 0 으로 채우면 위 단정이 빨개진다)
-        ys = sorted(int(y) for y in f['by_year'])
+        # 변이(실제로 확인): CT.year_span 대신 옛 sorted(by) 로 되돌리면 아래 단정이, 빈 해를 0 으로 채우면 위 단정이 빨개진다).
+        # 범위에는 공개 목록이 끝까지 덮는 해(CT.covered_years)도 든다 — 단지가 없어도 '입주 예정 없음'으로 확정된 해다(11-29).
+        ys = sorted({int(y) for y in f['by_year']} | {int(y) for y in CT.covered_years(data, f)})
         assert sorted(y for y, v in pts.items() if v is None) == \
             [str(y) for y in range(ys[0], ys[-1] + 1) if str(y) not in f['by_year']], name
         assert list(pts) == [str(y) for y in range(ys[0], ys[-1] + 1)], name
