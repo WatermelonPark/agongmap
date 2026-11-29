@@ -988,7 +988,7 @@ def test_a_city_not_collected_yet_is_a_wait_not_an_error(tmp_path):
     검사는 경고로 넘기고(종료 코드 0) 생성기는 그 글만 건너뛴다.
     무엇을 바꾸면 빨개지나: PendingCity 를 다시 TableError 로 되돌리거나, 모르는 이름까지 기다림으로
     넘기면(오타가 통과한다), 검사기가 기다림을 고칠 곳으로 세면.
-    픽스처: 도시 자료에 없는 실재 시군구(군포)와 아예 없는 이름을 각각 자리표로 쓴다.
+    픽스처: 도시 자료에 없는 실재 시군구(이름표에서 아직 수집되지 않은 시 이름 하나)와 아예 없는 이름을 각각 자리표로 쓴다.
     """
     import make_city_moveins as MCM
     # 기다림은 TableError 의 하위여야 한다 — 생성기는 그것으로 '그 글만 건너뛰기' 를 한다.
@@ -996,7 +996,11 @@ def test_a_city_not_collected_yet_is_a_wait_not_an_error(tmp_path):
     assert issubclass(CT.PendingCity, CT.TableError), 'PendingCity 가 TableError 의 하위가 아니다'
     data = CT.load()
     have = set((data.get('cities') or {}).get('cities') or {})
-    pend = next((n for n in ('군포', '시흥', '광명', '구리') if n not in have and MCM.sido_of(n)), None)
+    # 후보를 손으로 적지 않는다 — 예전엔 네 곳(군포·시흥·광명·구리)을 적어 두었는데 도시 글이 늘어 넷이 모두 수집되자
+    # 이 시험이 건너뜀(=CI 실패)이 되어 원고 발행 게이트를 막았다(2026-11-29, 발행 런 46209874152). 이름표의 시 이름 가운데
+    # 아직 자료에 없는 곳을 데이터에서 고른다.
+    names = MCM.sgg_names()
+    pend = next((n for n in sorted(set(names.values())) if n not in have and MCM.collectable(n, names)), None)
     if not pend:
         pytest.skip('자료에 없는 실재 시군구를 찾지 못했다')
     for kind, args in (('moveins', [pend, '2027']), ('share', [pend, '2027']), ('need', [pend])):
