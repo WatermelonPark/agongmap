@@ -153,10 +153,25 @@ def _city_years(f, year=None):
 NO_MOVEIN = '입주 예정 없음'
 
 
-def year_span(by):
-    """by(연도 → 세대)의 첫 해부터 끝 해까지 모든 해 — 빠진 해는 값 None."""
-    ys = sorted(int(y) for y in by)
+def year_span(by, also=()):
+    """by(연도 → 세대)의 첫 해부터 끝 해까지 모든 해 — 빠진 해는 값 None. also 의 해도 범위에 넣는다(값은 by 를 따른다)."""
+    ys = sorted({int(y) for y in by} | {int(y) for y in also})
     return [(str(y), by.get(str(y))) for y in range(ys[0], ys[-1] + 1)] if ys else []
+
+
+def covered_years(data, f):
+    """글의 3년 창 첫 해부터, 공개 목록이 끝까지 덮는 해들(_listed). 덮는 해에 단지가 없으면 그 해는 '입주 예정 없음'이다.
+
+    왜 여는가(2026-11-29 대표 지시 '새 아파트 없는 도시' 글 틀). 표·그림은 단지가 있는 해만 그렸다. 2027년 입주가 하나도 없는
+    도시(목포처럼 2026년 12월 한 건뿐)는 그림에 2026년 막대 하나만 남아, 정작 제목이 말하는 2027년이 화면에서 사라졌다. 단지가
+    하나도 없는 도시는 그림이 '연도별 입주물량이 없다'로 막히고 연도별 표는 빈 표로 나갔다. 목록이 덮는 해는 단지가 없어도
+    자리를 둔다 — 값을 0 으로 꾸미지 않고 NO_MOVEIN 으로 적는다(2026-11-12 결정과 같은 뜻).
+    """
+    out, y = [], _first_year(data)
+    while _listed(f, y):
+        out.append(str(y))
+        y += 1
+    return out
 
 
 # 첫 인자로 **도시 이름**이 올 수 있는 자리표 종류. 수집기(make_city_moveins)가 원고에서 도시를
@@ -236,6 +251,9 @@ def city_moveins(data, f, name, year=None):
                 if r['ym'].startswith(str(year)):
                     q['%sQ%d' % (year, (int(r['ym'][5:7]) - 1) // 3 + 1)] = \
                         q.get('%sQ%d' % (year, (int(r['ym'][5:7]) - 1) // 3 + 1), 0) + r['n']
+            if not q and _listed(f, year):
+                raise TableError('%s년 %s 에는 입주 예정 단지가 없다(%s) — 쪼갤 것이 없으니 표 대신 문장으로 쓸 것'
+                                 % (year, name, _upto(f)))
             if not q:
                 raise TableError('%s년 %s 입주 예정이 자료에 없다' % (year, name))
             rows = [[k, num(v)] for k, v in sorted(q.items())]
@@ -248,8 +266,11 @@ def city_moveins(data, f, name, year=None):
         rows.append(['합계', num(tot)])
         return (['지역', '세대'], rows, _city_note(f))
     by = _city_years(f)
+    span = year_span(by, covered_years(data, f))
+    if not span:
+        raise TableError('%r 의 연도별 입주물량이 없다(%s)' % (name, _upto(f)))
     rows = [[y, num(v), '%d%%' % int(round(v / float(f['need']) * 100))] if v is not None else [y, NO_MOVEIN, '—']
-            for y, v in year_span(by)]
+            for y, v in span]
     return (['연도', '세대', '적정물량 대비'], rows,
             '한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 적정물량 %s세대(%s, 인구 %s년 %d월)'
             % (num(f['need']), f.get('need_note') or '', f['pop_prd'][:4], int(f['pop_prd'][4:])))
@@ -406,6 +427,11 @@ def city_peak(data, f, year=None):
 def city_complexes(data, f, year=None):
     """단지 목록 표(입주월·단지·구·세대). 연도를 주면 그 해만."""
     rows = [r for r in (f.get('rows') or []) if not year or r['ym'].startswith(str(year))]
+    if not rows and year and _listed(f, year):
+        # 목록이 그 해를 덮는데 단지가 없다 — 오류가 아니라 '입주 예정 없음'이다. 다만 빈 표는 읽을 것이 없으니 표 대신
+        # 문장으로 쓰게 이끈다(값은 {{v:moveins:도시:연도}} 가 '0세대'를 낸다).
+        raise TableError('%s년에는 입주 예정 단지가 없다(%s) — 단지 표 대신 문장으로 쓸 것. 숫자가 필요하면 '
+                         '{{v:moveins:도시:%s}}(0세대)' % (year, _upto(f), year))
     if not rows:
         raise TableError('단지 목록이 비었다(%s년)' % year if year else '단지 목록이 비었다')
     if len({(r.get('gu') or '') for r in rows}) < 2:   # 구가 갈리지 않으면 그 열은 전부 같은 값이다
@@ -855,17 +881,25 @@ def _chart_moveins(data, name, year=None):
         by = {r[0]: int(r[1].replace(',', '')) for r in rows if r[0] != '합계'}
         part = {r[0] for r in rows if r[0] != '합계' and '일부 분기' in r[2]}
         need = None
-    if not by:
+    covered = covered_years(data, f) if f else []
+    if not by and not covered:
         raise TableError('%r 의 연도별 입주물량이 없다' % name)
     year = str(year or _first_year(data))
     # 덜 찬 해를 한 해 물량처럼 그리지 않는다 — 창이 끝나는 해(예: 2029)는 분기 몇 개만 들어와 있다(백로그 59).
-    pts = year_span(by) if f else [(y, by[y]) for y in sorted(by) if y not in part]
+    pts = year_span(by, covered) if f else [(y, by[y]) for y in sorted(by) if y not in part]
+    if pts and all(v is None for _, v in pts):
+        # 막대가 하나도 없는 그림은 '없음' 글자와 적정물량 선만 남아 깨진 그림처럼 보였다(2026-11-29 시안 확인). 같은 말을
+        # 연도별 표가 '입주 예정 없음' 줄로 분명하게 한다.
+        raise TableError('%r 는 목록이 덮는 해(%s년)에 입주 예정이 하나도 없다 — 막대 없는 그림 대신 표 '
+                         '{{table:moveins:%s}} 를 쓸 것' % (name, '·'.join(y for y, _ in pts), name))
     cards = []
     if year in by and year not in part:
         # 카드 이름에 도시를 적는다 — 단지·GTX 글에서 '2027년 입주 640세대'가 그 단지 세대수로 읽혔다(2026-10-30 디자인 리뷰).
         cards.append(('%s %s년 입주' % (name, year), num(by[year]) + '세대'))
         if need:
             cards.append(('적정물량 대비', '%d%%' % int(round(by[year] / float(need) * 100))))
+    elif year in covered:
+        cards.append(('%s %s년 입주' % (name, year), NO_MOVEIN))   # 목록이 덮는데 단지가 없다 — 0 으로 꾸미지 않는다
     for what in ('전세', '매매'):           # 전세 계열이 없는 도시는 매매로 대신한다
         try:
             # 카드에는 짧은 형태만 — '(10월 19일 조사)' 까지 넣으면 좁은 화면에서 카드가 세 줄이 된다.
