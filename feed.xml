@@ -6,7 +6,21 @@
   <description>국가 통계로 보는 시도별 아파트 공급과 주간 시세. 한국부동산원 주간 발표, 시도 공급 리포트 분기 갱신, 이달의 통계를 알립니다.</description>
   <language>ko</language>
   <atom:link href="https://www.agongmap.co.kr/feed.xml" rel="self" type="application/rss+xml"/>
-  <lastBuildDate>Sun, 29 Nov 2026 00:00:00 +0900</lastBuildDate>
+  <lastBuildDate>Mon, 30 Nov 2026 00:00:00 +0900</lastBuildDate>
+  <item>
+    <title>동두천 아파트 입주물량, 2027년 입주는 민간임대 한 곳입니다</title>
+    <link>https://www.agongmap.co.kr/city/dongducheon-2027-moveins/</link>
+    <guid isPermaLink="false">agongmap-content-city-dongducheon-2027-moveins</guid>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 +0900</pubDate>
+    <description>동두천의 2027년 아파트 입주는 236세대로 한 해 적정물량의 34%입니다. 그마저 12월 민간임대 한 곳이라, 사서 들어갈 새 아파트는 목록에 없습니다.</description>
+  </item>
+  <item>
+    <title>제천 아파트 입주물량, 2027년 입주는 공공임대 두 곳 92세대입니다</title>
+    <link>https://www.agongmap.co.kr/city/jecheon-2027-moveins/</link>
+    <guid isPermaLink="false">agongmap-content-city-jecheon-2027-moveins</guid>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 +0900</pubDate>
+    <description>제천의 2027년 아파트 입주는 92세대로 한 해 적정물량의 9%입니다. 12월 공공임대 두 곳이 전부라, 누구나 사거나 세 들 새 아파트는 목록에 없습니다.</description>
+  </item>
   <item>
     <title>안동 아파트 입주물량, 2027년 두 단지 뒤 목록이 비어 있습니다</title>
     <link>https://www.agongmap.co.kr/city/andong-2027-moveins/</link>
