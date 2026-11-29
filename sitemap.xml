@@ -684,6 +684,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/city/sokcho-2027-moveins/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/city/yeoju-2027-moveins/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-11-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -805,14 +819,7 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/city/sokcho-2027-moveins/</loc>
-    <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.agongmap.co.kr/city/yeoju-2027-moveins/</loc>
+    <loc>https://www.agongmap.co.kr/city/donghae-2027-moveins/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
