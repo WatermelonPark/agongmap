@@ -434,6 +434,8 @@ def test_city_values_agree_with_the_city_tables():
             '%s: need 가 moveins 표 각주와 다르다 (%s / %s)' % (name, CT.value(data, 'need', [name]), note)
         # share: 그 해 행의 '적정 대비' 칸과 같은가
         got = [r for r in rows if r[1] != CT.NO_MOVEIN]          # 입주 예정이 없는 해(자리만 둔 행)는 share 가 없다
+        if not got:          # 새 아파트가 없는 도시(원고 규칙 7절, #223) — 표에 '입주 예정 없음' 줄뿐이라 견줄 share·peak 가 없다
+            continue
         year = got[1][0] if len(got) > 1 else got[0][0]
         want = dict((r[0], r[2]) for r in got)[year]
         assert CT.value(data, 'share', [name, year]) == want, \
@@ -522,6 +524,8 @@ def test_city_tables_drop_empty_columns_and_say_what_the_list_covers():
         pytest.skip('도시 자료가 없다')
     saw_gu = saw_flat = False
     for name, f in sorted(cities.items()):
+        if not f['rows']:    # 새 아파트가 없는 도시(7절) — 단지 표를 쓸 수 없고 검사가 막는다(test_city_no_movein)
+            continue
         head, rows, note = CT.table(data, 'complexes', [name])
         gus = {(r.get('gu') or '') for r in f['rows']}
         if len(gus) < 2:
@@ -551,6 +555,8 @@ def test_chart_numbers_come_from_the_data_files():
     if not cities:
         pytest.skip('도시 자료가 없다')
     for name, f in sorted(cities.items()):
+        if not f['by_year']:  # 막대가 하나도 없는 도시(7절) — 그림은 검사가 막고 표를 쓴다(test_city_no_movein)
+            continue
         spec = CT.chart(data, 'moveins', [name])
         pts = dict(spec['series'][0]['points'])
         assert {y: v for y, v in pts.items() if v is not None} == {y: v for y, v in f['by_year'].items()}, \
