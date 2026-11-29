@@ -1,0 +1,92 @@
+# -*- coding: utf-8 -*-
+"""청약홈이 빈 목록을 줄 때(city_movein.fetch · make_city_moveins.build) — 2026-11-29 경기 0건 사고.
+
+그날 00:21·00:29 원고 발행 런에서 경기 청약홈이 HTTP 200 에 0건을 줬고, 수집기가 그것을 '공고 없음'으로 써서
+시흥 2028·2029년과 하남 전체가 자료에서 사라졌다(같은 날 다시 받으니 945건). 여기서 지키는 것:
+  ① 빈 목록이면 한 번 더 받는다 — 두 번째가 차면 그대로 쓴다.
+  ② 두 번 다 비거나 알린 수보다 덜 차면 SourceEmpty 로 멈추고, 캐시를 쓰지 않는다.
+  ③ build 는 그 시도의 도시에 지난 값을 두고, 다른 시도는 그대로 갱신한다.
+
+무엇을 깨뜨리면 빨개지나(실제로 확인): fetch 의 재시도 루프를 한 번으로 줄이면 ①이, 빈 목록 검사를 지우면 ②가,
+build 의 SourceEmpty 처리를 지우면 ③이 빨개진다.
+"""
+import json
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import city_movein as C          # noqa: E402
+import make_city_moveins as M    # noqa: E402
+
+
+def _row(i):
+    return {'HOUSE_NM': '단지%d' % i, 'HSSPLY_ADRES': '경기도 시흥시 정왕동 %d' % i,
+            'MVN_PREARNGE_YM': '202812', 'TOT_SUPLY_HSHLDCO': '100', 'RCRIT_PBLANC_DE': '2026-01-01'}
+
+
+@pytest.fixture
+def src(monkeypatch, tmp_path):
+    """청약홈 응답을 차례로 꺼내 주는 가짜 원천. 전국 표 둘(_NATION)은 미리 채워 부르지 않는다."""
+    replies = []
+    calls = []
+
+    def fake_get(url, params):
+        assert url == C.CH_API
+        calls.append(params['page'])
+        return replies.pop(0)
+
+    monkeypatch.setattr(C, '_get', fake_get)
+    monkeypatch.setattr(C, 'CACHE', str(tmp_path / 'cache'))
+    monkeypatch.setattr(C, 'CH_RETRY_SEC', 0)
+    monkeypatch.setattr(C, '_NATION', {'occ': [], 'pop': []})
+    return replies, calls, tmp_path
+
+
+def _page(rows, match):
+    return {'data': rows, 'matchCount': match, 'totalCount': 9999}
+
+
+def test_empty_first_reply_is_fetched_again(src):
+    replies, calls, tmp = src
+    replies += [_page([], 0), _page([_row(1), _row(2)], 2)]
+    raw = C.fetch('경기')
+    assert len(raw['ch']) == 2 and calls == [1, 1]
+    assert os.path.exists(os.path.join(C.CACHE, '경기.json'))
+
+
+def test_empty_twice_raises_and_writes_no_cache(src):
+    replies, calls, tmp = src
+    replies += [_page([], 0), _page([], 0)]
+    with pytest.raises(C.SourceEmpty):
+        C.fetch('경기')
+    assert not os.path.exists(os.path.join(C.CACHE, '경기.json'))
+
+
+def test_short_list_counts_as_failure(src):
+    """원천이 3건이라 알렸는데 2건에서 끊기면(다음 쪽이 비면) 그것도 받기 실패다."""
+    replies, calls, tmp = src
+    replies += [_page([_row(1), _row(2)], 3), _page([], 3),
+                _page([_row(1), _row(2)], 3), _page([], 3)]
+    with pytest.raises(C.SourceEmpty):
+        C.fetch('경기')
+
+
+def test_build_keeps_last_values_for_the_empty_sido_only(monkeypatch, tmp_path):
+    out = tmp_path / 'city_moveins.json'
+    last = {'시흥': {'sido': '경기', 'by_year': {'2028': 500}}, '김해': {'sido': '경남', 'by_year': {'2028': 1}}}
+    out.write_text(json.dumps({'cities': last}, ensure_ascii=False), encoding='utf-8')
+    monkeypatch.setattr(M, 'OUT', str(out))
+
+    def fake_fetch(sido):
+        if sido == '경기':
+            raise C.SourceEmpty('청약홈 경기 공고 0건')
+
+    monkeypatch.setattr(M.CMV, 'fetch', fake_fetch)
+    monkeypatch.setattr(M, 'city_facts', lambda city, sido, start: {'sido': sido, 'fresh': True})
+    body = M.build({'시흥': '경기', '하남': '경기', '김해': '경남'}, '2026-11', fetch=True)
+    got = body['cities']
+    assert got['시흥'] == last['시흥']          # 지난 값을 둔다
+    assert '하남' not in got                      # 지난 값이 없는 새 도시는 이번 회차에 빠진다
+    assert got['김해'] == {'sido': '경남', 'fresh': True}   # 다른 시도는 그대로 갱신

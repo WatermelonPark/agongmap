@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -82,19 +83,48 @@ def _pop_all():
     return _NATION['pop']
 
 
+class SourceEmpty(Exception):
+    """청약홈이 오류 없이 빈 목록(또는 알린 수보다 덜 찬 목록)을 줬다. '공고 없음'이 아니라 받기 실패다.
+
+    왜: 2026-11-29 00:21·00:29 원고 발행 런에서 경기 청약홈이 HTTP 200 에 0건을 줬다. 같은 밤 다른 시도와 그날 저녁
+    배치의 경기는 정상이었다(같은 날 다시 받으니 945건). 수집기는 그 0건을 '공고 없음'으로 받아 캐시와 자료 파일에 썼고,
+    경고가 없어 원고 검사가 '2028·2029년 입주 예정이 자료에 없다'로 멈출 때까지 아무도 몰랐다. 그래서 하남·구리 글을 내렸다.
+    청약홈 표는 2020년부터 쌓인 표라 시도 하나가 0건인 일은 없다 — 빈 목록은 실패로 본다."""
+
+
+CH_TRIES = 2          # 한 번 더 받는다. 일시 장애는 몇 초~몇 분이라, 두 번째도 비면 그 시도는 이번 회차에 지난 값을 둔다.
+CH_RETRY_SEC = 20
+
+
+def _ch_area(area):
+    """청약홈 공고를 지역 이름 하나로 끝까지 받는다. (받은 행, 원천이 알린 행 수)."""
+    got, page, want = [], 1, 0
+    while page <= 40:
+        d = _get(CH_API, {'page': page, 'perPage': 500, 'cond[SUBSCRPT_AREA_CODE_NM::EQ]': area})
+        want = d.get('matchCount', d.get('totalCount', 0)) or 0
+        got += d.get('data') or []
+        if len(got) >= want or not d.get('data'):
+            break
+        page += 1
+    return got, want
+
+
 def fetch(sido):
     """sido(사이트 시도 키, '대구'·'전남광주')의 원천을 받아 캐시에 쓴다. 입주예정물량정보는 전국을 다 받는다(도 안 몫에 쓴다).
     청약홈은 원천 지역 이름마다 받아 합친다(source_names). 전국 표 둘은 한 실행에 한 번만 받는다(_NATION)."""
     occ = _occ_all()
     ch = []
     for area in source_names(sido):
-        got, page = [], 1
-        while page <= 40:
-            d = _get(CH_API, {'page': page, 'perPage': 500, 'cond[SUBSCRPT_AREA_CODE_NM::EQ]': area})
-            got += d.get('data') or []
-            if len(got) >= d.get('matchCount', d.get('totalCount', 0)) or not d.get('data'):
+        for attempt in range(CH_TRIES):
+            got, want = _ch_area(area)
+            if got and len(got) >= want:
                 break
-            page += 1
+            if attempt + 1 < CH_TRIES:
+                time.sleep(CH_RETRY_SEC)
+        else:
+            # 캐시를 쓰기 전에 멈춘다 — 빈 목록을 캐시에 남기면 다음 '캐시로 다시 만들기'도 같은 빈 값을 읽는다.
+            raise SourceEmpty('청약홈 %s 공고 %d건(원천이 알린 수 %d) — %d번 받아도 차지 않았다'
+                              % (area, len(got), want, CH_TRIES))
         ch += got
     pop = _pop_all()
     os.makedirs(CACHE, exist_ok=True)

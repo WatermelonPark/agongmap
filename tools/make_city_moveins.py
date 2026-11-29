@@ -209,15 +209,25 @@ def build(cities, start, fetch=False, keep=None):
     때문에 열세 도시를 다시 받지 않고, 글이 올라온 날에 다른 글의 숫자가 따라 바뀌지도 않는다.
     """
     keep = keep or {}
-    out, done = {}, set()
+    out, done, empty = {}, set(), set()
     old = (_read(OUT) or {}).get('cities') or {}
     for city, sido in sorted(cities.items()):
         if city in keep:
             out[city] = keep[city]
             continue
         if fetch and sido not in done:
-            CMV.fetch(sido)          # 시도 하나당 한 번만 받는다(원천은 시도 단위 캐시)
-            done.add(sido)
+            done.add(sido)           # 시도 하나당 한 번만 받는다(원천은 시도 단위 캐시). 실패해도 다시 받지 않는다
+            try:
+                CMV.fetch(sido)
+            except CMV.SourceEmpty as e:
+                # 빈 목록을 '공고 없음'으로 쓰지 않는다. 그 시도의 도시는 지난 값을 두고, 지난 값이 없는 새 도시는
+                # 이번 회차에 빠진다 — 원고 검사가 '자료에 없다'로 멈추는 쪽이 틀린 숫자로 발행하는 쪽보다 낫다.
+                empty.add(sido)
+                print('::warning::%s — %s 의 도시는 지난 값을 둔다' % (e, sido))
+        if sido in empty:
+            if city in old:
+                out[city] = old[city]
+            continue
         try:
             out[city] = city_facts(city, sido, start)
         except (IOError, OSError):
