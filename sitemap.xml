@@ -789,6 +789,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/city/gwacheon-2027-moveins/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/city/osan-2027-moveins/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-11-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -910,14 +924,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/city/gwacheon-2027-moveins/</loc>
+    <loc>https://www.agongmap.co.kr/city/gimje-2027-moveins/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/city/osan-2027-moveins/</loc>
+    <loc>https://www.agongmap.co.kr/city/gyeryong-2027-moveins/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
