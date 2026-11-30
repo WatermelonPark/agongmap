@@ -53,12 +53,16 @@ TEMPLATE = os.path.join(ROOT, 'tools', 'templates', 'weekly.html')
 SIDO = [z for z in SZ.DISPLAY_ORDER if z not in SZ.AGG]
 
 
-def load():
-    adv = AIO.load_adv(os.path.join(ROOT, 'data.js'))
-    h = HS.home_source()
-    m = re.search(r'const SGG_QNAME=(\{.*?\});', h)
+def sgg_names():
+    """시군구 이름표(홈 SGG_QNAME) {코드: 이름}. split_data 의 홈 주간 묶음(ADV.brief)과 이 페이지가 같은 표를 읽는다."""
+    m = re.search(r'const SGG_QNAME=(\{.*?\});', HS.home_source())
     if not m:
         raise SystemExit('홈 스크립트(home-stats.js, home_src 경유)에서 SGG_QNAME 을 찾지 못했다 — 시군구 이름표 위치가 바뀌었는지 볼 것')
+    return json.loads(m.group(1))
+
+
+def load():
+    adv = AIO.load_adv(os.path.join(ROOT, 'data.js'))
     # 다음 발표가 연휴에 걸리는지는 배치가 특일정보 API 로 채운 ADV.holidays 로 본다(홈 JS 와 같은 입력).
     # 반환 모양(W, Q)을 바꾸지 않으려고 W 사본에 얹는다 — 합성 픽스처처럼 없으면 공휴일 없음으로 본다.
     W = dict(adv['weekly'], holidays=adv.get('holidays') or [])
@@ -66,7 +70,7 @@ def load():
     mrows = (adv.get('monthly') or {}).get('rows') or []
     if mrows:
         W['mfirst'] = str(mrows[0]['p'])
-    return W, json.loads(m.group(1))
+    return W, sgg_names()
 
 
 def pv2r(v):
