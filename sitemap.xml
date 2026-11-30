@@ -831,6 +831,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/city/chilgok-2027-moveins/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/city/muan-2027-moveins/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-11-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -952,14 +966,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/city/chilgok-2027-moveins/</loc>
+    <loc>https://www.agongmap.co.kr/city/eumseong-2027-moveins/</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/city/muan-2027-moveins/</loc>
+    <loc>https://www.agongmap.co.kr/city/hongseong-2027-moveins/</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
