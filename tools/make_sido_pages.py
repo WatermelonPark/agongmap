@@ -157,6 +157,14 @@ def zone_js():
         'var b=document.createElement("button");b.type="button";b.className="zp-more";b.textContent="글 "+n+"편 모두 보기";'
         'b.addEventListener("click",function(){sec.classList.remove("zp-cut");b.remove();});'
         'g.parentNode.insertBefore(b,g.nextSibling);});\n'
+        '/* 절 이동 줄(jump_nav) — 글 묶음이 있는 장에 \'글\' 칸을 끼우고, 지금 읽는 절에 aria-current 를 단다. 칸이 줄 밖이면 보이게 민다. */\n'
+        'var J=document.querySelector(".zjump");if(J){var PS=document.querySelector(".zposts"),C0=J.querySelector("a[href=\'#calc\']");\n'
+        'if(PS&&C0){PS.id="posts";C0.insertAdjacentHTML("afterend","<a href=\'#posts\'>글</a>");}\n'
+        'var JA=[].slice.call(J.querySelectorAll("a")),JS=JA.map(function(a){return document.getElementById(a.getAttribute("href").slice(1));}),JK=-2,JT=0;\n'
+        'var spy=function(){JT=0;var k=-1,y=J.getBoundingClientRect().bottom+16;JS.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=y)k=i;});\n'
+        'if(k===JK)return;JK=k;JA.forEach(function(a,i){if(i===k)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});\n'
+        'var w=J.firstElementChild,c=JA[k];if(w&&c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2;};\n'
+        'window.addEventListener("scroll",function(){if(!JT)JT=setTimeout(spy,80);},{passive:true});window.addEventListener("resize",spy);spy();}\n'
         '})();\n')
 
 
@@ -1076,7 +1084,7 @@ def next_links(z, weekly, stats):
     year = year_line(z, stats)
     if not cards and not year:
         return ''
-    return ('<section><div class="wrap"><h2>%s 시세도 함께</h2>%s%s</div></section>'
+    return ('<section id="price"><div class="wrap"><h2>%s 시세도 함께</h2>%s%s</div></section>'
             % (esc(SZ.disp(z)), ('<div class="zgrid zmk">%s</div>' % ''.join(cards)) if cards else '', year))
 
 
@@ -1162,6 +1170,18 @@ def page_title(z, calc, lab, p=''):
     return '%s%s 아파트 공급물량 전망, %s 적정물량 대비 %s' % ((yr + '년 ') if yr else '', SZ.disp(z), '%g년' % (calc['H'] / 4.0), lab)
 
 
+# 리포트의 절 이동 줄(2026-12-01 참고 사이트 검토) — 375px 에서 8,300px 인 장에 안에서 옮겨 다닐 길이 없었다. 첫 문단(<main> 첫 요소는
+# 숫자 문단이라는 D3 규칙) 바로 뒤에 두고 스크롤하면 위에 붙는다. 실제로 있는 절만 싣고('시세'·'시군구'가 없는 장이 있다), '글'은
+# 뒤 단계(make_content_pages)가 채운 장에서만 zone.js 가 끼운다. 지금 읽는 절 표시(aria-current)도 zone.js 다.
+JUMP = (('calc', '숫자'), ('quarter', '분기표'), ('price', '시세'), ('weekly-sgg', '시군구'), ('others', '다른 지역'))
+_JUMP_SLOT = '<!--ZJUMP-->'
+
+
+def jump_nav(page):
+    links = ''.join('<a href="#%s">%s</a>' % (i, esc(t)) for i, t in JUMP if 'id="%s"' % i in page)
+    return '<nav class="zjump" aria-label="이 리포트의 절"><div class="wrap">%s</div></nav>' % links
+
+
 def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None, maps=None):
     """시도 리포트 한 장. names 는 시군구 이름표(SGG_QNAME, /weekly/ 와 같은 MW.load 의 것) — 없으면 시군구 주간 표를 뺀다."""
     row = [x for x in calc['zones'] if x['z'] == z][0]
@@ -1208,6 +1228,7 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     # 지난 4년·앞으로 3년·3년 너머(참고) + 추정 표기. 창 너머 신호(2026-08-11 사용자)의
     # 빨간 경고 박스는 2026-09-13 대표 결정으로 이 블록의 참고 줄에 흡수했다 —
     # 인허가는 허수가 많아 경보로 보여주면 '참고로만'과 부딪친다. split_block() 참조.
+    h.append(position_strip(z, calc))
     h.append(split_block(row.get('split')))
     h.append(outlook_block(yrs_z, row.get('pbr'), calc['H']))
     h.append(split_ref_block(row.get('split')))
@@ -1232,6 +1253,7 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     h.append('</div></header><main id="main">')
     # <main> 첫 요소 = 설명 메타와 같은 조각의 숫자 문단(D3). 네이버 스니펫이 여기서 나온다.
     h.append(summary_html(parts))
+    h.append(_JUMP_SLOT)
 
     # ── 핵심 수치 ──
     # id="calc" — 홈 산출 방법 첫 항목이 이 식 블록으로 링크한다(/zone/전국/#calc, 홈 마케팅 검수 B2·TRUST-2②).
@@ -1284,7 +1306,7 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     h.append(POSTS_SLOT)   # 이 지역 글(make_content_pages 가 채운다) — 판정 숫자 바로 뒤
 
     # ── 기간별 표 ──
-    h.append('<section><div class="wrap"><h2>%s의 분기별 공급</h2>'
+    h.append('<section id="quarter"><div class="wrap"><h2>%s의 분기별 공급</h2>'
              '<p class="zsub">칸 색은 실적 구간에서는 가격 변동(매매·전세·월세), '
              '미래 구간에서는 적정물량 대비 모자란 정도입니다.</p>'
              '<div class="ztb-scroll"><table class="ztb" aria-label="%s의 분기별 공급">'
@@ -1387,7 +1409,7 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     h.append(weekly_section(z, weekly, names, monthly, maps))
 
     # ── 다른 지역 ──
-    h.append('<section><div class="wrap"><h2>다른 지역</h2><div class="zlinks">')
+    h.append('<section id="others"><div class="wrap"><h2>다른 지역</h2><div class="zlinks">')
     for o in others:
         if o['z'] == z:
             continue
@@ -1400,7 +1422,8 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
              '<a class="zback" href="/">← 전국 공급 표로 돌아가기</a></p></div></section>')
     h.append(share_section(z))
     h.append(FOOT_REPORT)
-    return ''.join(h)
+    page = ''.join(h)
+    return page.replace(_JUMP_SLOT, jump_nav(page), 1)
 
 
 def card_html(o):
@@ -1448,6 +1471,28 @@ def gauge_html(o):
     """칸 하나의 부족 정도 막대(장식 — 같은 값을 글자로 이미 말하므로 aria-hidden)."""
     return ('<span class="zg" aria-hidden="true" style="background:%s"><span class="zg-m" style="left:%.1f%%"></span></span>'
             % (gauge_bg(), _gx(o['ratio'])))
+
+
+def position_strip(z, calc):
+    """리포트 머리의 '16개 시도 가운데 위치' 한 축(2026-12-01 참고 사이트 검토). 판정 문장은 '4.2배'가 다른 곳보다 큰지 말하지 못했다 —
+    허브 칸의 막대(gauge_bg·_gx, 같은 축·같은 등급 구간) 위에 모든 시도를 눈금으로 찍고 이 지역만 굵은 표지와 이름을 단다.
+    순위 숫자는 적지 않는다: 축은 배수이고 순위의 정본은 zone_order(등급군 → 절대량)라 둘이 어긋날 수 있다. 눈금 이름(컷)은 cut_mult."""
+    me = [r for r in calc['zones'] if r['z'] == z][0]
+    if me.get('ratio') is None or not me.get('ctxt'):
+        return ''
+    m = SZ.mult_str(SZ.need_mult(me['ratio'], calc['H']))
+    lab = '%s %s %s' % (SZ.disp(z), m, me.get('cdir') or '')
+    x = _gx(me['ratio'])
+    ticks = ''.join('<i style="left:%.1f%%"></i>' % _gx(r['ratio']) for r in calc['zones']
+                    if not r.get('agg') and r['z'] != z and r.get('ratio') is not None)
+    cuts = ''.join('<small style="left:%.1f%%">%s</small>' % (_gx(c), esc(SZ.cut_mult(c, calc['H']) if c else '0'))
+                   for c in sorted(SZ.GRADE_CUTS))
+    return ('<div class="zpos"><h3>%d개 시도 가운데 위치</h3>'
+            '<div class="zp-a" role="img" aria-label="%s" style="background:%s">%s'
+            '<b class="zp-l" style="left:clamp(54px,%.1f%%,calc(100%% - 54px))">%s</b><span class="zp-m" style="left:%.1f%%"></span>'
+            '<small class="zp-e">부족</small>%s<small class="zp-e zp-r">여유</small></div></div>'
+            % (N_SIDO, esc('%d개 시도 가운데 %s의 자리 — %s. 왼쪽일수록 부족, 오른쪽일수록 여유' % (N_SIDO, SZ.disp(z), me['ctxt'])),
+               gauge_bg(), ticks, x, esc(lab.strip()), x, cuts))
 
 
 def gauge_legend_html(H=None):
@@ -1547,6 +1592,12 @@ def outlook_block(yrs, pbr=None, H=None):
 GAUGE_NOTE = '막대: 쌓인 부족이 1년 적정물량의 몇 배인지 — 왼쪽일수록 부족, 오른쪽 파란 구간은 남음.'
 
 
+def find_box():
+    """허브 머리의 찾기 상자 — 콘텐츠 허브와 같은 글자(make_content_pages.FIND_BOX). 모양(.findbox)은 app.css 에 있다."""
+    import make_content_pages as CP   # 순환 가져오기를 피해 쓸 때 가져온다(make_content_pages 가 이 모듈을 쓴다)
+    return CP.FIND_BOX
+
+
 def build_hub(calc, stats=None):
     agg = [z for z in calc['zones'] if z['agg']]
     # 시도 목록은 고정 순서로 보여준다(2026-09-13 대표 결정) — calc() 가 이미
@@ -1567,7 +1618,7 @@ def build_hub(calc, stats=None):
              '<nav class="crumb"><a href="/">아공맵</a> › <b>시도 공급 분석</b></nav>'
              '<h1>시도별 아파트 공급</h1>'
              '<p class="zlead zlead-s">앞으로 %s 공급 · %s 기준<br><span class="z-hint">지역을 누르면 그 지역 리포트가 열립니다.</span></p>'
-             '</div></header><main id="main">' % (esc(yrs), esc(calc.get('Ltxt') or calc['L'])))
+             '%s</div></header><main id="main">' % (esc(yrs), esc(calc.get('Ltxt') or calc['L']), find_box()))
     # 2026-10-06 대표 요청('텍스트 보다가 볼장 다보고 이탈하겠다'): 머리는 한 줄(긴 설명은 설명 메타에만), 칸을 바로 보이고
     # 막대·동그라미 읽는 법은 목록 아래(.zread)로 내렸다. '누르면 리포트' 안내는 머리 한 줄 — 칸마다 화살표·글을 달지 않는다(10-05 결정).
     ny = max([len(v) for v in outl.values()] or [0])

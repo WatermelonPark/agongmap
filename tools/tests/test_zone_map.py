@@ -180,7 +180,7 @@ var cw=new El({}), cm=new El({}); cw.kids={'.zm-swipe':hw}; cm.kids={'.zm-swipe'
 var sw=new El({sw:300,cw:320}), sm=new El({sw:0,cw:0}); sw.nextElementSibling=cw; sm.nextElementSibling=cm;
 var zw=new El({'data-zm':'week'}), zm=new El({'data-zm':'month',hidden:true});
 var Q={'.zm-seg button[data-zm]':[bw,bm],'.zm[data-zm]':[zw,zm],'.zwk .mm-scroll':[sw,sm]};
-var document={querySelectorAll:function(s){ return Q[s]||[]; },getElementById:function(){ return null; }};
+var document={querySelectorAll:function(s){ return Q[s]||[]; },getElementById:function(){ return null; },querySelector:function(){ return null; }};   // querySelector: 절 이동 줄이 없는 장(2026-12-01)
 var window={addEventListener:function(t,f){ win[t]=f; }};
 %s
 var out={start:[zw.hidden,zm.hidden,hw.hidden]};
