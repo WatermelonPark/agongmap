@@ -227,6 +227,39 @@ def _common_core(a, b):
     return m.size
 
 
+# 택지지구 블록 번호('A-4블록'·'A4BL'·'(RC4-1,2BL)'). 같은 블록의 공고가 이름 꼴이 달라 따로 묶일 때 블록으로 다시 맞춘다(2026-11-30).
+_BLOCK = re.compile(r'([A-Z]{1,3})\s*-?\s*(\d+(?:\s*[-,]\s*\d+)*)\s*(?:블록|블럭|BL)', re.I)
+
+
+def block_of(name):
+    """(블록 앞 지구 이름(정규화), 블록 번호) 또는 None. '시흥하중지구 A-4블록 …' → ('시흥하중', 'A4')."""
+    m = _BLOCK.search(name or '')
+    if not m:
+        return None
+    return norm(name[:m.start()]), m.group(1).upper() + re.sub(r'\s', '', m.group(2))
+
+
+def same_block(a, b, city):
+    """두 공고 이름이 같은 지구의 같은 블록인가. 블록 번호가 같고, 블록 앞 이름이 도시 이름보다 두 글자 이상 더 겹쳐야 한다 —
+    '시흥하중 A4'와 '시흥하중지구 A-4'는 같고, '시흥거모 A5'와 '시흥하중 A5'(겹침 '시흥')는 다르다."""
+    x, y = block_of(a), block_of(b)
+    if not x or not y or x[1] != y[1]:
+        return False
+    return _common_core(x[0], y[0]) >= len(city) + 2
+
+
+def _superseded(g, groups, city):
+    """같은 블록의 다른 공고 묶음이 이 묶음을 대신하는가 — 두 경우만 본다(2026-11-30 시흥 하중 A4·A1 실측).
+      · 재공고뿐인 묶음(추가입주자·잔여 등): 같은 블록 본 공고가 입주 월 여섯 달 안에 있으면 그 세대를 다시 내놓은 것이다.
+        '시흥하중지구 A-4블록 … 추가입주자모집' 61 이 '시흥하중 A4블록 …(본청약)' 390 옆에 따로 섰다.
+      · 사전청약 묶음: 같은 블록의 본청약(사전청약이 아닌 공고)이 있으면 그 공급이 본청약으로 옮겨 간 것이다. 입주 월은 대개 밀려
+        있다('성남 복정1지구 B3블록(사전청약)' 417·2026-11 → '…B3블록 엘리프 남위례역 에듀포레(본청약)' 367·2027-06)."""
+    others = [h for h in groups if h is not g and same_block(g['name'], h['name'], city)]
+    if not g['n'] and any(h['n'] and abs(_months(h['ym']) - _months(g['ym'])) <= 6 for h in others):
+        return True
+    return '사전청약' in g['name'] and any('사전청약' not in h['name'] for h in others)
+
+
 def merge(raw, city, start):
     """도시 단지 목록. city 는 주소에 들어가는 이름('대구', '청주'), start 는 'YYYY-MM'.
 
@@ -305,6 +338,7 @@ def merge(raw, city, start):
             g['n'] += n
         elif g['re_n'] is None:
             g['re_n'] = n         # 재공고뿐인 묶음은 첫 재공고 세대로 센다(본 공고가 목록 밖이다)
+    groups = [g for g in groups if not _superseded(g, groups, city)]
     for g in groups:
         if not g['n']:
             g['n'] = g['re_n'] or 0
