@@ -10,7 +10,7 @@
    도구·시험은 이 파일을 직접 열지 말고 tools/home_src.py 의 home_source() 로 읽는다(홈 스크립트에 이어 붙어 온다). */
 /* 판 표식 — home-app.js HOME_BUILD·sw.js VERSION 과 같은 값(test_home_build). 받은 뒤 홈이 견줘 다르면 한 번 새로고침한다
    (partBuildOk: 열어 둔 옛 판 탭이 배포 뒤 ?v=옛판 주소로 새 판 파일을 받는 경우). VERSION 을 올리면 여기도 같이. */
-var HOME_STATS_BUILD='v222';
+var HOME_STATS_BUILD='v223';
 /* 착공→준공 시차별 연결 강도(r) — rebuild_cycle_analysis.link45_leadtime 과 **같은 계산**(전국 착공·준공 12개월 이동평균,
    과거 = 2018.01 앞 착공, 최근 = 그 뒤)을 시차 20~50개월에 펼친 곡선. 봉우리(최강 시차)는 박지 않고 곡선에서 찾는다
    (leadPeak) — 예전엔 옛 분석값 peak_old [27,0.96] 을 따로 박아 같은 화면 주석(28개월)·정본과 갈렸다(전수리뷰 #50·#105).
@@ -831,6 +831,59 @@ function rankTables(S,unit,k){
     tbl('<span style="color:#1a5276">▼</span> 하락 TOP 10',cr.order.filter(([,v])=>pvSign(v)<0).slice(-10).reverse(),1,true,'이번 '+per+' 내린 시군구가 없다')+
     '</div>';
 }
+/* 순위 흐름 — 최근 FLOW_N 회차의 상승·하락 TOP 10 을 회차마다 한 열로(최신이 왼쪽, 2026-12-01 참고 사이트 검토). 이번 회차 표는 '어디가
+   1위인가'만 말하고 '계속 오르던 곳인가, 이번에 튀었나'는 말하지 못했다. 순위·부호·화살표는 rankTables 와 같은 규칙이다(sggRanks 의 원값
+   순위, 표시값 부호로 거른 앞 10·뒤 10, 하락 표는 많이 내린 순으로 센 이동). 최신 열에 없는 이름은 옅게 — 남은 곳과 빠진 곳이 갈린다. */
+const FLOW_N=5;
+function flowTables(S,k){
+  const met='ma', rows=S.rows, n=Math.min(FLOW_N,rows.length), R={};
+  for(let i=Math.max(0,rows.length-n-1);i<rows.length;i++)R[i]=sggRanks(S,rows[i],met);
+  const idx=[]; for(let j=0;j<n;j++)idx.push(rows.length-1-j);
+  const day=p=>/^\d{4}-\d{2}-\d{2}$/.test(p)?_md(p):_ymS(p);
+  function tbl(title,dn){
+    const cols=idx.map(i=>{ const o=R[i].order; return dn?o.filter(([,v])=>pvSign(v)<0).slice(-10).reverse():o.filter(([,v])=>pvSign(v)>0).slice(0,10); });
+    const now=new Set(cols[0].map(x=>x[0]));
+    const mv=(i,c)=>{
+      const a=R[i-1], b=R[i]; if(!a)return '';
+      if(!(c in a.rk))return '<span class="rk-new">NEW</span>';
+      const d=(dn?a.order.length-a.rk[c]+1:a.rk[c])-(dn?b.order.length-b.rk[c]+1:b.rk[c]);
+      return d>0?'<span class="rk-up">▲'+d+'</span>':d<0?'<span class="rk-dn">▼'+(-d)+'</span>':'<span class="rk-same">–</span>';
+    };
+    const h=['<div class="rank-box"><div class="rank-h">'+title+'</div><div class="rank-wrap"><table class="rank-tbl flow"><thead><tr><th>순위</th>'
+      +idx.map(i=>'<th scope="col">'+day(rows[i].p)+'</th>').join('')+'</tr></thead><tbody>'];
+    const len=Math.max.apply(null,cols.map(c=>c.length));
+    if(!len)h.push('<tr><td colspan="'+(n+1)+'" class="rk-none">'+(dn?'내린':'오른')+' 시군구가 없다</td></tr>');
+    for(let r=0;r<len;r++){
+      h.push('<tr><td>'+(r+1)+'</td>'+cols.map((L,j)=>{
+        const x=L[r]; if(!x)return '<td></td>';
+        return '<td class="fl'+(now.has(x[0])?'':' old')+'"><a class="rk-go" href="#stats-market-'+k+'~'+x[0]+'" data-code="'+x[0]+'">'+SGG_QNAME[x[0]]+'</a>'
+          +'<span class="'+(dn?'dn':'up')+'">'+pv2(x[1])+'%</span> '+mv(idx[j],x[0])+'</td>';
+      }).join('')+'</tr>');
+    }
+    h.push('</tbody></table></div></div>');
+    return h.join('');
+  }
+  return '<div class="map-rank flow">'+tbl('<span style="color:#a93226">▲</span> 상승 TOP 10 흐름',false)
+    +tbl('<span style="color:#1a5276">▼</span> 하락 TOP 10 흐름',true)+'</div>';
+}
+/* 순위 보기의 '이번 회차 | 5회 흐름' 전환과, 지도·순위를 지난 회차로 넘기는 단추(2026-12-01). 상태는 TREND[k] 에 둔다(rv·off) —
+   새로 그려도(drawNationMap) 남는다. 시군구 이력은 통계 탭이 받는 data-trend 의 최근 12회차(split_data.TREND_SGG_KEEP)다. */
+function setRankView(k,v){ TREND[k].rv=v; drawNationMap(k); }
+function mapStep(k,d){
+  const T=TREND[k], S=trendData(k).sgg; if(!S)return;
+  T.off=d===0?0:Math.max(0,Math.min(S.rows.length-1,(T.off||0)+d));
+  drawNationMap(k);
+  /* 안을 갈아 끼우므로 누르던 단추로 초점을 돌려놓는다(끝에 닿아 꺼졌으면 반대쪽) */
+  const box=document.getElementById(T.map), b=box&&(box.querySelector('[data-step="'+d+'"]:not([disabled])')||box.querySelector('[data-step]:not([disabled])'));
+  if(b)b.focus({preventScroll:true});
+}
+function mapNav(S0,off,chip,k){
+  if(S0.rows.length<2)return chip;
+  const u=k==='week'?'주':'달';
+  return '<div class="mp-nav" role="group" aria-label="회차 옮기기"><button type="button" class="mp-st" data-step="1" aria-label="지난 '+u+' 보기"'+(off>=S0.rows.length-1?' disabled':'')+'>‹</button>'
+    +chip+'<button type="button" class="mp-st" data-step="-1" aria-label="다음 '+u+' 보기"'+(off?'':' disabled')+'>›</button>'
+    +(off?'<button type="button" class="mp-st mp-new" data-step="0">최신으로</button>':'')+'</div>';
+}
 /* 지도 '옆으로 밀어 전체 보기' 안내 — 상자가 지도보다 좁을 때만. 숨은 상태(폭 0)에서는 판정하지 않고, 보일 때
    (setMarketTab·gtSet(…,'m')) 다시 판정한다. 예전엔 그릴 때 한 번만 재서, 숨은 채 그려진 월간 지도는 375px 에서 넘치는데도
    안내가 꺼진 채 굳었다(전수리뷰 #54). */
@@ -842,7 +895,9 @@ function syncSwipe(k){
   if(typeof scrollCue==='function')scrollCue(box);   // 가장자리 흐림(home-app.js) — 보일 때 다시 잰다
 }
 function drawNationMap(k){
-  const T=TREND[k], D=trendData(k), S=D.sgg; if(!S||!S.rows.length)return;
+  const T=TREND[k], D=trendData(k), S0=D.sgg; if(!S0||!S0.rows.length)return;
+  /* 지난 회차로 넘겨 보는 중이면(mapStep) 그 회차까지만 있는 것처럼 그린다 — 지도·순위·순위 변화가 한 회차를 말한다 */
+  const off=Math.min(T.off||0,S0.rows.length-1), S=off?{codes:S0.codes,rows:S0.rows.slice(0,S0.rows.length-off)}:S0;
   const row=S.rows[S.rows.length-1];
   const vma={},vje={},vwo={};
   S.codes.forEach((c,i)=>{vma[c]=row.ma[i];vje[c]=row.je[i];vwo[c]=(row.wo||[])[i];});
@@ -852,7 +907,7 @@ function drawNationMap(k){
   // 시군구 지도의 기준일이 시도 지표(R-ONE 최신)와 다를 때가 있어(예: 주간 시군구가 시도보다 늦음), 그때는 기준일 칩이
   // 시군구 날짜임을 밝힌다(mapDateChip 의 '시군구 ' 머리말 — 날짜는 시군구 하나만 적는다).
   const natP=(D.rows&&D.rows.length)?D.rows[D.rows.length-1].p:row.p;
-  const gap=natP!==row.p;
+  const gap=!off&&natP!==row.p;
   const SER=hasWo?'매매·전세·월세':'매매·전세';
   const ref=k==='week'?WK_MAP_REF:MO_MAP_REF;   // 만색 기준은 홈 지도 시세 모드(주간·월간)·히어로 배경과 한 값
   /* 그림은 홈 지도 구역 시세 지도(priceTilesHtml)와 같은 sggMapSvg(home-app.js). 칸을 누르면 그 지역 그래프(openTrendRegion). */
@@ -861,9 +916,11 @@ function drawNationMap(k){
   box.innerHTML=
     /* 기준 줄과 칸 줄의 뜻은 지도 위 한 줄(.map-top — 폭이 모자라면 꺾인다). 칸 줄의 뜻은 지도 위(2026-10-31)를 지키고 줄 수만
        줄였다(2026-11-07 디자인 검수 stats-3·8 — 375px 에서 지도 위 열 덩어리 중 둘). 순위 보기에서는 칸 줄을 숨긴다(app.css). */
-    '<div class="map-top">'+mapDateChip(row.p,SER+' · '+T.unit,gap)+
+    '<div class="map-top">'+mapNav(S0,off,mapDateChip(row.p,SER+' · '+T.unit,gap),k)+
     '<p class="map-rows">칸 숫자: '+(hasWo?'위 = 매매 · 가운데 = 전세 · 아래 = 월세':'위 = 매매 · 아래 = 전세')+'</p></div>'+
-    rankTables(S,T.unit,k)+
+    (S0.rows.length>1?'<div class="gt rk-seg" role="group" aria-label="순위 보기"><button type="button" data-rk="now" class="'+(T.rv==='flow'?'':'on')+'" aria-pressed="'+(T.rv!=='flow')+'">이번 '+(k==='week'?'주':'달')
+      +'</button><button type="button" data-rk="flow" class="'+(T.rv==='flow'?'on':'')+'" aria-pressed="'+(T.rv==='flow')+'">최근 '+Math.min(FLOW_N,S.rows.length)+(k==='week'?'주':'달')+' 흐름</button></div>':'')+
+    (T.rv==='flow'&&S0.rows.length>1?flowTables(S,k):rankTables(S,T.unit,k))+
     '<div class="cue"><div class="map-scroll">'+svg+'</div></div>'+
     /* 범례 한 줄(왼쪽 하락 → 오른쪽 상승)은 홈 시세 지도(priceTilesHtml)와 같은 .tb-key 어휘다(2026-10-30 디자인 리뷰 2차) */
     '<div class="map-suplegend"><span class="tb-key wg-key"><span class="tk"><i class="tk-d"></i>하락</span>'+
@@ -877,9 +934,14 @@ function drawNationMap(k){
     const go=()=>setRankMet(th.dataset.k,th.dataset.met);
     th.addEventListener('click',go);   // 안의 <button> 이 키보드(Enter·Space)를 클릭으로 바꿔 준다
   });
+  if(typeof linkHot==='function')linkHot(box);   // 지도 칸 ↔ 순위 줄, 흐름 표의 같은 지역을 함께 켠다(home-app.js)
   /* 지도 칸·TOP 10 지역명 → 그 지역 그래프. 상자는 그대로 두고 안만 갈아 끼우므로 한 번만 붙인다. */
   if(!box.dataset.trLink){
     box.dataset.trLink='1';
+    box.addEventListener('click',e=>{
+      const b=e.target.closest&&e.target.closest('[data-step],[data-rk]'); if(!b)return;
+      if(b.dataset.rk)setRankView(k,b.dataset.rk); else mapStep(k,+b.dataset.step);
+    });
     box.addEventListener('click',e=>onTrendLink(e,e.target.closest&&e.target.closest('.map-rank')?'rank':'stats_map'));
   }
 }

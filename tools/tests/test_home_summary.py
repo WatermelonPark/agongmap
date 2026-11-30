@@ -206,7 +206,7 @@ def test_summary_lives_in_the_map_slot_and_the_map_replaces_it():
           app.css 예약을 #map-wrap:empty 로 되돌리면 빨개진다(셋 다 확인).
     """
     s = _index()
-    m = re.search(r'<div id="map-wrap">(.*?)</div>\s*\n\s*<div id="graph-wrap">', s, re.S)
+    m = re.search(r'<div id="map-wrap">(.*?)</div>\s*\n\s*<aside class="map-side" id="map-side"', s, re.S)   # 지도 옆 목록(2026-12-01)이 뒤따른다
     assert m and m.group(1).strip().startswith(START) and m.group(1).strip().endswith(END), '표식 구간이 #map-wrap 바로 안에 있지 않다'
     js = HS.home_source()
     i = js.index('function renderSidoMap(')

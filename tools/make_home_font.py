@@ -46,6 +46,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import home_src as HS  # noqa: E402  홈 스크립트는 이 입구로만 읽는다(백로그 10)
+import site_nav as N  # noqa: E402  크기를 맞춘 대체 글꼴(FONT_FALLBACK_CSS)의 정본
 
 # 홈 CDN 링크(index.html)와 같은 판이어야 서브셋 글자와 CDN 조각 글자가 같은 모양이다 — test_home_font 가 대조한다.
 PRETENDARD = '1.3.9'
@@ -186,13 +187,15 @@ def body_stack(root=ROOT):
 
 
 def block_html(fname, urange, root=ROOT):
+    """홈 HOME_FONT 구간의 글자. 크기를 맞춘 대체 글꼴(Agong Fallback)도 여기서 같이 쓴다 — 2026-11-12 에 구간 안에 손으로 넣은 것이라
+    도구를 다시 돌리면 빠졌다(2026-12-01 확인 — 홈만 글꼴이 늦게 올 때 다시 줄바꿈된다). 홈은 app.css 를 늦게 받아 구간이 따로 싣는다."""
     url = '/%s/%s' % (FONT_DIR, fname)
     return (
         '\n<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin fetchpriority="low">\n'
         "<style>@font-face{font-family:'%s';font-style:normal;font-weight:%s;font-display:swap;"
-        "src:url(%s) format('woff2-variations'),url(%s) format('woff2');unicode-range:%s}\n"
+        "src:url(%s) format('woff2-variations'),url(%s) format('woff2');unicode-range:%s}%s\n"
         "body.home-app{font-family:'%s',%s}</style>\n"
-        % (url, FAMILY, WEIGHT, url, url, urange, FAMILY, body_stack(root)))
+        % (url, FAMILY, WEIGHT, url, url, urange, N.FONT_FALLBACK_CSS, FAMILY, body_stack(root)))
 
 
 def _source(path):

@@ -475,6 +475,39 @@
   /* minmax(0,…): 1fr 의 최소값은 표 폭이라 320px 에서 TOP 10 표가 페이지를 20px 가로로 밀었다(2026-09-23 실측). 넘치는 표는 상자 안에서 민다. */
   .map-rank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0 20px}
   @media(max-width:720px){.map-rank{grid-template-columns:minmax(0,1fr)}}
+  /* 회차 옮기기(mapNav)·순위 흐름(flowTables, 2026-12-01 참고 사이트 검토) */
+  .mp-nav{display:inline-flex;align-items:center;gap:2px;margin-left:-10px}
+  .mp-nav .map-datechip{margin:0}
+  .mp-st{min-width:40px;min-height:40px;padding:0;border:0;border-radius:var(--r-touch);background:none;color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+  .mp-st:hover:not([disabled]){background:var(--paper2)}
+  .mp-st[disabled]{color:var(--line);cursor:default}
+  .mp-st:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  .mp-st.mp-new{padding:0 10px;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  .map-top:has(.mp-nav){align-items:center;margin-bottom:4px}
+  .rk-seg{margin:4px 0 0}
+  .gsec.gm-m .rk-seg{display:none}
+  .rank-tbl.flow{min-width:600px;table-layout:fixed}
+  .map-rank.flow{grid-template-columns:minmax(0,1fr)}
+  .rank-tbl.flow th,.rank-tbl.flow td{padding:6px 8px;text-align:left;white-space:nowrap;line-height:1.35}
+  .rank-tbl.flow thead th:first-child{text-align:center}   /* 나머지 열은 모두 지역 열이라 머리도 칸과 같은 왼쪽(2026-10-31 순위 표 규칙) */
+  .rank-tbl.flow td:first-child,.rank-tbl.flow th:first-child{position:sticky;left:0;z-index:1;width:40px;background:#fff;text-align:center}
+  .rank-tbl.flow thead th:first-child{background:var(--paper2)}
+  .rank-tbl.flow td.fl a.rk-go{display:block;min-height:24px;padding:0 2px;font-weight:600;color:var(--ink)}
+  .rank-tbl.flow td.fl.old a.rk-go{font-weight:400;color:var(--ink2)}
+  .rank-tbl.flow td.fl span{font-size:13px}
+  .rank-tbl.flow td.fl span.up{color:#a93226}
+  .rank-tbl.flow td.fl span.dn{color:#1a5276}
+  .rank-tbl a.hot{background:var(--brand-bg)}
+  .tilemap.has-hot .map-scroll svg a.hot>g>rect{stroke:#1b2426;stroke-width:1.6}
+  /* 넓은 화면(1200px 이상)의 지도 보기 — 지도 오른쪽 빈 자리에 같은 회차의 TOP 10 두 표(순위 보기와 같은 표). 시세 화면 단은 함께 넓힌다 */
+  @media(min-width:1200px){
+    #view-stats .shero .wrap,#view-stats .dash .wrap{max-width:1180px}
+    #view-stats .smode{max-width:1180px}
+    #stats-market .gsec.gm-m .tilemap{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:40px;align-items:start}
+    #stats-market .gsec.gm-m .tilemap>.map-top{grid-column:1/-1}
+    #stats-market .gsec.gm-m .tilemap>.cue,#stats-market .gsec.gm-m .tilemap>.map-suplegend{grid-column:1}
+    #stats-market .gsec.gm-m .tilemap>.map-rank:not(.flow){display:grid;grid-template-columns:minmax(0,1fr);grid-column:2;grid-row:2/span 2;gap:22px;margin:0;position:sticky;top:68px}
+  }
   .rank-h{font-size:14.5px;font-weight:600;margin:0 0 8px}
   .rank-wrap{background:#fff;border-radius:0;overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line)}
   /* 넘침 표시(백로그 36-5) — 가로로 밀 것이 남은 쪽 가장자리에 그림자. 흰 덮개(local)가 끝에 닿으면 그림자(scroll)를 가린다. */
@@ -604,7 +637,7 @@
   .home{padding:0 0 40px}
   /* 내 지역 카드를 순위표로 옮긴 뒤(2026-08-02 C안) 히어로 하단이 비어 아래
      여백만 남았다 — 30 → 16으로 줄여 순위표를 끌어올린다. */
-  .home-hero{padding:56px 0 0;text-align:center;position:relative;overflow:hidden}
+  .home-hero{padding:38px 0 0;text-align:center;position:relative;overflow:hidden}   /* 56 → 38: 데이터가 첫 화면에 더 올라온다(2026-12-01) */
   .hero-map{position:absolute;inset:-8% -3%;z-index:0;opacity:.34;pointer-events:none;
     -webkit-mask-image:radial-gradient(ellipse 70% 62% at 50% 44%,#000 34%,transparent 80%);
     mask-image:radial-gradient(ellipse 70% 62% at 50% 44%,#000 34%,transparent 80%)}
@@ -692,6 +725,39 @@
   .home-sec p.map-rows{font-size:13px;line-height:1.5;color:var(--ink2);text-align:left;max-width:640px;margin:0}
   /* 홈 시세 지도 위 한 줄 = 칸 줄의 뜻(왼쪽) + 밀기 안내(오른쪽, 520px 이하) — 2026-11-07 디자인 검수 home-4 */
   .map-tiles .map-top{justify-content:space-between;margin:0 0 6px;font-size:13px;color:var(--ink2)}
+  /* 이번 주 여섯 칸(renderBrief, 2026-12-01 참고 사이트 검토) — 결론 한 줄 아래 빈 자리에 이번 주 사실을 격자로. 격자선은 칸이
+     그린다(.map-agg 와 같은 방식, test_grid_line_trick). 375px 두 열 · 768px 이상 세 열. */
+  .wb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:1px;margin:18px 0 0;text-align:left}
+  /* 세 열에서는 열마다 한 주제(전체 · 크게 · 오래)다 — 두 열에서는 줄마다 한 주제라 칸 순서는 같고 흐름만 세로로 바꾼다 */
+  @media(min-width:768px){.wb{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);grid-auto-flow:column;
+    max-width:1000px;margin-left:auto;margin-right:auto}}
+  .wb-c{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:112px;padding:12px 12px 14px;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line);color:var(--ink);text-decoration:none}
+  .wb-c:hover{background:#fff}
+  .wb-c:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  .wb-l{font-size:13px;line-height:1.4;color:var(--muted)}
+  .wb-w{font-size:16px;font-weight:600;line-height:1.35;word-break:keep-all}
+  .wb-v{font-size:15px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;word-break:keep-all}
+  .wb-s{display:block;width:100%;max-width:150px;height:26px;margin-top:auto;padding-top:6px;box-sizing:content-box}
+  .wb-s .u{fill:rgba(198,58,48,.32)}
+  .wb-s .d{fill:rgba(38,110,180,.32)}
+  .wb-s .u.l{fill:rgba(198,58,48,.95)}
+  .wb-s .d.l{fill:rgba(38,110,180,.95)}
+  .wb-s .z{stroke:var(--line);stroke-width:1;fill:none}
+  .wb-bar{display:flex;gap:1px;height:8px;margin:auto 0 0}
+  .wb-c .wb-bar{margin-top:auto}
+  .wb-bar i{display:block;min-width:1px}
+  .wb-bar .u{background:rgba(198,58,48,.78)}
+  .wb-bar .z{background:var(--bal)}
+  .wb-bar .d{background:rgba(38,110,180,.78)}
+  .home-sec p.wb-cnt{display:flex;flex-wrap:wrap;gap:0 10px;font-size:13px;line-height:1.5;color:var(--ink2);max-width:none;margin:4px 0 0}
+  .wb-cnt b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .wb-cnt b.u{color:#a93226}
+  .wb-cnt b.d{color:#1a5276}
+  .map-cnt{margin:0 0 10px}
+  .map-cnt .wb-cnt{justify-content:flex-start}
+  @media(min-width:1024px){.map-cnt{display:none}}
+  .home-sec p.wb-note{font-size:13px;line-height:1.5;color:var(--muted);max-width:1000px;margin:6px auto 0;text-align:left}
   /* 공유 버튼(B8) — /weekly/·/monthly/ 의 두 버튼(tools/page_share.py)과 같은 모양 */
   .wg-share{display:flex;gap:8px;max-width:400px;margin:14px auto 0}
   .wg-sh{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;color:var(--ink);border:1.5px solid var(--ink);
@@ -780,7 +846,7 @@ table.adv thead th:first-child{text-align:center}
 /* 단, 한 지역 표(compact)의 첫 열(날짜) 머리는 칸과 같은 왼쪽이다 — 머리 가운데·칸 왼쪽이라 열이 하나로 읽히지 않았다(2026-11-07
    디자인 검수 stats-7). 순위 표(2026-10-31 '지역 열 머리도 칸과 같은 왼쪽')와 같은 예외다. 전 지역 매트릭스는 원칙 그대로. */
 .adv-tblwrap.compact table.adv thead th:first-child{text-align:left}
-#sec-score{padding-top:22px}
+#sec-score{padding-top:10px}
 #sec-score .thead{margin-top:18px}
 
   /* ===== 공급·가격 통합표 (홈, 2026-08-06) =====================================
@@ -828,7 +894,8 @@ table.adv thead th:first-child{text-align:center}
   #view-home .agg-lk-i{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
   #view-home #lt-key .zl-d{width:12px;height:12px;margin:0 2px 0 2px;box-shadow:0 0 0 2px #263238}
   .agg-l2{display:flex;flex-direction:column;gap:1px;min-width:0}
-  .agg-n{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .agg-n{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px;letter-spacing:-.01em}
+  @media(min-width:561px){.agg-n{font-size:22px;line-height:1.3}.agg-n .agg-dir{font-size:15px;letter-spacing:0}.agg-n .agg-go{font-size:15px}}
   .agg-n.agg-old{white-space:normal}   /* 옛 캐시(cnum 없음)는 '686,396세대 부족'이 통째로 와 좁은 칸에서 줄을 바꾼다 */
   .agg-go{font-weight:500;color:var(--muted)}
   .agg-p{font-style:normal;color:var(--ink2)}
@@ -841,6 +908,7 @@ table.adv thead th:first-child{text-align:center}
     color:var(--ink2);text-align:left;background:#fff;border-left:3px solid var(--ink)}
   .home-sec .agg-how b{color:var(--ink)}
   @media(max-width:560px){
+    .agg-go{display:none}   /* 세대수를 15px 로 키우며 뺐다(2026-12-01) — 375px 칸 안 폭 91px 에 세대수만 든다. 칸 전체가 링크인 것은 그대로다 */
     .agg-dir,.agg-p{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
       overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     /* 시세 카드는 '매매 전주 대비'를 남긴다 — 숫자만 있으면 '+0.07%'가 매매인지 전세인지 알 수 없었다(2026-10-30 디자인 리뷰 2차).
@@ -857,6 +925,7 @@ table.adv thead th:first-child{text-align:center}
     .agg-l1 .sc-tier{padding:2px 3px}
   }
   @media(max-width:374px){
+    .agg-n{font-size:14px}
     .agg-a{padding:8px 5px 7px 7px}
     .agg-l1{flex-direction:column;align-items:flex-start;gap:3px}
     /* 둘째 줄로 내린 배지 위끝(28.5px)에 ⓘ 누름 면(2~30px)이 걸치지 않게 높이만 줄인다(26px — WCAG 2.5.8 24px 이상).
@@ -867,7 +936,7 @@ table.adv thead th:first-child{text-align:center}
      '686,396세대 →' 가 칸 밖으로 10px). 화살표만 감추고 여백을 줄인다 — 칸 전체가 링크인 것은 그대로다. */
   @media(max-width:359px){
     .agg-a{padding:8px 4px 7px 6px}
-    .agg-go{display:none}
+    .agg-n{font-size:13px}   /* 320px 칸(90px)에는 '764,000세대'가 13px 로 든다 */
   }
   /* 지도는 JS 가 그린다. 빈 컨테이너에 최종 높이를 미리 잡아 두지 않으면 부팅 때 아래 구역(주간 격자)이
      600~900px 밀려 CLS 0.62 가 났다(2026-09-18 Lighthouse). :empty 라 그려진 뒤엔 사라진다. 값은 실측(320·375·430·768·1280).
@@ -918,6 +987,45 @@ table.adv thead th:first-child{text-align:center}
   .map-box text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle;
     pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
   .map-box text.ml-s{font-size:11.5px}
+  .map-box text.mv{font-size:13px;font-variant-numeric:tabular-nums}   /* 이름 아래 배수(mapLabel) */
+  /* ── 지도 옆 목록(renderMapSide, 2026-12-01) ── 1023px 이하는 지도만 보이는 예전 그대로다. 1024px 이상에서만 지도 오른쪽 빈 자리에
+     둔다(홈 구역 순서는 한 단 그대로 — 지도 구역 다음이 주간 구역, test_home_desktop). 시세 지도는 세로로 길어 목록이 따라온다. */
+  .map-side{display:none}
+  @media(min-width:1024px){
+    #sec-score.vm-map .mapx{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,42%);column-gap:40px;align-items:start}
+    #sec-score.vm-map .map-side{display:block;position:sticky;top:68px;text-align:left}
+  }
+  .ms-h{display:grid;grid-template-columns:minmax(0,1fr) 78px 198px;column-gap:8px;padding:0 8px 6px}
+  .home-sec p.ms-h{font-size:13px;line-height:1.4;color:var(--muted);max-width:none;margin:0;border-bottom:1px solid var(--ink)}
+  .ms-h span:nth-child(3),.ms-n,.ms-m{text-align:right;white-space:nowrap}
+  .ms-h span:nth-child(2){text-align:center}
+  .home-sec h3.ms-g{font-size:13px;font-weight:600;line-height:1.3;margin:8px 0 2px;letter-spacing:0}
+  .home-sec h3.ms-g .sc-tier{display:inline-block;min-width:0;padding:2px 8px}
+  .ms-l,.ms-o{list-style:none;margin:0;padding:0}
+  .ms-l li+li,.ms-o li+li{border-top:1px solid var(--paper2)}
+  .ms-r{display:grid;grid-template-columns:minmax(0,1fr) 78px 138px 52px;column-gap:8px;align-items:center;min-height:34px;padding:0 8px;
+    color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
+  .ms-r b{font-weight:600;white-space:nowrap}
+  .ms-r .zl{justify-self:center;margin:0}
+  .ms-n,.ms-m{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ms-n{color:var(--ink2)}
+  .ms-m{font-weight:600}
+  .ms-r:hover,.ms-r.hot{background:var(--brand-bg)}
+  .ms-r:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  .home-sec h3.ms-t{font-size:15px;font-weight:600;line-height:1.4;margin:0 0 10px;letter-spacing:0}
+  .ms-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;margin-top:20px}
+  .ms-s h3{font-size:13px;font-weight:600;line-height:1.4;margin:0 0 4px;padding:0 0 6px;border-bottom:1px solid var(--ink);letter-spacing:0}
+  .home-sec .ms-s h3{font-size:13px;margin:0 0 2px;letter-spacing:0}
+  .ms-o .ms-r{grid-template-columns:minmax(0,1fr) auto;min-height:38px;padding:0 4px}
+  .ms-o .ms-r b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+  .ms-o .ms-n{font-weight:600}
+  :is(.ms-s,.ms-o,.wb) .u{color:#a93226}
+  :is(.ms-s,.ms-o,.wb) .d{color:#1a5276}
+  /* 짚은 칸만 남기고 나머지는 옅게 — 반투명은 겹친 도형(경기 위 서울·인천)의 색을 섞으므로 채도만 낮춘다 */
+  .map-box a.hot path{filter:brightness(.94);stroke:var(--ink);stroke-width:1.8}
+  .mapx.has-hot .map-box a:not(.hot) path{filter:saturate(.45) brightness(1.22)}
+  .mapx.has-hot .map-scroll svg a.hot>g>rect{stroke:#1b2426;stroke-width:1.6}
+  @media(prefers-reduced-motion:reduce){.map-box path{transition:none}}
   /* 지도 좌상단 오버레이(서해 빈 공간). 세로로 쌓고, 밑의 탭을 막지 않는다. */
   .map-key{position:absolute;top:2px;left:0;z-index:2;pointer-events:none;
     flex-direction:column;align-items:flex-start;gap:4px;margin:0;text-align:left}
@@ -1028,6 +1136,8 @@ table.adv thead th:first-child{text-align:center}
 }
 /*LIST_CSS_END*/
 
+  /* 허브 머리의 찾기 상자(2026-12-01) — 콘텐츠 허브는 make_content_pages.FIND_BOX_CSS 로 같은 글자를 싣는다(test_find 가 대조) */
+  .findbox{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;min-height:52px;margin:16px 0 0;padding:0 14px;box-sizing:border-box;border:1.5px solid var(--brand);border-radius:3px;background:#fff;color:var(--muted);font:inherit;font-size:16px;text-align:left;cursor:pointer}.findbox svg{flex:none;color:var(--brand)}.findbox:hover{background:var(--brand-bg)}.findbox:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   /* 시도 리포트 하단의 '이 지역 글'(백로그 50 요청 ②) — 본문과 가르는 선을 하나 둔다. */
   .zposts{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
   .zposts .crecent{max-width:none;margin:0;padding:0 0 18px}
@@ -1050,6 +1160,14 @@ table.adv thead th:first-child{text-align:center}
     border-radius:50%;background:var(--maemae);color:#fff;font-size:13px;font-weight:700;line-height:18px;text-align:center;
     pointer-events:none}
   #sec-score .tb-bar{margin-top:8px}
+  /* 단추 아래 줄 = 그 주기의 전국 값(modeVals, 2026-12-01). 값이 오기 전에도 같은 높이가 되게 빈 줄을 미리 둔다(부팅 때 아래가 밀리지 않게) */
+  #sec-score .map-mode .mm-v,#sec-score .map-mode button:not(:has(.mm-v))::after{display:block;margin-top:1px;font-size:15px;font-weight:600;
+    line-height:1.3;font-variant-numeric:tabular-nums}
+  #sec-score .map-mode button:not(:has(.mm-v))::after{content:"\00a0"}
+  #sec-score .map-mode .mm-v{color:var(--ink)}
+  #sec-score .map-mode .mm-v.u{color:#a93226}
+  #sec-score .map-mode .mm-v.d{color:#1a5276}
+  #sec-score .map-mode .on .mm-v{color:#fff}
   @media(max-width:419px){
     #sec-score .tb-bar{gap:8px}
     #sec-score .tb-seg button{padding:6px 10px}
@@ -1289,6 +1407,34 @@ table.adv thead th:first-child{text-align:center}
   .zcell span{display:block;font-size:21px;font-weight:700;letter-spacing:-.01em;
     margin:3px 0 5px;font-variant-numeric:tabular-nums}
   .zcell i{display:block;font-style:normal;font-size:13px;color:var(--muted);line-height:1.55}
+  /* '숫자로 보면'의 첫 칸(누적 순부족 — 리포트의 답과 그 식)은 한 줄을 다 쓴다(2026-12-01). 칸이 다섯이라 375px 두 열·데스크톱 네 열 어느
+     쪽도 마지막 줄이 비었고, 답과 부품 네 개의 크기가 같았다. */
+  #calc .zgrid .zcell:first-child{grid-column:1/-1}
+  #calc .zgrid .zcell:first-child span{font-size:clamp(26px,7vw,32px);line-height:1.25}
+  #calc .zgrid .zcell:first-child i{font-size:var(--fs-dense)}
+  /* 리포트 머리의 위치 축(make_sido_pages.position_strip, 2026-12-01) */
+  .zpos{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .zpos h3{font-size:15px;margin:0}
+  .zp-a{position:relative;height:10px;margin:34px 0 30px}
+  .zp-a>i{position:absolute;top:-3px;width:2px;height:16px;margin-left:-1px;background:rgba(19,30,36,.42)}
+  .zp-m{position:absolute;top:-6px;width:6px;height:22px;margin-left:-3px;background:var(--ink);box-shadow:0 0 0 2px var(--paper)}
+  .zp-l{position:absolute;bottom:20px;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:600;line-height:1.2}
+  .zp-a small{position:absolute;top:18px;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.2;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .zp-a small.zp-e{left:0;transform:none}
+  .zp-a small.zp-r{left:auto;right:0}
+  /* 리포트의 절 이동 줄(make_sido_pages.jump_nav, 2026-12-01) — 스크롤하면 위에 붙는다. 넓은 화면에서는 위 내비(52px) 아래 */
+  .zjump{position:sticky;top:0;z-index:10;margin-top:22px;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .zjump .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+  .zjump .wrap::-webkit-scrollbar{display:none}
+  .zjump a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;font-size:14px;color:var(--ink2);text-decoration:none;
+    border-bottom:2px solid transparent;margin-bottom:-1px}
+  .zjump a:hover{color:var(--ink)}
+  .zjump a[aria-current]{color:var(--brand);font-weight:600;border-bottom-color:var(--brand)}
+  .zjump a:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+  .zjump+section{padding-top:26px}
+  main>section[id],main>.zposts{scroll-margin-top:48px}
+  @media(min-width:1024px){.zjump{top:52px}}
 
   .ztb-scroll{overflow:auto;max-height:min(66vh,560px);border:1px solid var(--line);
     background:linear-gradient(to right,var(--paper) 30%,rgba(255,255,255,0)) left center/24px 100% no-repeat local,linear-gradient(to left,var(--paper) 30%,rgba(255,255,255,0)) right center/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.2),transparent) left center/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.2),transparent) right center/10px 100% no-repeat scroll}

@@ -127,7 +127,7 @@ def test_stats_map_basis_and_cell_meaning_share_one_line_above_the_map():
     변이(실제로 확인): drawNationMap 에서 .map-top 감싸기를 빼면, 순위 보기 숨김 목록에서 .gsec.gm-r .map-rows 를 빼면 빨개진다.
     """
     draw = J.fn(HS.home_source(), 'drawNationMap')
-    top = draw.index("'<div class=\"map-top\">'+mapDateChip(")
+    top = draw.index("'<div class=\"map-top\">'+mapNav(S0,off,mapDateChip(")      # 기준 줄 양옆에 지난 회차 단추(2026-12-01)
     assert top < draw.index("'<p class=\"map-rows\">칸 숫자: '") < draw.index('rankTables(S') < draw.index('map-scroll'), draw[:400]
     css = _css()
     hide = re.search(r'([^{}]*\.gsec\.gm-m \.map-rank[^{}]*)\{display:none\}', css).group(1)
