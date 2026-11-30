@@ -150,10 +150,12 @@ process.stdout.write(JSON.stringify([f('강'),f('ㅅㅎ'),f('부산 강서'),f('
 
 def test_finder_sends_and_stores_nothing():
     """찾은 말을 보내지도 저장하지도 않는다(개인정보처리방침의 전송 목록·저장 목록에 새 줄이 없다). 색인의 글자는 HTML 로 읽지 않는다.
-    변이(확인): find.js 에 gtag(…) 나 localStorage 를 쓰거나, 결과 줄을 innerHTML 로 넣으면 빨개진다."""
+    개인정보처리방침 #ga-auto 의 '찾는 말은 … 보내거나 저장하지 않습니다 · 주소에 남기지 않습니다'가 이 시험에 기댄다(form 을 쓰면 향상된 측정의 양식
+    이벤트가 모인다). 변이(확인): find.js 에 gtag(…) 를 쓰거나, 색인 주소에 '?q=' 를 붙이거나, 결과 줄을 innerHTML 로 넣으면 빨개진다."""
     s = re.sub(r'/\*.*?\*/', '', _read('find.js'), flags=re.S)
-    for w in ('gtag', 'track(', 'localStorage', 'sessionStorage', 'document.cookie', 'sendBeacon'):
+    for w in ('gtag', 'track(', 'localStorage', 'sessionStorage', 'document.cookie', 'sendBeacon', 'pushState', 'replaceState', 'location.', '<form'):
         assert w not in s, w
+    assert re.findall(r'fetch\(([^)]*)\)', s) == ["'/reports/find.json'"], '찾은 말을 주소에 실어 보낸다'
     assert re.findall(r'(\w+)\.innerHTML=', s) == ['h', 'b'], '아이콘(고정 글자) 말고 innerHTML 을 쓴다'
     assert 'innerHTML=MAG' in s
 

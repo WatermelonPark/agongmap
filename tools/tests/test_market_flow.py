@@ -17,13 +17,14 @@ import _js as J  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 PS = ['2030-01-07', '2030-01-14', '2030-01-21', '2030-01-28']
-NAMES = {'a': '가', 'b': '나', 'c': '다', 'd': '라'}
+NAMES = {'a': '가', 'b': '나', 'c': '다', 'd': '라', 'e': '마'}
 #        오래된 회차 →                 최신
-MA = {'a': [0.10, 0.20, 0.30, 0.40], 'b': [0.40, 0.30, 0.20, 0.10], 'c': [-0.10, -0.20, 0.004, 0.30], 'd': [-0.30, -0.10, -0.20, -0.50]}
+MA = {'a': [0.10, 0.20, 0.30, 0.40], 'b': [0.40, 0.30, 0.20, 0.10], 'c': [-0.10, -0.20, 0.004, 0.30], 'd': [-0.30, -0.10, -0.20, -0.50],
+      'e': [0.0, -0.004, 0.0, 0.0]}      # 원값은 내렸지만 표시는 0.00 — 하락 표에 없다
 
 
 def _S(n=4):
-    return {'codes': list(NAMES), 'rows': [{'p': PS[k], 'ma': [MA[c][k] for c in NAMES], 'je': [0.0] * 4} for k in range(n)]}
+    return {'codes': list(NAMES), 'rows': [{'p': PS[k], 'ma': [MA[c][k] for c in NAMES], 'je': [0.0] * len(NAMES)} for k in range(n)]}
 
 
 def _js(body):
@@ -45,19 +46,20 @@ def _cells(html):
 
 
 def test_flow_lists_each_round_newest_first_with_the_same_rank_rules():
-    """회차마다 한 열(최신이 왼쪽). 상승 표에는 표시값이 오른 곳만, 하락 표에는 내린 곳만(0.004 → 0.00 은 어느 표에도 없다). 이동은 그 표의 순위로
+    """회차마다 한 열(최신이 왼쪽). 상승 표에는 표시값이 오른 곳만, 하락 표에는 내린 곳만(±0.004 → 0.00 은 어느 표에도 없다). 이동은 그 표의 순위로
     센다(하락 표는 많이 내린 순). 최신 열에 없는 이름은 old 로 옅다.
-    변이(각각 확인): 열을 rows 순서로 뽑으면 머리 단정, 부호 거르기를 원값으로 바꾸면('다' 0.004) 하락·상승 칸 단정, dn 이동 식을 up 과 같게 하면
+    변이(각각 확인): 열을 rows 순서로 뽑으면 머리 단정, 부호 거르기를 원값으로 바꾸면('다' 0.004 · '마' -0.004) 상승 셋째 줄·하락 칸 단정, dn 이동 식을 up 과 같게 하면
           하락 이동 단정, now 판정을 첫 회차로 바꾸면 old 단정이 빨개진다."""
     h = J.node(_js('process.stdout.write(JSON.stringify(flowTables(%s,"week")));' % json.dumps(_S())))
     assert re.findall(r'<th scope="col">([^<]+)</th>', h) == ['1/28', '1/21', '1/14', '1/7'] * 2
     up, dn = h.split('class="rank-box"')[1:]
     u, d = _cells(up), _cells(dn)
     assert [c and c[0] for c in u[0]] == ['a', 'a', 'b', 'b'] and [c and c[0] for c in u[1]] == ['c', 'b', 'a', 'a']
+    assert [c and c[0] for c in u[2]] == ['b', None, None, None] and len(u) == 3, '표시 0.00(다 0.004)이 상승 표에 들었다: %s' % u
     assert u[0][0][:3] == ('a', '+0.40%', '–') and u[1][0][:3] == ('c', '+0.30%', '▲1'), u
     assert u[0][3][2] == '', '맨 앞 회차는 견줄 회차가 없다'
     assert u[0][2][3] == 'fl', '최신 열에도 있는 이름은 옅지 않다'
-    assert [r[0] and r[0][0] for r in d] == ['d', None] and [r[2] and r[2][0] for r in d] == ['c', 'd']
+    assert [r[0] and r[0][0] for r in d] == ['d', None] and [r[2] and r[2][0] for r in d] == ['c', 'd'], '표시 0.00(마 -0.004)이 하락 표에 들었다: %s' % d
     assert d[0][1][:3] == ('d', '-0.20%', '▲1'), '하락 표는 많이 내린 순의 이동이다: %s' % (d[0][1],)
     assert d[0][2][3] == 'fl old', '지금 하락 표에 없는 이름은 옅다'
 

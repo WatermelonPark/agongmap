@@ -14,6 +14,8 @@ import pytest
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'tests'))
+import _js as J  # noqa: E402
 import make_sido_pages as M  # noqa: E402
 import sido_zones as SZ  # noqa: E402
 
@@ -84,11 +86,42 @@ def test_jump_row_lists_only_what_is_on_the_page():
     assert re.findall(r'href="#([\w-]+)"', html) == ['calc', 'others']
 
 
-def test_script_adds_the_posts_chip_and_the_current_mark():
-    """'글' 칸은 글 묶음이 있는 장에서만 zone.js 가 끼우고(글은 뒤 단계가 채운다), 지금 읽는 절에 aria-current 를 단다. 변이(확인): zone_js 에서
-    그 줄을 빼면 빨개진다."""
-    js = M.zone_js()
-    assert 'PS.id="posts"' in js and "href='#posts'" in js and 'setAttribute("aria-current","true")' in js
+def _jump_dom(js, posts):
+    """zone.js 를 합성 DOM 에 올린다 — 절 이동 줄(셋)과 절(세로 자리 500·1500·3000, 글 묶음은 900). 줄은 400 에서 시작해 위에 붙는다."""
+    return r'''
+function A(h){ this.h=h; this.a={}; this.offsetLeft=0; this.offsetWidth=40; }
+A.prototype.getAttribute=function(k){ return k==='href'?this.h:(this.a[k]===undefined?null:this.a[k]); };
+A.prototype.setAttribute=function(k,v){ this.a[k]=v; };
+A.prototype.removeAttribute=function(k){ delete this.a[k]; };
+A.prototype.insertAdjacentHTML=function(p,t){ if(p!=='afterend') throw new Error(p); links.splice(links.indexOf(this)+1,0,new A(/href='([^']+)'/.exec(t)[1])); };
+var links=[new A('#calc'),new A('#quarter'),new A('#others')], Y=0, AT={calc:500,quarter:1500,others:3000}, q=[], win={};
+var posts=%s?{id:'',getBoundingClientRect:function(){ return {top:900-Y}; }}:null;
+var bar={clientWidth:300,scrollLeft:0};
+var J={querySelector:function(s){ return s==="a[href='#calc']"?links[0]:null; },querySelectorAll:function(){ return links; },
+  getBoundingClientRect:function(){ return {bottom:Math.max(0,400-Y)+48}; },firstElementChild:bar};
+var document={querySelectorAll:function(){ return []; },querySelector:function(s){ return s==='.zjump'?J:s==='.zposts'?posts:null; },
+  getElementById:function(i){ if(i==='posts') return posts&&posts.id==='posts'?posts:null;
+    return AT[i]?{getBoundingClientRect:function(){ return {top:AT[i]-Y}; }}:null; }};
+var window={addEventListener:function(t,f){ win[t]=f; }}, setTimeout=function(f){ q.push(f); return q.length; };
+%s
+function now(y){ Y=y; win.scroll(); win.scroll(); var n=q.length; q.splice(0).forEach(function(f){ f(); });
+  return [links.filter(function(a){ return a.a['aria-current']==='true'; }).map(function(a){ return a.h; }),n]; }
+var start=links.filter(function(a){ return a.a['aria-current']; }).length;
+process.stdout.write(JSON.stringify({links:links.map(function(a){ return a.h; }),start:start,at:[440,860,1460,2960,0].map(now)}));
+''' % ('true' if posts else 'false', js)
+
+
+def test_script_adds_the_posts_chip_and_marks_the_section_being_read():
+    """zone.js: 글 묶음이 있는 장에서만 '글' 칸을 '숫자' 뒤에 끼우고(글은 뒤 단계가 채운다), 줄 밑에 닿은 절 가운데 마지막 것 하나에
+    aria-current 를 단다. 맨 위로 돌아가면 표시가 없다. 스크롤 한 번에 한 번만 센다(앞 부름이 끝나기 전 부름은 버린다).
+    변이(각각 확인): PS.id="posts" 를 빼면(글 칸의 표시가 서지 않는다), aria-current 를 다는 줄을 class 로 바꾸면, removeAttribute 를 빼면(표시가
+          둘), if(!JT) 를 빼면 빨개진다."""
+    got = J.node(_jump_dom(M.zone_js(), True))
+    assert got['links'] == ['#calc', '#posts', '#quarter', '#others'] and got['start'] == 0, got
+    assert [x[0] for x in got['at']] == [['#calc'], ['#posts'], ['#quarter'], ['#others'], []], got
+    assert [x[1] for x in got['at']] == [1] * 5, '스크롤마다 겹쳐 센다: %s' % got
+    none = J.node(_jump_dom(M.zone_js(), False))
+    assert none['links'] == ['#calc', '#quarter', '#others'] and [x[0] for x in none['at']][:2] == [['#calc'], ['#calc']], none
 
 
 def test_number_cells_leave_no_hole():
