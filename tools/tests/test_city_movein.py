@@ -13,6 +13,8 @@ occ_max 뒤 (주소, 달) 묶음을 지우면 ③이, 이름 앞 여섯 글자 �
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import city_movein as C  # noqa: E402
 
@@ -158,6 +160,25 @@ def test_gyeonggi_gwangju_is_not_gwangju_metro():
     assert C.population(raw, '광주') == (1400000, '202609')
     assert C.in_city('경기도 광주시 오포읍', '광주')          # 시도를 모르면(옛 캐시) 예전처럼 받는다
     assert C.in_city('전라남도 순천시 해룡면', '순천', C.within_of(raw))
+
+
+def test_county_cities_get_their_complexes_and_population():
+    """군 원고(무안·홍성 등)도 단지와 인구를 받는다. 2026-11-30 까지 주소·인구 행에서 '…시'만 찾아 '무안군 …' 단지와 '무안군' 인구 행을
+    놓쳤고, 발행 쪽은 군 도시 다섯 곳을 쓰지 못했다. 같은 이름의 군이 두 시도에 있으면(고성군: 강원·경남) 남의 인구를 쓰지 않게 막는다.
+    _SUFFIX 에서 '군'을 빼면 단지가, population 의 '군' 후보를 빼면 인구가, 중복 검사를 빼면 고성이 빨개진다(확인)."""
+    raw = {'sido': '전남광주',
+           'occ': [occ('2027-05', '무안 단지', '전라남도 무안군 삼향읍 남악리 1-1', 400),
+                   occ('2027-06', '목포 단지', '전라남도 목포시 옥암동 1-1', 300),
+                   occ('2028-06', '끝 단지', '전라남도 순천시 해룡면 1-1', 100)],
+           'ch': [],
+           'pop': [{'C1_NM': '무안군', 'DT': '95516', 'PRD_DE': '202609'},
+                   {'C1_NM': '고성군', 'DT': '27000', 'PRD_DE': '202609'},
+                   {'C1_NM': '고성군', 'DT': '49000', 'PRD_DE': '202609'}]}
+    rows = C.merge(raw, '무안', '2026-10')['rows']
+    assert [(r['name'], r['n']) for r in rows] == [('무안 단지', 400)], rows
+    assert C.population(raw, '무안') == (95516, '202609')
+    with pytest.raises(KeyError):
+        C.population(raw, '고성')
 
 
 # ---- 전수리뷰 BL2-6·7·8·9·11: 도시 편 본문 문장(합성 캐시 + 저장소 ADV — 연도는 데이터의 마지막 주에서 센다)
