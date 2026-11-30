@@ -451,7 +451,7 @@ NAV_ON = N.HREF[NAV_TAB]
 HEAD_DESKTOP_CSS = '@media(min-width:720px){header{padding-top:24px}}'
 NAV_ON_CSS = N.NAV_ON_CSS   # 이 페이지는 공용 시트를 안 읽으므로 규칙을 같이 싣는다(정본 site_nav)
 _NAV_A = re.compile(r'<a class="nav-btn(?: on)?"(?: aria-current="page")? href="([^"]*)"')
-_NAV_BLOCK = re.compile(r'<nav class="bottomnav">.*?</nav>', re.S)
+_NAV_BLOCK = re.compile(r'<nav class="bottomnav">.*?</nav>(?:\s*<script src="/find\.js[^>]*></script>)?', re.S)   # 찾기 태그(site_nav.find_tag)까지
 _FOOTER_CSS = re.compile(r'((?:^|[}\s])footer\{[^}]*?font-size:)[\d.]+px')
 _NAV_BTN_CSS = re.compile(r'((?:^|[}\s])\.nav-btn\{[^}]*?font-size:)[\d.]+px')
 # 뼈대 CSS 주석의 옛 문장들 → 지금 문장. 앞의 것은 A5 이전, 뒤의 것은 A5(2026-09-27 1차 배포) 문장이다.
