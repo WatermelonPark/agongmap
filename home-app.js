@@ -1470,7 +1470,7 @@ function renderSidoMap(){
   }
   /* 이름표 두 줄 = 이름 + 1년 적정물량의 배수(z.cmap '−4.2배', sido_zones.map_mult — 2026-12-01 참고 사이트 검토). 이름만 있던 지도는
      색 짙기로만 크기를 말했고, 부족·여유를 색으로만 갈랐다. 배수가 없는 옛 캐시·시세 모드는 이름 한 줄 그대로다. 두 줄이 이웃과
-     겹치는 작은 지역 다섯은 이름표만 옮긴다(좌표 단위 = viewBox, 375px 에서 0.78배) — 탭 표적은 도형 자리 그대로다. */
+     겹치는 곳은 이름표만 옮긴다(LAB_AT, 좌표 단위 = viewBox, 375px 에서 0.78배) — 탭 표적은 도형 자리 그대로다. */
   var LAB_AT={'인천':[-18,7],'서울':[4,-3],'충남':[-13,0],'세종':[-1,-4],'대전':[1,9],'부산':[6,6],'울산':[4,0]};
   function mapLabel(a,key,z,small){
     var v=M?'':(z.cmap||''), d=(v&&LAB_AT[a.n])||[0,0], x=(a.x+d[0]).toFixed(1), y=a.y+d[1];
@@ -1545,7 +1545,7 @@ function sideSupply(S){
     h+='<li><a class="ms-r" href="/zone/'+encodeURIComponent(n)+'/"><b>'+zn(n)+'</b>'+(z.yl?aggLights(z):'<span></span>')
       +'<span class="ms-n">'+z.cnum+' '+z.cdir+'</span><span class="ms-m">'+String(z.cmap||'').replace(/^[\u2212+]/,'')+'</span></a></li>';
   });
-  return h?'<p class="ms-h"><span>시도</span><span>1·2·3년 차</span><span>쌓인 부족·여유 · 1년 적정물량의</span></p>'+h+'</ul>':'';
+  return h?'<p class="ms-h"><span>시도</span><span>1·2·3년 차</span><span>쌓인 부족·여유 · 1년 적정물량 대비</span></p>'+h+'</ul>':'';
 }
 function sideCount(c){
   var n=c[0]+c[1]+c[2]; if(!n) return '';
@@ -1970,7 +1970,7 @@ function lsOk(){try{localStorage.setItem('agongmap-ls','1');localStorage.removeI
       올린다(HOME_BUILD 는 모든 배포에서 오르므로 쓰지 않는다). 동시 A/B 는 하지 않는다 — 배포 전후 비교의 구분값이다.
       이 줄은 부팅(showView 의 첫 page_view)보다 먼저 돈다 — 큐(dataLayer)에서 'set' 이 이벤트 앞에 있어야 속성이 붙는다.
       GA 로더는 늦게 붙어도(C8) 큐를 순서대로 보낸다. */
-const HOME_VARIANT='home8';   // home8: 홈 지도 하나 — 시세 단추가 카드 안에 시군구 지도, 주간 구역 지도·데스크톱 2단 삭제(2026-10-29). home7: 데스크톱 전체 개편 — 전 페이지 상단 내비·이름표(desk.css, 2026-10-06). home6: 첫 화면 '내 지역'·'이번 주' 띠 삭제(2026-10-05)
+const HOME_VARIANT='home9';   // home9: 지도 칸의 값·지도 옆 목록(1024px 이상), 모드 단추 값, 이번 주 여섯 칸(2026-12-01). home8: 홈 지도 하나 — 시세 단추가 카드 안에 시군구 지도, 주간 구역 지도·데스크톱 2단 삭제(2026-10-29). home7: 데스크톱 전체 개편 — 전 페이지 상단 내비·이름표(desk.css, 2026-10-06). home6: 첫 화면 '내 지역'·'이번 주' 띠 삭제(2026-10-05)
 try{if(typeof gtag==='function')gtag('set','user_properties',{home_variant:HOME_VARIANT});}catch(e){}
 /* ② 코호트 재방문 신호 — 기기에 '방문한 날 수(n)·첫 방문일(f)·마지막 방문일(l)'만 센다(KST 날짜 수, 개인 식별 정보 없음, 밖으로
       나가는 것은 GA 이벤트 매개변수뿐). 그날 첫 홈 부팅에 home_visit 을 한 번 보낸다: visit_n(방문한 날 수), gap_days(직전 방문과의
