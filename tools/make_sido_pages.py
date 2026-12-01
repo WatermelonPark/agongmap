@@ -900,8 +900,11 @@ def _wk_lead(z, rows):
     if len(c12) >= 2:
         by = sorted(c12, key=lambda r: -r['ma12'])
         hi, lo = tied(by, 'ma12'), tied(by[::-1], 'ma12')
-        out.append('최근 %d주 누적 매매는 %s(%s)%s 가장 높고 %s(%s)%s 가장 낮습니다.'
-                   % (WM.CUM_WEEKS, esc(hi), pct(by[0]['ma12']), _iga(hi), esc(lo), pct(by[-1]['ma12']), _iga(lo)))
+        if MW.pv2r(by[0]['ma12']) == MW.pv2r(by[-1]['ma12']):      # 두 끝이 같은 값이면(제주처럼 두 곳뿐인 장) 높고 낮은 곳이 없다
+            out.append('최근 %d주 누적 매매는 %d곳 모두 %s입니다.' % (WM.CUM_WEEKS, len(by), pct(by[0]['ma12'])))
+        else:
+            out.append('최근 %d주 누적 매매는 %s(%s)%s 가장 높고 %s(%s)%s 가장 낮습니다.'
+                       % (WM.CUM_WEEKS, esc(hi), pct(by[0]['ma12']), _iga(hi), esc(lo), pct(by[-1]['ma12']), _iga(lo)))
     up = sum(1 for r in rows if r['sma'] >= WM.STREAK_MIN)
     dn = sum(1 for r in rows if r['sma'] <= -WM.STREAK_MIN)
     out.append('매매가 %d주 이상 연속 오른 곳은 %d곳, 연속 내린 곳은 %d곳입니다.' % (WM.STREAK_MIN, up, dn))

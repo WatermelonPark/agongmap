@@ -10,7 +10,7 @@
 (function(){
   if(window.__agongFind) return;
   window.__agongFind=1;
-  var d=document, IDX=null, WAIT=null, box=null, inp=null, out=null, said=null, HOME=false;
+  var d=document, IDX=null, WAIT=null, box=null, inp=null, out=null, said=null, HOME=false, LATER=0;
   var MAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   var CSS='.fd-btn{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:6;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:3px;background:none;color:#131e24;font:inherit;font-size:14px;cursor:pointer}'
     +'.fd-btn span,.fd-btn kbd{display:none}.fd-btn:hover{background:rgba(19,30,36,.06)}.fd-btn:focus-visible{outline:2px solid #131e24;outline-offset:-2px}'
@@ -39,17 +39,23 @@
   function norm(s){ return String(s).toLowerCase().replace(/[\s·]/g,''); }
   var CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   function cho(s){ return norm(s).replace(/[가-힣]/g,function(c){ return CHO[Math.floor((c.charCodeAt(0)-44032)/588)]; }); }
-  /* 낱말 하나가 글자에 맞는 정도: 앞에서 맞으면 2, 안에서 맞으면 1, 아니면 0. 초성만 쓴 낱말은 초성끼리 견준다. */
-  function fit(text,w){ var i=(/^[ㄱ-ㅎ]+$/.test(w)?cho(text):norm(text)).indexOf(norm(w)); return i<0?0:(i===0?2:1); }
+  /* 낱말 하나가 글자에 맞는 정도: 글자의 맨 앞이면 3, 안의 어느 낱말 앞이면 2('부산 서구'의 '서구'가 '부산 강서구'보다 먼저), 그 밖의 안이면 1,
+     아니면 0. 초성만 쓴 낱말은 초성끼리 견준다. */
+  function fit(text,w){
+    var k=/^[ㄱ-ㅎ]+$/.test(w)?cho:norm, n=norm(w), i=k(text).indexOf(n);
+    if(i<=0) return i<0?0:3;
+    return String(text).split(/[\s·]+/).some(function(t){ return k(t).indexOf(n)===0; })?2:1;
+  }
   function score(text,ws){ var s=0; for(var k=0;k<ws.length;k++){ var f=fit(text,ws[k]); if(!f) return 0; s+=f; } return s; }
   function pick(list,ws,textOf){
     return list.map(function(x,i){ return [score(textOf(x),ws),i,x]; }).filter(function(a){ return a[0]>0; })
       .sort(function(a,b){ return b[0]-a[0]||a[1]-b[1]; }).map(function(a){ return a[2]; });
   }
-  /* 정식 이름 → 우리 이름표의 짧은 이름: '전라남도' → '전남', '서울특별시'·'서울시' → '서울', '수원시' → '수원'. 찾은 것이 없을 때만 쓴다. */
+  /* 정식 이름 → 우리 이름표의 짧은 이름: '전라남도' → '전남', '서울특별시'·'서울시' → '서울', '수원시' → '수원'. 찾은 것이 없을 때만 쓴다. 두 글자는
+     더 줄이지 않는다 — '대구'·'중구'·'청도'가 '대'·'중'·'청'이 되면 남의 지역이 나온다. */
   function soft(w){
     var s=norm(w).replace(/^(전|경|충)[라상청]([남북])/,'$1$2').replace(/(특별자치[시도]|특별시|광역시|자치도)$/,'');
-    return s.length>2||/[시도군구]$/.test(s)&&s.length>1?s.replace(/[시도군구]$/,'')||s:s;
+    return s.length>2?s.replace(/[시도군구]$/,''):s;
   }
   /* 맞은 글자만 형광으로(띄어 쓴 낱말은 처음 맞은 것 하나). 이름은 글자로만 넣는다 — 색인의 글자를 HTML 로 읽지 않는다. */
   function name(txt,ws){
@@ -79,12 +85,15 @@
       p:pick(IDX.p,ws,function(x){ return x[0]+' '+x[3]; })};
   }
   function draw(e){
+    clearTimeout(LATER);
     if(!IDX||!out) return;
     var q=inp.value.trim(), ws=q?q.split(/\s+/):[], r=null, n=0;
     if(ws.length){
       r=found(ws); n=r.z.length+r.s.length+r.p.length;
       if(!n){ ws=ws.map(soft); r=found(ws); n=r.z.length+r.s.length+r.p.length; }
-      if(!n&&e&&e.isComposing) return;      // 글자를 만드는 중('시흐')에는 앞 결과를 둔다 — '없습니다'가 번쩍이지 않게
+      /* 글자를 만드는 중('시흐')에는 앞 결과를 잠깐 둔다 — '없습니다'가 번쩍이지 않게. 조합이 끝나거나(compositionend) 0.4초가 지나면 그대로 그린다:
+         크롬은 글자를 확정할 때 조합 중인 input 만 보내, 두기만 하면 '판교'에 '파'의 결과가 남아 Enter 가 파주를 열었다(2026-12-01 재검토). */
+      if(!n&&e&&e.isComposing){ LATER=setTimeout(draw,400); return; }
     }
     out.textContent='';
     out.scrollTop=0;
@@ -127,6 +136,7 @@
     d.body.appendChild(box);
     HOME=d.body.classList.contains('home-app');                  // 홈에서는 같은 문서의 해시로 간다(주소에 쿼리가 있어도 새로 받지 않게)
     inp.addEventListener('input',draw);
+    inp.addEventListener('compositionend',function(){ draw(); });
     var down=null;
     box.addEventListener('mousedown',function(e){ down=e.target; });
     box.addEventListener('click',function(e){
@@ -135,6 +145,7 @@
     });
     box.addEventListener('keydown',function(e){
       if(e.isComposing) return;                                               // 글자를 만드는 중의 화살표·Enter 는 입력기 것이다
+      if(e.key==='Enter'&&d.activeElement===inp) draw();                      // 잠깐 둔 앞 결과를 열지 않게 지금 글자로 다시 찾는다
       var rs=[].slice.call(out.querySelectorAll('a')), i=rs.indexOf(d.activeElement);
       if(e.key==='ArrowDown'&&rs.length){ e.preventDefault(); rs[Math.min(rs.length-1,i+1)].focus(); }
       else if(e.key==='ArrowUp'&&i>=0){ e.preventDefault(); (i?rs[i-1]:inp).focus(); }

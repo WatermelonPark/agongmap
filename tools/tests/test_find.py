@@ -152,6 +152,7 @@ def test_index_failure_keeps_the_last_one_and_does_not_stop_publishing(tmp_path,
     있으면 새로 쓴다. 변이(각각 확인): except 에서 SystemExit 를 빼면, 쓰기를 try 밖에 두면(옛 색인을 글자로 읽으면) 빨개진다.
     픽스처: 깨진 data.js, 이름표를 못 읽는 홈(sgg_names 의 SystemExit), UTF-8 이 아닌 옛 find.json."""
     (tmp_path / 'reports').mkdir()
+    monkeypatch.setattr(CP, 'find_index', lambda metas, adv, names: {'z': [], 's': [], 'p': [], 'w': ''})      # 실자료로 못 만드는 날에도 이 시험은 선다
     fp = tmp_path / 'reports' / 'find.json'
     fp.write_bytes('지난 판'.encode('utf-8') if why != '깨진 옛 색인' else b'\xff\xfe\x00')
     (tmp_path / 'data.js').write_text('깨진 파일' if why == '깨진 자료' else _read('data.js'), encoding='utf-8')
@@ -171,15 +172,15 @@ def test_index_failure_keeps_the_last_one_and_does_not_stop_publishing(tmp_path,
 def test_index_is_written_under_the_root_of_the_call(tmp_path, monkeypatch):
     """쓰는 자리는 부른 때의 ROOT 다 — ROOT 를 임시 폴더로 바꾼 시험(test_content_robust 등)이 저장소의 색인을 덮지 않는다.
     변이(확인): 인자 기본값을 root=ROOT 로 되돌리면 저장소 색인이 덮여 빨개진다(2026-12-01 에 실제로 글 2편짜리 색인이 남았다).
-    픽스처: 저장소 data.js 사본이 있는 임시 ROOT, 글 0편."""
+    픽스처: 저장소 data.js 사본이 있는 임시 ROOT, 합성 색인."""
     fp = os.path.join(ROOT, 'reports', 'find.json')
     before = io.open(fp, encoding='utf-8').read() if os.path.isfile(fp) else None
     (tmp_path / 'data.js').write_text(_read('data.js'), encoding='utf-8')
     monkeypatch.setattr(CP, 'ROOT', str(tmp_path))
+    monkeypatch.setattr(CP, 'find_index', lambda metas, adv, names: {'z': [], 's': [], 'p': ['합성'], 'w': ''})
     try:
         assert CP.write_find([]) is True
-        got = json.loads((tmp_path / 'reports' / 'find.json').read_text(encoding='utf-8'))
-        assert got['p'] == [] and len(got['z']) > 10 and len(got['s']) > 100
+        assert json.loads((tmp_path / 'reports' / 'find.json').read_text(encoding='utf-8'))['p'] == ['합성']
         assert (io.open(fp, encoding='utf-8').read() if os.path.isfile(fp) else None) == before, '저장소의 색인을 덮었다'
     finally:
         if before is not None and io.open(fp, encoding='utf-8').read() != before:
@@ -223,7 +224,8 @@ var document={body:body,head:head,get activeElement(){ return active; },createEl
   createTextNode:function(t){ return {textContent:t}; },
   querySelector:function(q){ return q==='body>.skip'?skip:q==='.bottomnav'?nav:null; },
   addEventListener:function(t,f){ ls[t]=f; }};
-var window={};
+var window={}, timers=[], setTimeout=function(f){ timers.push(f); return timers.length; }, clearTimeout=function(i){ if(i) timers[i-1]=null; };
+function tick(){ var a=timers; timers=[]; a.forEach(function(f){ if(f) f(); }); }
 var IDXJ=%(idx)s;
 var fetch=function(u){ fetched.push(u); return Promise.resolve({ok:true,json:function(){ return IDXJ; }}); };
 made=[];
@@ -245,7 +247,9 @@ function type(q,c){ INP.value=q; INP.fire('input',{isComposing:!!c}); return row
 '''
 INDEX = {'z': [['전국', '/zone/a/', '부족'], ['서울', '/zone/b/', '매우 부족'], ['경기', '/zone/c/', '균형'], ['전남', '/zone/d/', '부족'], ['광주·전남', '/zone/e/', '부족']],
          's': [['시흥', 'a1', '경기', '+0.01%'], ['수원 영통구', 'a2', '경기', '−0.10%'], ['강릉', 'a3', '강원', '0.00%'], ['서울 중구', 'a4', '서울', '']]
-         + [['경기 %d동' % i, 'b%d' % i, '경기', '+0.10%'] for i in range(9)],
+         + [['경기 %d동' % i, 'b%d' % i, '경기', '+0.10%'] for i in range(9)]
+         + [['대전 중구', 'c1', '대전', ''], ['대구 중구', 'c2', '대구', ''], ['서울 중랑구', 'c3', '서울', ''], ['청주 흥덕구', 'c4', '충북', ''],
+            ['부산 강서구', 'c5', '부산', ''], ['부산 서구', 'c6', '부산', ''], ['파주', 'c7', '경기', '']],
          'p': [['시흥 아파트 입주물량, 적정물량의 72%', '/city/x/', '도시 입주물량', '시흥'], ['분당 재건축', '/danji/y/', '재건축', '성남']], 'w': '11/23'}
 
 
@@ -273,23 +277,36 @@ def test_results_put_what_matched_first_and_enter_opens_it():
 
 def test_official_names_find_the_short_ones():
     """정식 이름으로 찾아도 짧은 이름표의 답이 나온다 — '서울시'·'경기도'·'수원시'·'전라남도'가 모두 '없습니다'였다(2026-12-01 리뷰). 있는 그대로 맞으면
-    줄이지 않는다('중구'는 '중'이 아니다). 변이(각각 확인): soft 를 빼면, 도 이름 줄이기를 빼면 빨개진다. 픽스처: 합성 색인."""
+    줄이지 않고, 두 글자는 더 줄이지 않는다('대구광역시 중구'가 '대'·'중'이 되어 대전 중구를, '청도'가 청주를 열던 것 — 재검토).
+    변이(각각 확인): soft 를 빼면, 도 이름 줄이기를 빼면, 두 글자도 줄이면 빨개진다. 픽스처: 합성 색인(이름이 겹치는 구들)."""
     g = _find('''out.r=[['서울시','서울'],['서울특별시','서울'],['경기도','경기'],['수원시','수원'],['전라남도','전남'],['경기도 시흥시','경기 시흥']].map(function(a){
         return [a[0],JSON.stringify(type(a[0]))===JSON.stringify(type(a[1])),type(a[1]).length]; });
-      out.jung=type('중구').map(function(x){ return x[1]; }); out.none=type('없는곳');''')
+      out.jung=type('중구').map(function(x){ return x[1]; }); out.none=type('없는곳');
+      out.two=['대구광역시 중구','서울시 중구','청도','속도'].map(function(q){ return type(q).filter(function(x){ return x[0]==='fd-r'; }).map(function(x){ return x[1]; }); });''')
     assert all(same and n for _q, same, n in g['r']), g['r']
     assert '서울 중구' in g['jung'][1] and len(g['none']) == 1 and '없습니다' in g['none'][0][1]
+    assert g['two'] == [['대구 중구'], ['서울 중구', '서울 아파트 공급매우 부족'], [], []], g['two']
 
 
 def test_results_say_how_many_and_do_not_flicker_while_typing():
-    """자른 결과는 몇 곳이 더 있는지 적고, 결과 수를 읽어 준다(role=status). 글자를 만드는 중('시흐')에 맞는 것이 없으면 앞 결과를 둔다.
-    변이(각각 확인): '외 N곳' 줄을 빼면, said 갱신을 빼면, 조합 가드를 빼면 빨개진다. 픽스처: 시군구가 열 곳 넘게 맞는 '경기'."""
+    """자른 결과는 몇 곳이 더 있는지 적고, 결과 수를 읽어 준다(role=status). 글자를 만드는 중('시흐')에 맞는 것이 없으면 앞 결과를 **잠깐만** 둔다 —
+    조합이 끝나거나 0.4초가 지나면 지금 글자의 답을 그린다. 크롬은 확정할 때 조합 중인 input 만 보내, 두기만 하던 때는 '판교'에 '파'의 결과가 남아
+    Enter 가 파주를 열었다(재검토). Enter 는 늘 지금 글자로 다시 찾은 첫 줄을 연다.
+    변이(각각 확인): '외 N곳' 줄을 빼면, said 갱신을 빼면, 조합 가드를 빼면, compositionend 처리기를 빼면, 0.4초 다시 그리기를 빼면, Enter 앞의 다시
+          찾기를 빼면 빨개진다. 픽스처: 시군구가 열 곳 넘게 맞는 '경기', '파'(파주)에서 '판교'(없음)로 이어 친 조합."""
     g = _find('''out.many=type('경기'); out.said=SAID.textContent; out.before=type('시'); out.hold=type('시흐',true); out.after=type('시흐');
       out.said2=SAID.textContent; out.empty=type(''); out.said3=SAID.textContent;''')
     more = [x for x in g['many'] if x[0] == 'fd-m']
-    assert len(more) == 1 and more[0][1].startswith('외 3곳') and sum(x[0] == 'fd-r' for x in g['many']) == 1 + 8, g['many']
-    assert g['said'] == '결과 12개' and g['hold'] == g['before'] and '없습니다' in g['after'][0][1] and g['said2'] == '결과 없음', g
+    assert len(more) == 1 and more[0][1].startswith('외 4곳') and sum(x[0] == 'fd-r' for x in g['many']) == 1 + 8, g['many']
+    assert g['said'] == '결과 13개' and g['hold'] == g['before'] and '없습니다' in g['after'][0][1] and g['said2'] == '결과 없음', g
     assert g['empty'][0][1] == '시도 공급 리포트' and g['said3'] == ''
+    none = [['fd-e', '‘판교’에 맞는 지역이나 글이 없습니다.', None]]
+    g = _find('''out.pa=type('파'); out.held=type('판교',true); INP.fire('compositionend'); out.end=rows(); out.said=SAID.textContent;
+      type('파'); type('판교',true); tick(); out.late=rows();
+      type('파'); type('판교',true); INP.focus(); clicked=[]; BOX.fire('keydown',{key:'Enter'}); out.enter=clicked; out.now=rows();
+      type('파'); type('판교',true); type('파',true); tick(); out.kept=rows();''')
+    assert g['pa'][1][1].startswith('파주') and g['held'] == g['pa'] and g['end'] == none and g['said'] == '결과 없음', g
+    assert g['late'] == none and g['enter'] == [] and g['now'] == none and g['kept'] == g['pa'], g
 
 
 def test_window_opens_closes_and_sits_where_reading_starts():
@@ -349,13 +366,15 @@ def test_service_worker_asks_the_network_for_the_index_first():
 
 def test_matching_finds_by_word_by_initials_and_by_every_word():
     """찾기 규칙: 띄어쓰기·가운뎃점을 무시하고, 앞에서 맞은 것을 먼저, 초성만 쓰면 초성끼리, 낱말이 여럿이면 모두 든 것만.
-    변이(각각 확인): score 가 하나만 맞아도 더하면 셋째, cho 를 norm 으로 바꾸면 둘째, pick 의 정렬을 빼면 첫째 단정이 빨개진다.
+    글자의 맨 앞, 안의 낱말 앞, 그 밖의 안 순서다 — '부산 서구'에 '부산 강서구'가 먼저 나오던 것(재검토).
+    변이(각각 확인): score 가 하나만 맞아도 더하면 셋째, cho 를 norm 으로 바꾸면 둘째, pick 의 정렬을 빼면 첫째, 낱말 앞 갈래를 빼면 마지막 단정이 빨개진다.
     픽스처: 앞말이 같은 이름들과 가운뎃점이 든 이름."""
     s = _read('find.js')
     js = s[s.index('  function norm(s)'):s.index('  /* 정식 이름')] + '''
-var L=['서울 강서구','부산 강서구','강릉','용인 기흥구','시흥','광주·전남'];
+var L=['서울 강서구','부산 강서구','강릉','용인 기흥구','시흥','광주·전남','부산 서구'];
 var f=function(q){ return pick(L,q.split(/\\s+/),function(x){return x}); };
-process.stdout.write(JSON.stringify([f('강'),f('ㅅㅎ'),f('부산 강서'),f('광주전남'),f('없는곳'),f('기흥구')]));'''
+process.stdout.write(JSON.stringify([f('강'),f('ㅅㅎ'),f('부산 강서'),f('광주전남'),f('없는곳'),f('기흥구'),f('부산 서구'),f('ㅅㄱ')]));'''
     got = J.node(js)
     assert got[0][0] == '강릉' and set(got[0]) == {'강릉', '서울 강서구', '부산 강서구'}
+    assert got[6] == ['부산 서구', '부산 강서구'] and got[7][0] == '부산 서구', got
     assert got[1] == ['시흥'] and got[2] == ['부산 강서구'] and got[3] == ['광주·전남'] and got[4] == [] and got[5] == ['용인 기흥구']

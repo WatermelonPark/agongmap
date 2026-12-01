@@ -19,6 +19,7 @@ import _css as C  # noqa: E402
 import _js as J  # noqa: E402
 import make_sido_pages as M  # noqa: E402
 import sido_zones as SZ  # noqa: E402
+import weekly_moves as WM  # noqa: E402
 
 
 def _page(z):
@@ -183,7 +184,7 @@ def test_number_cells_leave_no_hole():
 def test_region_sentence_names_every_tied_place():
     """시군구 요약 문장은 표시값이 같은 곳을 모두 적는다(지역을 꼽는 문장 규칙) — 같은 회차에 홈 '이번 주' 묶음은 '군포·용인 기흥구'인데 전국 리포트는
     '군포'만 적었다(2026-12-01 리뷰). 이름 줄은 같은 함수(weekly_moves.who_text)다. 조사는 이름 줄의 끝 글자로 센다.
-    변이(각각 확인): tied 대신 rows[0]['name'] 을 쓰면, 12주 누적에서 hi·lo 를 한 곳만 적으면 빨개진다.
+    변이(각각 확인): tied 대신 rows[0]['name'] 을 쓰면, 12주 누적에서 hi·lo 를 한 곳만 적으면, 두 끝이 같은 갈래를 빼면 빨개진다.
     픽스처: 1위·꼴찌·12주 누적 1위의 표시값이 각각 같은 두 곳(0.524·0.516 은 둘 다 +0.52%)인 합성 표 줄."""
     def row(name, ma, ma12):
         return dict(name=name, ma=ma, ma12=ma12, sma=1, oma=0, je=0.0, je12=0.0, sje=0, oje=0)
@@ -191,3 +192,6 @@ def test_region_sentence_names_every_tied_place():
     s = M._wk_lead('서울', rows)
     assert '가장 많이 오른 곳은 가구·나군(+0.52%), 가장 많이 내린 곳은 라구·다구(-0.30%)입니다.' in s, s
     assert '가구·나군(+2.00%)이 가장 높고 라구(-1.00%)가 가장 낮습니다.' in s, s
+    # 두 끝의 표시값이 같으면 높고 낮은 곳이 없다 — '서귀포·제주가 가장 높고 제주·서귀포가 가장 낮습니다'(제주 2026-04-13 회차, 재검토)
+    same = M._wk_lead('제주', [row('가시', 0.1, -0.431), row('나시', -0.1, -0.429)])
+    assert '최근 %d주 누적 매매는 2곳 모두 -0.43%%입니다.' % WM.CUM_WEEKS in same and '가장 높고' not in same, same
