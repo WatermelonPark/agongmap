@@ -686,14 +686,28 @@ EXTRA_CSS = LIST_CSS + """
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -1047,6 +1061,44 @@ def strip_lead_thumb(body_md):
 
 IMG_HINT = '눌러서 크게 보기'
 
+# 그림 확대 창(2026-12-01 대표 지적 — 그림을 누르면 새 탭에 원본만 열려 끄기 어려웠다). 글 위에 창을 띄우고 닫기 단추·그림 밖·Esc·
+# 뒤로 가기로 닫는다. 그림을 누르면 원본 크기로 커지고 한 번 더 누르면 화면에 맞는다. 창을 못 여는 브라우저와 새 탭으로 열려는
+# 누름(Ctrl·가운데 단추)은 예전처럼 원본 링크(target=_blank)로 간다. 그림이 있는 글에만 싣는다.
+VIEW_JS = """<script>(function(){
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal) return;
+var D,W,I,C,Z,FROM,HIST=false;
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; return e; }
+function fit(){ Z.hidden=!D.classList.contains('z')&&I.naturalWidth<=I.clientWidth+1; I.style.cursor=Z.hidden?'default':''; }
+function zoom(on,x,y){ if(on&&Z.hidden) return; D.classList.toggle('z',on); Z.textContent=on?'화면에 맞춤':'크게';
+  if(on){ W.scrollLeft=I.offsetWidth*x-W.clientWidth/2; W.scrollTop=I.offsetHeight*y-W.clientHeight/2; } }
+function shut(){ if(D.open) D.close(); }
+function make(){
+  var b=el('div','cview-b'), X=el('button','cview-x','닫기');
+  D=el('dialog','cview'); C=el('p','cview-c'); Z=el('button','cview-z','크게'); W=el('div','cview-w'); I=el('img');
+  X.type=Z.type='button'; b.appendChild(C); b.appendChild(Z); b.appendChild(X); W.appendChild(I); D.appendChild(b); D.appendChild(W);
+  document.body.appendChild(D);
+  X.addEventListener('click',shut);
+  Z.addEventListener('click',function(){ zoom(!D.classList.contains('z'),.5,0); });
+  I.addEventListener('load',fit);
+  I.addEventListener('click',function(e){ var r=I.getBoundingClientRect(); zoom(!D.classList.contains('z'),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height); });
+  W.addEventListener('click',function(e){ if(e.target===W) shut(); });
+  D.addEventListener('close',function(){ document.documentElement.classList.remove('cview-on'); if(HIST){ HIST=false; history.back(); } if(FROM) FROM.focus({preventScroll:true}); });
+}
+function show(a,img){
+  if(!D) make();
+  FROM=a; I.alt=img?img.alt:''; C.textContent=I.alt; D.setAttribute('aria-label',(I.alt||'그림')+' 크게 보기'); I.src=a.href;
+  D.classList.remove('z'); Z.textContent='크게'; Z.hidden=true; D.showModal(); document.documentElement.classList.add('cview-on');   // 초점은 닫기에 — '크게'는 그림을 받은 뒤(fit)
+  if(I.complete&&I.naturalWidth) fit(); history.pushState({cview:1},''); HIST=true;
+}
+window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
+});
+})();</script>"""
+
+
 
 def content_img_src(body_html, sec):
     """원고의 상대 그림 주소(img/x.png)를 원고 폴더의 절대 주소(/content/<섹션>/img/x.png)로.
@@ -1057,11 +1109,12 @@ def content_img_src(body_html, sec):
     out = re.sub(r'(<img src=")(?![a-z]+:|/|#)([^"]+)"',
                   lambda m: '%s/content/%s/%s"' % (m.group(1), sec, m.group(2)), body_html)
 
-    # 원본으로 여는 링크로 감싼다 — 단 폭으로 줄인 표 그림을 휴대폰에서 크게 볼 길(2026-10-31 디자인 리뷰 2차).
+    # 원본으로 여는 링크로 감싼다 — 단 폭으로 줄인 표 그림을 휴대폰에서 크게 볼 길(2026-10-31 디자인 리뷰 2차). 스크립트가 있으면
+    # 확대 창(VIEW_JS)이 이 링크를 받아 글 위에 연다(2026-12-01).
     def wrap(m):
         return '<a class="cimg" href="%s" target="_blank" rel="noopener">%s</a>' % (m.group(1), m.group(0))
 
-    # 혼자 선 그림(문단 하나가 그림 하나)은 figure 로 굽고 밑에 그림 이름·'눌러서 크게 보기'를 단다 — 지도·표 캡처가 단 폭으로
+    # 혼자 선 그림(문단 하나가 그림 하나)은 figure 로 굽고 밑에 그림 이름·'눌러서 크게 보기'를 단다 — 표 그림이 단 폭으로
     # 줄어 글자가 3~4px 인데 눌러지는 표시가 없었다(2026-11-07 디자인 검수). 문장 속 그림은 링크만 둔다.
     def fig(m):
         img = m.group(1)
@@ -1077,7 +1130,7 @@ def content_img_src(body_html, sec):
 
 def build_page(meta, body_md, data, prev=None, nxt=None, others=None):
     data = CT.for_post(data, meta)     # 도시 3년 창·그림 기본 연도는 이 글의 작성 연도가 정한다
-    filled, blocks = fill_placeholders(strip_lead_thumb(body_md), data, key=_key_of(meta))
+    filled, blocks = fill_placeholders(CM.drop_foreign_images(strip_lead_thumb(body_md)), data, key=_key_of(meta))
     sec = meta['section']
     body_html = content_img_src(restore_tables(markdown(filled), blocks), sec)
     url = '%s/%s/%s/' % (SITE, sec, meta['slug'])
@@ -1133,11 +1186,11 @@ def build_page(meta, body_md, data, prev=None, nxt=None, others=None):
         '<div class="cbody">%s</div>'
         '%s%s%s'
         '<div class="cnav">%s</div>'
-        '</div></section>'
+        '</div></section>%s'
         % (REPORTS_DIR, html.escape(REPORTS_TITLE), sec, html.escape(SECTION_META[sec][0]), eyebrow, html.escape(meta['title']),
            _day_long(meta['date']), _day_long(meta['updated']), AUTHOR,
            head, body_html, src_html, faq_html, more,
-           ''.join(nav)))
+           ''.join(nav), VIEW_JS if 'class="cimg"' in body_html else ''))
     # 제목·요약은 <title> 과 og 속성 값에 들어간다. 반박 글 제목에는 발언을 그대로 옮긴 큰따옴표가 있어
     # 이스케이프하지 않으면 속성이 그 자리에서 끊긴다(2026-10-29 게이트가 잡았다).
     # 글은 읽는 단(desk 'read') — 넓은 단(wide)이면 1280px 에서 본문 한 줄이 70자를 넘고 결론 상자와 본문 폭이 달랐다

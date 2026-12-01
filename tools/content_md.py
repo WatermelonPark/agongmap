@@ -38,12 +38,36 @@ _PH = re.compile(r'\{\{[^}]*\}\}')
 # 요약은 AI 답변 블록의 첫 문단이다. 요청서는 40~60자였는데 실제 원고는 숫자와 출처를 담아 100자를 넘는다
 # (2026-10-27 첫 19편 가운데 gtx-a-changneung 이 121자). 한 문단을 넘기지만 않으면 되므로 상한을 180자로 둔다.
 SUMMARY_MIN, SUMMARY_MAX = 40, 180
+# 글에 싣는 그림은 우리가 그린 것뿐이다(2026-12-01 대표 결정). 파일 이름 꼬리가 종류를 말한다 — 제목 카드(-thumb)·표(-table…)·거래 건수(-trades)·
+# 그래프(-chart…)·우리가 그린 위치 그림(-place). 다른 서비스의 지도·앱 화면은 싣지 않는다. 이 꼴이 아닌 그림은 생성기가 굽지 않고
+# (drop_foreign_images) 원고 검사가 ✗ 로 막는다.
+OWN_IMG = re.compile(r'^(?:/content/[a-z]+/)?img/[a-z0-9-]+-(?:thumb|trades|place|(?:table|chart)(?:-[a-z0-9]+)*)\.(?:png|svg|webp|jpg)$')
+IMG_REF = re.compile(r'!\[[^\]]*\]\(([^)\s]+)\)')
 SLUG_RE = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
 class ContentError(Exception):
     """원고가 규약을 벗어났다. 생성기는 이걸 받아 배치를 세운다(반쯤 만든 페이지를 내보내지 않는다)."""
+
+
+def foreign_images(body):
+    """본문에서 우리가 그린 것이 아닌 그림 → [(글자 위치, 주소)]. `/share/` 는 CI 가 그린 카드라 우리 것이다."""
+    return [(m.start(), m.group(1)) for m in IMG_REF.finditer(body)
+            if not (m.group(1).startswith('/share/') or OWN_IMG.search(m.group(1)))]
+
+
+def drop_foreign_images(body):
+    """우리가 그린 것이 아닌 그림을 뺀 본문. 그림 하나만 있던 줄은 줄째로 뺀다(빈 문단이 남지 않게)."""
+    bad = {src for _pos, src in foreign_images(body)}
+    if not bad:
+        return body
+    out = []
+    for line in body.split('\n'):
+        left = IMG_REF.sub(lambda m: '' if m.group(1) in bad else m.group(0), line)
+        if left.strip() or not line.strip():
+            out.append(left)
+    return '\n'.join(out)
 
 
 def split_front(text):

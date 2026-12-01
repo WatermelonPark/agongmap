@@ -124,6 +124,10 @@ def check_post(path, data, root=ROOT, lenient=False):
             CT.fill_inline((f.get('q') or '') + ' ' + (f.get('a') or ''), data)
         except CT.TableError as e:
             out.append((_front_line(text, 'faq'), 'faq %d번: %s' % (i + 1, e)))
+    # 그림은 우리가 그린 것만(2026-12-01 대표 결정 — CM.OWN_IMG). 생성기가 빼고 굽지만 원고와 파일은 남으므로 여기서 막는다.
+    for pos, src in CM.foreign_images(body):
+        out.append((offset + _line_of(body, pos),
+                    '우리가 그린 그림만 싣는다 — 파일 이름이 -table·-trades·-chart·-place 꼴이어야 한다(다른 서비스의 지도·앱 화면은 싣지 않는다): %s' % src))
     # 표 줄(|)인데 표가 되지 못한 줄 — 생성기의 마크다운 걸음(MC.markdown)이 직접 알려 준다(검사기가 문법을 따로 흉내내지 않는다).
     stray = []
     _pages().markdown(body, stray)
