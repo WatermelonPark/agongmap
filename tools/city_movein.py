@@ -303,6 +303,18 @@ def _superseded(g, groups, city):
     return '사전청약' in g['name'] and any('사전청약' not in h['name'] for h in others)
 
 
+def _moved_to_list(g, rows, city):
+    """사전청약 묶음의 블록이 부동산원 목록에 있는가 — 본청약이 목록의 단지와 짝지어지면 청약홈 묶음에 남지 않아 _superseded 가 못 본다.
+    2026-12-02 수원 당수지구: 사전청약 C3 385·D3 593(2026-12)이 '엘리프 한신더휴 수원 C3블록' 452(2027-12)·'엘리프한신더휴수원(D3)' 697(2028-04) 옆에 따로 섰다.
+    블록 번호가 같고, 사전청약 이름의 지구('당수')가 그 행의 이름이나 주소에 있어야 한다(다른 지구의 같은 번호를 지우지 않는다)."""
+    b = block_of(g['name'])
+    if '사전청약' not in g['name'] or not b:
+        return False
+    zone = b[0][len(norm(city)):] if b[0].startswith(norm(city)) else b[0]
+    num = re.sub(r'[^0-9A-Z]', '', b[1])
+    return len(zone) >= 2 and any(bare(r['name'])[1] == num and zone in norm(r['name'] + (r['addr'] or '')) for r in rows)
+
+
 def merge(raw, city, start):
     """도시 단지 목록. city 는 주소에 들어가는 이름('대구', '청주'), start 는 'YYYY-MM'.
 
@@ -389,7 +401,7 @@ def merge(raw, city, start):
             g['n'] += n
         elif g['re_n'] is None:
             g['re_n'] = n         # 재공고뿐인 묶음은 첫 재공고 세대로 센다(본 공고가 목록 밖이다)
-    groups = [g for g in groups if not _superseded(g, groups, city)]
+    groups = [g for g in groups if not _superseded(g, groups, city) and not _moved_to_list(g, rows, city)]
     for g in groups:
         if not g['n']:
             g['n'] = g['re_n'] or 0
