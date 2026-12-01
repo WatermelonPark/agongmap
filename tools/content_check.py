@@ -274,6 +274,29 @@ def table_notes(text):
     return out
 
 
+_PART = re.compile(r'\{\{v:(?:share|moveins):([^:}]+):(\d{4})\}\}')
+
+
+def part_notes(text, data):
+    """시도의 덜 찬 해(1~3분기만 들어온 해)를 말하면서 기간을 밝히지 않은 글 → [(줄, ※ 글)]. 시도·해마다 처음 나온 줄 하나씩.
+
+    기간은 `{{v:span:시도:연도}}`('2029년 1~3분기')가 말한다 — 글 어디에든 있으면 알리지 않는다. 그 해가 차면 알림도 사라진다."""
+    out, seen = [], set()
+    for m in _PART.finditer(text):
+        name, year = m.group(1).strip(), m.group(2)
+        if (name, year) in seen or not CT._is_zone(name) or '{{v:span:%s:%s}}' % (name, year) in text:
+            continue
+        seen.add((name, year))
+        try:
+            part = CT.part_quarters(data, CT.region_key(data, name), year)
+        except CT.TableError:
+            continue
+        if part:
+            out.append((_line_of(text, m.start()), "%s %s년은 아직 %s뿐이다 — 문장의 해를 '{{v:span:%s:%s}}'로 적는다('%s년 %s')"
+                        % (name, year, part, name, year, year, part)))
+    return out
+
+
 def claim_notes(path, sec, slug, text, data):
     """어긋난 전제(claims) → [(줄, ※ 글)]. 데이터가 움직여 문장이 틀려진 것이라 발행을 막지 않는다 — 그 문장을 고친다."""
     try:
@@ -319,7 +342,7 @@ def main(argv=None):
         except Exception:
             summary = ''
         for ln, why in sorted(term_notes(text) + layout_notes(text, summary, sec) + table_notes(text) + knotes.get(rel, [])
-                              + claim_notes(path, sec, slug, text, data)):
+                              + part_notes(text, data) + claim_notes(path, sec, slug, text, data)):
             print('  ※    %s:%d  %s' % (rel, ln, why))
         for ln, why in sorted(waits):
             # 아직 자료가 없는 것은 고칠 곳이 아니다(안 받은 도시, 아직 분양 안 된 연도) —

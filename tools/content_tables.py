@@ -380,11 +380,35 @@ def sido_share3(data, key):
     return '%d%%' % int(round(fut / float(need3) * 100))
 
 
+def quarters_in(data, key, year):
+    """시도 입주물량 자료에 들어온 그 해의 분기들 — [1, 2, 3]. 창 경계의 해(2026년 말에는 2029년)는 넷이 안 된다."""
+    return sorted(int(str(p)[-1]) for p, _v, _e in _series_rows(data['occupancy'], key) if str(p).startswith(str(year)))
+
+
+def part_quarters(data, key, year):
+    """덜 찬 해면 들어온 분기를 '1~3분기'로, 네 분기가 다 있으면 ''. 새 분기 착공이 들어와 그 해가 차면 저절로 빈다."""
+    q = quarters_in(data, key, year)
+    if not q or len(q) == 4:
+        return ''
+    return '%d분기' % q[0] if len(q) == 1 else '%d~%d분기' % (q[0], q[-1])
+
+
+def sido_span(data, key, year):
+    """`{{v:span:부산:2029}}` → '2029년 1~3분기'(덜 찬 해), 다 찬 해는 '2029년'. 문장의 해를 손으로 적지 않게 연다."""
+    if not quarters_in(data, key, year):
+        raise TableError('%r 의 %s년 입주물량이 자료에 없다' % (key, year))
+    part = part_quarters(data, key, year)
+    return '%s년%s' % (year, ' ' + part if part else '')
+
+
 def sido_share(data, key, year):
-    """그 해 입주물량 ÷ 한 해 적정물량(%). 분자는 시도 입주물량 표의 그 해 값이다.
+    """그 해 입주물량 ÷ 같은 기간 적정물량(%). 분자는 시도 입주물량 표의 그 해 값이다.
 
     ⚠️ 시도의 입주물량은 준공 실적과 착공에서 민 추정이고(moveins 표의 '구분' 칸), 도시는 청약홈·
     부동산원의 입주 예정 목록이다. 같은 '적정물량 대비'라도 분자의 출처가 다르다.
+
+    ⚠️ 창 경계의 해는 들어온 분기만큼의 적정물량과 견준다(2026-12-01). 1~3분기 입주를 한 해 적정물량(분기 × 4)으로 나눠 부산
+       2029년이 43% 대신 33%, 인천이 100% 대신 75%로 나갔고, 글 제목이 그 값으로 '크게 줄어든다'고 말했다. 기간은 v:span 이 말한다.
     """
     head, rows, _ = moveins(data, key)
     by = {r[0]: r[1] for r in rows if r[0] != '합계'}
@@ -394,7 +418,7 @@ def sido_share(data, key, year):
     z = _zones(data).get(key)
     if not z or not z.get('ref'):
         raise TableError('%r 의 적정물량이 없다' % key)
-    return '%d%%' % int(round(v / float(z['ref'] * 4) * 100))
+    return '%d%%' % int(round(v / float(z['ref'] * len(quarters_in(data, key, year))) * 100))
 
 
 def city_need(data, f):
@@ -739,7 +763,7 @@ def table(data, kind, args):
         if f:
             return city_moveins(data, f, args[0], args[1] if len(args) > 1 else None)
         return moveins(data, region_key(data, args[0]), args[1] if len(args) > 1 else None)
-    if kind in ('share', 'need', 'pop', 'peak', 'ratio', 'share3', 'moveins3'):
+    if kind in ('share', 'need', 'pop', 'peak', 'ratio', 'share3', 'moveins3', 'span'):
         raise TableError('%s 는 표가 아니라 값이다 — {{v:%s:…}} 로 쓸 것' % (kind, kind))
     if kind == 'complexes':
         if not 1 <= len(args) <= 2:
@@ -772,7 +796,7 @@ def table(data, kind, args):
         if sgg_codes(data, args[0]):
             return weekly_sgg(data, args[0])
         return weekly(data, region_key(data, args[0]))
-    raise TableError('모르는 자리표 종류다: %r (쓸 수 있는 것: moveins, supply, stats, weekly, complexes · 값 전용: v:share, v:share3, v:moveins3, v:streak, v:cum, v:need, v:pop, v:peak, v:ratio, v:asof)' % kind)
+    raise TableError('모르는 자리표 종류다: %r (쓸 수 있는 것: moveins, supply, stats, weekly, complexes · 값 전용: v:share, v:share3, v:moveins3, v:span, v:streak, v:cum, v:need, v:pop, v:peak, v:ratio, v:asof)' % kind)
 
 
 def value(data, kind, args):
@@ -826,6 +850,12 @@ def value(data, kind, args):
             key = region_key(data, args[0])
             return (sido_share3(data, key) if kind == 'share3' else sido_moveins3(data, key))
         _pending_or_error(args[0], '%r 의 3년 합계를 낼 자료가 없다(도시 자료에도 시도에도 없다)' % args[0])
+    if kind == 'span':
+        if len(args) != 2 or not re.match(r'^\d{4}$', args[1]):
+            raise TableError('span 자리표는 시도:연도 꼴이다')
+        if not _is_zone(args[0]):
+            raise TableError('span 은 시도에만 쓴다(%r) — 도시 목록은 분기로 잘리지 않으니 %s년이라고 적으면 된다' % (args[0], args[1]))
+        return sido_span(data, region_key(data, args[0]), args[1])
     if kind == 'share':
         if len(args) != 2:
             raise TableError('share 자리표는 지역:연도 꼴이다')
@@ -853,7 +883,9 @@ def value(data, kind, args):
     head, body, _ = table(data, kind, args)
     if kind == 'moveins':
         row = body[-1]                      # 연도 표는 합계, 연도별 표는 마지막 해
-        return row[1] + '세대'
+        # 덜 찬 해의 합은 한 해 물량이 아니다 — 어느 분기까지인지 값에 붙인다(2026-12-01, sido_share 주석).
+        part = part_quarters(data, region_key(data, args[0]), args[1]) if len(args) > 1 else ''
+        return row[1] + '세대' + ('(%s)' % part if part else '')
     if kind == 'supply':
         return dict((r[0], r[1]) for r in body)['누적 과부족']
     if kind == 'stats':
