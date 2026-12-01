@@ -1162,6 +1162,15 @@ def img_size(path):
     return struct.unpack('>II', b[16:24]) if b[:8] == b'\x89PNG\r\n\x1a\n' and b[12:16] == b'IHDR' and len(b) == 24 else None
 
 
+def read_svg(src):
+    """저장소 그림 주소(/content/…svg)의 글자. 없으면 빈 글자."""
+    try:
+        with io.open(os.path.join(ROOT, *src.strip('/').split('/')), encoding='utf-8') as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return ''
+
+
 def content_img_src(body_html, sec):
     """원고의 상대 그림 주소(img/x.png)를 원고 폴더의 절대 주소(/content/<섹션>/img/x.png)로.
 
@@ -1188,6 +1197,10 @@ def content_img_src(body_html, sec):
         img = m.group(1)
         src = re.search(r'src="([^"]+)"', img).group(1)
         alt = re.search(r'alt="([^"]*)"', img)
+        if src.endswith('-place.svg'):                                    # 위치 그림은 이름표를 얹고 OpenStreetMap 표기를 단다(CB.map_html)
+            got = CB.map_html(read_svg(src), src, html.unescape(alt.group(1)) if alt else '', html.unescape(re.sub(r'<[^>]+>', ' ', body_html)))
+            if got:
+                return got
         cap = (alt.group(1) + ' · ') if alt and alt.group(1) else ''      # alt 는 이미 이스케이프된 글자다(_inline)
         return ('<figure class="cfig">%s<figcaption>%s<a href="%s" target="_blank" rel="noopener">%s</a></figcaption></figure>'
                 % (re.sub(r'<img src="([^"]+)"([^>]*)>', wrap, img), cap, src, IMG_HINT))

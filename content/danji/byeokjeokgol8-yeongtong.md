@@ -54,6 +54,8 @@ claims:
 | 시공사 | 대우건설 | |
 | 가장 가까운 역 | 수인분당선 망포역 도보 4분 | 초역세권 |
 
+![벽적골8단지 위치](img/byeokjeokgol8-yeongtong-place.svg)
+
 ## 사업 경과
 
 | 날짜 | 단계 |
