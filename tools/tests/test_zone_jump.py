@@ -150,13 +150,19 @@ def test_pressed_chip_is_the_marked_chip_and_focus_is_not_hidden():
     """칸을 누르면 그 절이 줄 밑 scroll-padding 자리에 서고, 판정선(줄 아래끝 + zone.js 의 여유)이 그 자리보다 아래라 누른 칸이 켜진다 — 넓은 화면에서
     판정선이 3px 모자라 '분기표'를 누르면 '글'에 표시됐다(2026-12-01 리뷰). 자리는 붙은 줄(넓은 화면은 위 내비까지)보다 아래라 제목도, Shift+Tab 으로
     올라온 초점도 줄 밑에 숨지 않는다(절마다 scroll-margin 을 두던 때는 초점이 40px 전부 가려졌다).
-    변이(각각 확인): zone.js 의 여유를 +16 으로 되돌리면(넓은 화면), scroll-padding 을 40px·96px 로 줄이면, 절마다 scroll-margin 을 되살리면 빨개진다.
+    변이(각각 확인): zone.js 의 여유를 +12 로 줄이면(넓은 화면), scroll-padding 을 40px·96px 로 줄이면, 넓은 화면 선택자를 html:has(.zjump) 로 되돌리면
+          (desk.css 가 이긴다), 절마다 scroll-margin 을 되살리면 빨개진다.
     픽스처: 저장소 app.css 의 줄 높이·붙는 자리와 zone.js 의 글자."""
     css = _css()
     bar = int(re.search(r'min-height:(\d+)px', [b for m, _s, b in C.find(css, '.zjump a') if not m][0]).group(1)) + 1
     top = {m: int(re.search(r'top:(\d+)(?:px)?', b).group(1)) for m, _s, b in C.find(css, '.zjump') if 'top:' in b}
-    pad = {m: int(re.search(r'scroll-padding-top:(\d+)px', b).group(1)) for m, _s, b in C.find(css, 'html:has(.zjump)')}
     wide = ('@media(min-width:1024px)',)
+    pad = {m: int(re.search(r'scroll-padding-top:(\d+)px', b).group(1))
+           for s in ('html:has(.zjump)', 'html:has(body[data-desk] .zjump)') for m, _s, b in C.find(css, s)}
+    # 넓은 화면의 기본 자리(68px)는 뒤에 오는 desk.css 에 있다 — 같은 무게의 선택자면 그쪽이 이겨 절 제목이 줄 밑에 숨는다(2026-12-01 실측)
+    desk = io.open(os.path.join(ROOT, 'desk.css'), encoding='utf-8').read()
+    assert [s for _m, s, b in C.rules(desk) if 'scroll-padding-top' in b] == ['html:has(body[data-desk])']
+    assert [m for m, _s, _b in C.find(css, 'html:has(body[data-desk] .zjump)')] == [wide]
     assert set(pad) == {(), wide} and top[()] == 0 and top[wide] > 0, (pad, top)
     slack = int(re.search(r'getBoundingClientRect\(\)\.bottom\+(\d+)', M.zone_js()).group(1))
     for m in ((), wide):
