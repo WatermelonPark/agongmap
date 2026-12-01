@@ -1266,7 +1266,7 @@ def find_index(metas, adv, names):
 
     {'z': [[시도 화면 이름, 주소, 판정 낱말]],                     관심 지역 순서(sido_zones.DISPLAY_ORDER, 집계 셋 포함)
      's': [[시군구 이름, 코드, 시도 화면 이름, '+0.01%' 또는 '']],  이름표(SGG_QNAME) 순서, 이번 주 매매(pv2 — 표시 반올림 정본)
-     'p': [[제목, 주소, 섹션 이름, 날짜, '도시 이름들']],            새 글 먼저
+     'p': [[제목, 주소, 섹션 이름, '도시 이름들']],                  새 글 먼저
      'w': '11/23'}                                             시군구 값의 조사일(없으면 '')
     판정·시세가 없으면(새 저장소·부분 자료) 그 칸만 비운다 — 글 찾기는 그래도 된다.
     """
@@ -1282,13 +1282,13 @@ def find_index(metas, adv, names):
     val = {c: v for c, v in zip(codes, row.get('ma') or [])}
     s = [[n, c, SZ.disp(WM.sgg_zone(c) or ''), ('%s%%' % MW.pv2(val[c]).replace('-', '\u2212')) if val.get(c) is not None else '']
          for c, n in names.items()]
-    p = [[m['title'], '/%s/%s/' % (m['section'], m['slug']), TOPIC_BY[topic_of(m)][1], _day_short(m['date']), ' '.join(post_cities(m))]
-         for m in _newest(metas)]
+    p = [[m['title'], '/%s/%s/' % (m['section'], m['slug']), TOPIC_BY[topic_of(m)][1], ' '.join(post_cities(m))] for m in _newest(metas)]
     return {'z': z, 's': s, 'p': p, 'w': SZ.day_text(row['p']) if row.get('p') else ''}
 
 
 def write_find(metas, root=None):
-    """/reports/find.json 을 다시 쓴다(내용이 같으면 쓰지 않는다). 못 만들면 알리고 지난 판을 둔다 — 찾기 때문에 글 발행을 멈추지 않는다.
+    """/reports/find.json 을 다시 쓴다(내용이 같으면 쓰지 않는다). 못 만들거나 못 쓰면 알리고 지난 판을 둔다 — 찾기는 곁가지라 그 때문에 글 발행과
+    그날 데이터 커밋을 멈추지 않는다(게이트의 test_find 도 지금 자료로 색인을 못 만드는 날은 견주지 않고 알린다. 코드 잘못은 합성 자료 시험이 잡는다).
 
     root 는 부른 때의 ROOT 다(기본 인자에 묶으면 ROOT 를 임시 폴더로 바꾼 시험이 저장소의 색인을 덮는다 — 2026-12-01 에 실제로 덮었다).
     """
@@ -1302,14 +1302,14 @@ def write_find(metas, root=None):
         if (adv.get('sido') or {}).get('zones'):
             SZ.refresh_texts(adv['sido'])
         body = json.dumps(find_index(metas, adv, MW.sgg_names()), ensure_ascii=False, separators=(',', ':')) + '\n'
-    except Exception as e:      # noqa: BLE001
-        _warn('찾기 색인을 만들지 못했다(지난 판 유지) — %s: %s' % (type(e).__name__, e))
+        fp = os.path.join(root, REPORTS_DIR, FIND_JSON)
+        if os.path.isfile(fp) and io.open(fp, 'rb').read() == body.encode('utf-8'):     # 글자가 깨진 옛 판도 비교에서 죽지 않게 바이트로
+            return False
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
+        io.open(fp, 'w', encoding='utf-8', newline='\n').write(body)
+    except (Exception, SystemExit) as e:      # noqa: BLE001 — 이름표를 못 읽으면 sgg_names 는 SystemExit 다
+        _warn('찾기 색인을 쓰지 못했다(지난 판 유지) — %s: %s' % (type(e).__name__, e))
         return False
-    fp = os.path.join(root, REPORTS_DIR, FIND_JSON)
-    if os.path.isfile(fp) and io.open(fp, encoding='utf-8', newline='').read() == body:
-        return False
-    os.makedirs(os.path.dirname(fp), exist_ok=True)
-    io.open(fp, 'w', encoding='utf-8', newline='\n').write(body)
     return True
 
 

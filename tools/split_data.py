@@ -61,7 +61,7 @@ CORE_STATS = ['준공', '착공']
 # 홈이 통째로 쓰는 ADV 키.
 # ⚠️ occupancy·permits·bubble 은 2026-09-27 에 뺐다(B11 다이어트, 합쳐 약 15KB·gzip 약 7KB). 셋 다 통계 탭(투자지표·
 # 버블밴드)만 읽고, 통계 화면은 data-trend.json(ADV 전체, permits 는 KEEP_PERMITS 만)을 받은 뒤에 돈다(home-app.js 의
-# 분할 파일 대기열이 trend 를 함께 기다린다). 홈 첫 화면(지도·표·주간)은 sido·holidays·weekly·monthly·준공·착공만 읽는다.
+# 분할 파일 대기열이 trend 를 함께 기다린다). 홈 첫 화면(지도·표·주간)은 sido·holidays·weekly·monthly·brief(이번 주 묶음)·준공·착공만 읽는다.
 CORE_ADV = ['sido', 'holidays']
 
 # 통계 탭 파일(data-trend.json)이 싣는 ADV 키 — 이것도 **허용목록**이다. 예전엔 ADV 전체를 실어, 2026-08-06 시도 재편으로
@@ -152,7 +152,7 @@ def _brief(w, mo):
         names = _MW.sgg_names()
         got = {'week': _WM.week_brief(w.get('sgg'), names), 'month': _WM.month_brief(mo.get('sgg'), names)}
         return {k: v for k, v in got.items() if v}
-    except Exception as e:            # noqa: BLE001
+    except (Exception, SystemExit) as e:            # noqa: BLE001 — 이름표를 못 읽으면 sgg_names 는 SystemExit 다(수집 잡을 멈추지 않는다)
         print('⚠️ split_data: 이번 주 묶음을 만들지 못했다 — %s' % e, file=sys.stderr)
         return {}
 

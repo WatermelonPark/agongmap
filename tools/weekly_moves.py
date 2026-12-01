@@ -11,7 +11,7 @@
      상승·하락 TOP 10(home-app.js sggRanks·rankTables, 블로그가 캡처해 싣는 표)은 같은 규칙을 JS 로 계산한다 —
      둘이 같은 순위를 내는지는 test_weekly_moves 가 실데이터로 node 대조한다.
 
-■ 표지 판정 규칙(정본 — 지금 읽는 곳은 블로그 주간 초안(news)뿐이다. 홈·/weekly/ 머리의 시도 표지는 2026-10-02·03 에 걷혔다)
+■ 표지 판정 규칙(정본 — 지금 읽는 곳은 홈 '이번 주' 여섯 칸(week_brief, 2026-12-01)이다. 홈·/weekly/ 머리의 시도 표지는 2026-10-02·03 에 걷혔다)
   - 한 주의 방향은 **표시값**(make_weekly_page.pv2r, 소수 둘째 자리 half-up — 사이트 pv2r 와 같다)의 부호다.
     표시가 0.00 이면 **보합**(방향 0)이다. 원값 +0.004 는 화면에 '0.00'으로 찍히므로 상승으로 세지 않는다 —
     원값 부호로 세면 '0.00' 칸에 '상승 전환'이 붙어 글자와 표지가 다른 말을 한다(2026-08-08 pv2 규칙과 같은 이유).
@@ -370,9 +370,10 @@ def week_brief(S, names):
 
     돌려주는 것: month_brief 의 네 키에 더해
       'su'·'sd': [[코드, 이름, 연속 주 수, 보관 이력 첫 주까지 닿았나 1|0]] — 오래 오른(내린) 순 BRIEF_TOP 곳
-      'facts': 홈 칸 순서의 목록. {'k': 'cnt'} · {'k': 'turn', 'n': [상승 전환 수, 하락 전환 수], 'w': [이름 줄, 이름 줄]} ·
+      'facts': 홈 칸 순서의 목록. {'k': 'cnt'} · {'k': 'turn', 'n': [상승 전환 수, 하락 전환 수]} ·
                {'k': 'up'|'dn', 'who', 'c': 첫 코드, 'v': 값, 's': 최근 BRIEF_SPARK 주 매매} ·
                {'k': 'su'|'sd', 'who', 'c', 't': 'N주 연속 상승', 's'}. 해당하는 곳이 없는 칸은 뺀다(모두 내린 주의 'up').
+               공동 순위면 'n'(막대·링크의 주인 이름 — 첫 곳)도 싣는다.
     가장 크게는 **표시값**(pv2r)이 같은 곳을 모두, 가장 오래는 (주 수, 이력 끝)이 같은 곳을 모두 적는다.
     """
     rows, codes = (S or {}).get('rows') or [], (S or {}).get('codes') or []
@@ -388,23 +389,23 @@ def week_brief(S, names):
     def spark(c):
         return [_r4(v) for v in ser[c][-BRIEF_SPARK:]]
     facts = [{'k': 'cnt'}]
-    # 방향이 바뀐 곳 — tag() 의 전환만(연속 1주 + 앞 회차 값이 있었음). 이름은 이번 주 크게 움직인 순
-    turn = {UP: [], DN: []}
-    for c, v in order:
+    # 방향이 바뀐 곳 — tag() 의 전환만(연속 1주 + 앞 회차 값이 있었음)
+    turn = {UP: 0, DN: 0}
+    for c, _v in order:
         t = tag(ser[c])
         if t and t[2] == 1:
-            turn[t[0]].append((abs(v), names[c]))
-    for k in turn:
-        turn[k].sort(key=lambda x: -x[0])
-    facts.append({'k': 'turn', 'n': [len(turn[UP]), len(turn[DN])],
-                  'w': [who_text(n for _a, n in turn[k]) for k in (UP, DN)]})
+            turn[t[0]] += 1
+    facts.append({'k': 'turn', 'n': [turn[UP], turn[DN]]})
+
+    def owner(same):
+        return {'n': names[same[0]]} if len(same) > 1 else {}
     # 가장 크게 — 표시값이 같은 곳을 모두
     for key, xs, seq in (('up', out['up'], order), ('dn', out['dn'], list(reversed(order)))):
         if not xs:
             continue
-        top = _pv2r(xs[0][2])
+        top = _pv2r(seq[0][1])          # 견줄 값도 원값에서(싣는 값 xs 는 넷째 자리로 줄인 것이다)
         same = [c for c, v in seq if _pv2r(v) == top]
-        facts.append({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0], 'v': xs[0][2], 's': spark(same[0])})
+        facts.append(dict({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0], 'v': xs[0][2], 's': spark(same[0])}, **owner(same)))
     # 가장 오래
     for key, sgn, txt, txt_open in (('su', 1, TXT_STREAK[UP], TXT_STREAK_OPEN[UP]),
                                     ('sd', -1, TXT_STREAK[DN], TXT_STREAK_OPEN[DN])):
@@ -419,7 +420,7 @@ def week_brief(S, names):
         if got and -got[0][0] >= STREAK_MIN:
             n, o = -got[0][0], -got[0][1]
             same = [c for a, b, _pos, c in got if (-a, -b) == (n, o)]
-            facts.append({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0],
-                          't': (txt_open if o else txt) % n, 's': spark(same[0])})
+            facts.append(dict({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0],
+                               't': (txt_open if o else txt) % n, 's': spark(same[0])}, **owner(same)))
     out['facts'] = facts
     return out

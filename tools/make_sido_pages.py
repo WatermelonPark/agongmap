@@ -161,7 +161,7 @@ def zone_js():
         'var J=document.querySelector(".zjump");if(J){var PS=document.querySelector(".zposts"),C0=J.querySelector("a[href=\'#calc\']");\n'
         'if(PS&&C0){PS.id="posts";C0.insertAdjacentHTML("afterend","<a href=\'#posts\'>글</a>");}\n'
         'var JA=[].slice.call(J.querySelectorAll("a")),JS=JA.map(function(a){return document.getElementById(a.getAttribute("href").slice(1));}),JK=-2,JT=0;\n'
-        'var spy=function(){JT=0;var k=-1,y=J.getBoundingClientRect().bottom+16;JS.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=y)k=i;});\n'
+        'var spy=function(){JT=0;var k=-1,y=J.getBoundingClientRect().bottom+24;JS.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=y)k=i;});\n'
         'if(k===JK)return;JK=k;JA.forEach(function(a,i){if(i===k)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});\n'
         'var w=J.firstElementChild,c=JA[k];if(w&&c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2;};\n'
         'window.addEventListener("scroll",function(){if(!JT)JT=setTimeout(spy,80);},{passive:true});window.addEventListener("resize",spy);spy();}\n'
@@ -351,6 +351,17 @@ def _mask_dates(html):
     return PAGE_DAY_RE.sub('@', DATE_RE.sub('@', _mask_slots(html)))
 
 
+# 주소에 내용 해시가 붙는 공용 조각 — 해시만 바뀐 것은 그 페이지의 내용이 바뀐 것이 아니다.
+ASSET_RE = re.compile(r'/(find\.js|desk\.css)\?v=\w+')
+
+
+def _swap_assets(old_html, new_html):
+    """옛 페이지의 공용 조각 주소만 새 판 것으로(그 밖은 옛 글자 그대로) — find.js 한 글자를 고친 날 리포트·지표 23쪽의
+    dateModified·'페이지 수정'·sitemap lastmod 가 모두 그날로 올랐다(2026-12-01 리뷰)."""
+    now = {m.group(1): m.group(0) for m in ASSET_RE.finditer(new_html)}
+    return ASSET_RE.sub(lambda m: now.get(m.group(1), m.group(0)), old_html)
+
+
 def read_old(path):
     try:
         return io.open(path, encoding='utf-8').read()
@@ -389,6 +400,7 @@ def keep_dates(new_html, old_html, today):
     """
     if not old_html:
         return new_html, today, True
+    old_html = _swap_assets(old_html, new_html)
     if _mask_dates(new_html) == _mask_dates(old_html):
         return old_html, (ld_date(old_html) or today), False
     # ⚠️ 내용이 바뀌어도 **최초 발행일은 물려받는다**. 안 그러면 갱신 회차마다
@@ -870,23 +882,26 @@ def _wk_lead(z, rows):
         return ('이번 주 %s 아파트 %s. %s%s'
                 % (esc(r['name']), ', '.join(now),
                    ('최근 %d주 누적은 %s입니다. ' % (WM.CUM_WEEKS, ', '.join(cum))) if cum else '', tail))
+    def tied(rs, key):
+        """맨 앞과 표시값이 같은 곳을 모두 — 홈 '이번 주' 묶음(weekly_moves.week_brief)과 같은 이름 줄을 쓴다."""
+        top = MW.pv2r(rs[0][key])
+        return WM.who_text(r['name'] for r in rs if MW.pv2r(r[key]) == top)
     d = [WM.direction(r['ma']) for r in rows]
     out = ['%s 시군구 %d곳 가운데 이번 주 매매가 오른 곳은 %d곳, 내린 곳은 %d곳, 보합은 %d곳입니다.'
            % (esc(SZ.disp(z)), len(rows), d.count(1), d.count(-1), d.count(0))]
     ends = []
     if d[0] == 1:
-        ends.append('가장 많이 오른 곳은 %s(%s)' % (esc(rows[0]['name']), pct(rows[0]['ma'])))
+        ends.append('가장 많이 오른 곳은 %s(%s)' % (esc(tied(rows, 'ma')), pct(rows[0]['ma'])))
     if d[-1] == -1:
-        ends.append('가장 많이 내린 곳은 %s(%s)' % (esc(rows[-1]['name']), pct(rows[-1]['ma'])))
+        ends.append('가장 많이 내린 곳은 %s(%s)' % (esc(tied(rows[::-1], 'ma')), pct(rows[-1]['ma'])))
     if ends:
         out.append(', '.join(ends) + '입니다.')
     c12 = [r for r in rows if r['ma12'] is not None]
     if len(c12) >= 2:
-        hi = max(c12, key=lambda r: r['ma12'])
-        lo = min(c12, key=lambda r: r['ma12'])
+        by = sorted(c12, key=lambda r: -r['ma12'])
+        hi, lo = tied(by, 'ma12'), tied(by[::-1], 'ma12')
         out.append('최근 %d주 누적 매매는 %s(%s)%s 가장 높고 %s(%s)%s 가장 낮습니다.'
-                   % (WM.CUM_WEEKS, esc(hi['name']), pct(hi['ma12']), _iga(hi['name']),
-                      esc(lo['name']), pct(lo['ma12']), _iga(lo['name'])))
+                   % (WM.CUM_WEEKS, esc(hi), pct(by[0]['ma12']), _iga(hi), esc(lo), pct(by[-1]['ma12']), _iga(lo)))
     up = sum(1 for r in rows if r['sma'] >= WM.STREAK_MIN)
     dn = sum(1 for r in rows if r['sma'] <= -WM.STREAK_MIN)
     out.append('매매가 %d주 이상 연속 오른 곳은 %d곳, 연속 내린 곳은 %d곳입니다.' % (WM.STREAK_MIN, up, dn))
@@ -1178,7 +1193,10 @@ _JUMP_SLOT = '<!--ZJUMP-->'
 
 
 def jump_nav(page):
-    links = ''.join('<a href="#%s">%s</a>' % (i, esc(t)) for i, t in JUMP if 'id="%s"' % i in page)
+    """그 장에 있는 절만 싣는다. 시군구가 하나뿐인 장(세종)의 시군구 절은 제목이 '주간 아파트 시세'라 칸 이름도 '주간'이다(전수리뷰 Z1-7)."""
+    one = re.search(r'id="weekly-sgg">.*?<h2>([^<]*)</h2>', page, re.S)
+    lab = {'weekly-sgg': '주간'} if one and '시군구' not in one.group(1) else {}
+    links = ''.join('<a href="#%s">%s</a>' % (i, esc(lab.get(i, t))) for i, t in JUMP if 'id="%s"' % i in page)
     return '<nav class="zjump" aria-label="이 리포트의 절"><div class="wrap">%s</div></nav>' % links
 
 
@@ -1487,11 +1505,14 @@ def position_strip(z, calc):
                     if not r.get('agg') and r['z'] != z and r.get('ratio') is not None)
     cuts = ''.join('<small style="left:%.1f%%">%s</small>' % (_gx(c), esc(SZ.cut_mult(c, calc['H']) if c else '0'))
                    for c in sorted(SZ.GRADE_CUTS))
-    return ('<div class="zpos"><h3>%d개 시도 가운데 위치</h3>'
+    agg = z in SZ.AGG            # 전국·수도권·지방은 시도 가운데 하나가 아니라 견주는 대상이다
+    return ('<div class="zpos"><h3>%d개 시도%s 위치</h3>'
             '<div class="zp-a" role="img" aria-label="%s" style="background:%s">%s'
             '<b class="zp-l" style="left:clamp(54px,%.1f%%,calc(100%% - 54px))">%s</b><span class="zp-m" style="left:%.1f%%"></span>'
             '<small class="zp-e">부족</small>%s<small class="zp-e zp-r">여유</small></div></div>'
-            % (N_SIDO, esc('%d개 시도 가운데 %s의 자리 — %s. 왼쪽일수록 부족, 오른쪽일수록 여유' % (N_SIDO, SZ.disp(z), me['ctxt'])),
+            % (N_SIDO, '와 견준' if agg else ' 가운데',
+               esc('%d개 시도%s %s의 자리 — %s. 왼쪽일수록 부족, 오른쪽일수록 여유'
+                   % (N_SIDO, '와 견준' if agg else ' 가운데', SZ.disp(z), me['ctxt'])),
                gauge_bg(), ticks, x, esc(lab.strip()), x, cuts))
 
 
