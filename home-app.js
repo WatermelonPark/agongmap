@@ -1654,8 +1654,8 @@ function briefCell(f,B){
     +'<b class="wb-w">'+(f.n[0]+f.n[1])+'곳</b>'+cntBar([['d',f.n[1]],['u',f.n[0]]])
     +'<p class="wb-cnt"><span>하락 전환 <b class="d">'+f.n[1]+'</b></span><span>상승 전환 <b class="u">'+f.n[0]+'</b></span></p></a>';
   return '<a class="wb-c" href="#stats-market-week~'+f.c+'" data-code="'+f.c+'">'+lab+'<b class="wb-w">'+f.who+'</b>'
-    +'<span class="wb-v '+cls+'">'+(f.t||wkPct(f.v))+'</span>'+sparkBars(f.s||[])
-    +(f.n?'<span class="wb-k">막대 = '+f.n+'</span>':'')+'</a>';   // 공동 순위면 막대·링크가 누구 것인지
+    +'<span class="wb-v '+cls+'">'+(f.t||wkPct(f.v))+'</span>'
+    +(f.n?'<span class="wb-k">막대 = '+f.n+'</span>':'')+sparkBars(f.s||[])+'</a>';   // 공동 순위면 막대·링크가 누구 것인지(막대 위 — 칸마다 막대가 바닥에 선다)
 }
 function renderBrief(){
   var el=document.getElementById('home-brief'), B=null, W=null;

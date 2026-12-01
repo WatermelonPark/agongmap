@@ -215,9 +215,9 @@ El.prototype={
   querySelectorAll:function(q){ return this.all().filter(function(k){ return k.tagName===q.toUpperCase(); }); },
   closest:function(){ return null; }, focus:function(){ active=this; }, select:function(){}, click:function(){ clicked.push(this.href); }
 };
-var body=new El('body'), head=new El('head'), skip=new El('a'), nav=new El('nav'), ls={};
+var body=new El('body'), head=new El('head'), skip=new El('a'), main=new El('main'), nav=new El('nav'), ls={};
 skip.className='skip'; nav.className='bottomnav'; body.className='%(body)s';
-body.appendChild(skip); body.appendChild(nav);
+main.className='main'; body.appendChild(skip); body.appendChild(main); body.appendChild(nav);
 var document={body:body,head:head,get activeElement(){ return active; },createElement:function(t){ var e=new El(t);
     if(t==='dialog'&&MODAL){ e.showModal=function(){ this.at.open=''; }; e.close=function(){ delete this.at.open; }; } return e; },
   createTextNode:function(t){ return {textContent:t}; },
@@ -303,7 +303,7 @@ def test_window_opens_closes_and_sits_where_reading_starts():
       btn.fire('click'); out.again=BOX.hasAttribute('open'); out.fetched=fetched; out.row=type('시흥')[1][2];'''
     for modal in (True, False):
         g = _find(run, modal=modal)
-        assert g['at'][:2] == ['skip', 'fd-btn'] and g['at'][2] == 'bottomnav', g['at']
+        assert g['at'][:4] == ['skip', 'fd-btn', 'main', 'bottomnav'], g['at']
         assert (g['open'], g['drag'], g['shut'], g['again']) == (True, True, False, True), (modal, g)
         assert g['fetched'] == ['/reports/find.json'] and g['row'] == '/#stats-market-week~a1'
     assert _find(run, body='home-app')['row'] == '#stats-market-week~a1'

@@ -1012,7 +1012,7 @@ table.adv thead th:first-child{text-align:center}
   .map-side{display:none}
   @media(min-width:1024px){
     /* 자리 예약: 목록(머리 + 시도 줄)이 지도보다 조금 길다 — 그려질 때 아래가 밀리지 않게(실측) */
-    #sec-score.vm-map .mapx{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,42%);column-gap:40px;align-items:start;min-height:686px}
+    #sec-score.vm-map .mapx{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,42%);column-gap:40px;align-items:start;min-height:676px}
     #sec-score.vm-map .mapx.no-side{display:block;min-height:0}   /* 목록 재료가 없는 옛 코어 — 지도만 있는 한 단 */
     #sec-score.vm-map .map-side{display:block;position:sticky;top:68px;text-align:left}
   }
