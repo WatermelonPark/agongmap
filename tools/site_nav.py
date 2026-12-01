@@ -114,15 +114,34 @@ HREF = {t[0]: t[1] for t in TABS}
 LABEL = {t[0]: t[2] for t in TABS}
 
 
+# ── 지역·글 찾기(2026-12-01 참고 사이트 검토) ─────────────────────────────────────────────────────────────────────
+# 모든 탭바 페이지가 루트 find.js 하나를 싣는다 — 단추·창·모양은 그 파일이 만든다(페이지마다 마크업을 복제하지 않는다). 주소의 v 는
+# 파일 내용의 해시다(desk.css 와 같은 까닭 — 서비스워커가 정적 파일을 캐시에서 먼저 준다). 생성기는 bottomnav() 뒤에 붙어 나가고, 손
+# 페이지는 이 글자를 손으로 싣는다. test_find 가 저장소의 모든 탭바 페이지를 대조한다(find.js 를 고치면 거기서 고칠 곳을 알려 준다).
+import hashlib as _hl
+import os as _o
+
+FIND_JS = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'find.js')
+
+
+def find_version():
+    with open(FIND_JS, 'rb') as f:
+        return _hl.sha1(f.read().replace(b'\r\n', b'\n')).hexdigest()[:8]
+
+
+def find_tag():
+    return '<script src="/find.js?v=%s" defer></script>' % find_version()
+
+
 def bottomnav(on=None):
-    """하단 탭바 <nav> 한 덩어리. on 은 켤 탭의 식별자(없으면 켜진 탭 없음)."""
+    """하단 탭바 <nav> 한 덩어리와 찾기 스크립트 태그(find_tag). on 은 켤 탭의 식별자(없으면 켜진 탭 없음)."""
     if on is not None and on not in IDS:
         raise ValueError('없는 탭: %r' % (on,))
     rows = []
     for tid, href, label, icon in TABS:
         cls = ' on" aria-current="page' if tid == on else ''
         rows.append('  <a class="nav-btn%s" href="%s">%s<span>%s</span></a>' % (cls, href, _SVG % icon, label))
-    return '<nav class="bottomnav">\n' + '\n'.join(rows) + '\n</nav>'
+    return '<nav class="bottomnav">\n' + '\n'.join(rows) + '\n</nav>\n' + find_tag()
 
 
 # ── 손 페이지 푸터(백로그 36-4, 2026-10-06) ─────────────────────────────────────────────────────────────

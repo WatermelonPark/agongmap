@@ -169,6 +169,17 @@ def mult_str(m):
     return '%.1f배' % m if m >= MULT_MIN else '%.1f배 미만' % MULT_MIN
 
 
+def map_mult(ratio, H=None):
+    """지도 이름표의 배수 — '−4.2배'(모자람) · '+1.8배'(남음) · '0배'(0.1배 미만). 2026-12-01 참고 사이트 검토.
+
+    지도 칸에는 '부족·여유'를 적을 자리가 없어(375px 에서 세종·대전 사이가 20px) 부호로 방향을 말한다(모자람 −, 남음 +) —
+    시세 지도의 ±와 읽는 방향이 같다. 카드·목록은 예전처럼 말로 쓴다(부호와 '부족' 배지가 나란히 서는
+    이중 부정은 2026-09-15 에 걷었다 — 지도 칸에는 배지가 없다). 크기는 카드와 같은 need_mult 하나다.
+    """
+    m = need_mult(ratio, H)
+    return '0배' if m < MULT_MIN else '%s%.1f배' % ('\u2212' if ratio > 0 else '+', m)
+
+
 def cut_mult(c, H=None):
     """등급 컷(비율) → 배수 글('1.5배'·'3배'·'4.5배'). 판정 규칙 문장·막대 범례·FAQ 가 이 함수 하나로 컷을 말한다."""
     H = LEAD_Q if H is None else H
@@ -634,17 +645,18 @@ def display_ints(row, H):
 
 def zone_texts(row, H):
     """한 판정 단위의 화면 문구 — 결과 행에 구워 싣는 필드들. 화면(JS)은 읽기만 한다.
-      ctxt  '686,396세대 부족(1년 적정물량의 1.8배)'        (허브·지도 이름표·데스크톱 카드)
+      ctxt  '686,396세대 부족(1년 적정물량의 1.8배)'        (허브 카드 · 지도 칸을 짚었을 때의 설명)
       cnum  '686,396세대'                            (카드 둘째 줄 — 모바일은 이것만)
       cdir  '부족' | '여유' | ''                      (넓은 화면 카드에서 세대수 뒤에)
       cpct  '1년 적정물량의 1.8배'
+      cmap  '\u22121.8배'                                  (홈 지도 이름표 — map_mult)
       ftxt  '3년 적정물량 1,140,000 − 착공 기반 입주 추정 714,127 + 지난 4년 쌓인 부족 260,523 = 686,396세대 부족'
             (홈 카드 ⓘ '어떻게 계산했나' 한 줄, C4①)
     """
     need, fut, inow, tot = display_ints(row, H)
     cnum, cdir, cpct = card_parts(tot, row['ratio'], H)
     eq = formula_text(H, BACKLOG_WINDOW, need, fut, inow)
-    return {'ctxt': card_text(tot, row['ratio'], H), 'cnum': cnum, 'cdir': cdir, 'cpct': cpct,
+    return {'ctxt': card_text(tot, row['ratio'], H), 'cnum': cnum, 'cdir': cdir, 'cpct': cpct, 'cmap': map_mult(row['ratio'], H),
             'ftxt': '%s = %s' % (eq, ('%s %s' % (cnum, cdir)) if cnum else '0세대')}
 
 

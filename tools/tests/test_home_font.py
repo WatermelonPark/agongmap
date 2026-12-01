@@ -99,6 +99,16 @@ def test_home_font_stack_is_the_site_stack_with_the_subset_first():
     assert m.group(1).strip() == "'%s',%s" % (F.FAMILY, F.body_stack(ROOT)), m.group(1)
 
 
+def test_tool_writes_the_block_that_is_on_the_page():
+    """도구가 쓰는 글자(block_html)가 지금 홈의 구간과 한 글자까지 같다 — 구간 안을 손으로 고치면 다음에 도구를 돌릴 때 조용히 사라진다.
+    재현하는 실제 상태(2026-12-01): 크기를 맞춘 대체 글꼴(Agong Fallback)이 구간 안에 손으로 들어가 있어, 홈 문구를 바꾸고 도구를 돌리자
+    빠졌다. 변이(확인): block_html 에서 N.FONT_FALLBACK_CSS 를 빼면, 홈 구간에 손으로 규칙을 더하면 빨개진다.
+    픽스처: 저장소 index.html 의 HOME_FONT 구간."""
+    b = _block()
+    fname = re.search(r'/webfonts/(home-[0-9a-f]+\.woff2)', b).group(1)
+    assert b == F.block_html(fname, re.search(r'unicode-range:([^;}]+)', b).group(1))
+
+
 def test_button_tabs_inherit_the_page_font():
     """하단 탭바의 <button> 탭('홈'·'시세')이 페이지 글꼴을 상속한다 — 버튼은 글꼴을 상속하지 않아(브라우저 기본값)
     예전엔 '홈'·'시세'만 시스템 글꼴, '지역'·'사이클'(<a>)은 AgongHome 으로 그려져 한 줄 안에서 글꼴이 갈렸다(B11 검토).

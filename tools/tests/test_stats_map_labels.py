@@ -50,6 +50,8 @@ def _render(monthly):
           'var TREND={week:{map:"m",unit:"%%"}}; function trendData(){return {sgg:S,rows:[{p:row.p}]}}\n'
           'function pv2(v){return v==null?"·":(v>0?"+":"")+v.toFixed(2)} function pvSign(v){return v==null?0:v}\n'
           'function mapColor(){return "#eee"} function mapDateChip(){return ""} function rankTables(){return ""}\n'
+          # 지난 회차 단추(mapNav)·지도와 순위의 링크 함께 켜기(linkHot)는 2026-12-01 에 더한 도우미다 — 글자 크기와 무관해 대역을 둔다
+          'const FLOW_N=5; function mapNav(S,off,c){return c} function linkHot(){}\n'
           'var HOST={innerHTML:"",dataset:{},addEventListener:function(){},querySelectorAll:function(){return []},querySelector:function(){return null}};\n'
           'var document={getElementById:function(){return HOST}};\n'
           '%s\n'

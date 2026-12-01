@@ -11,7 +11,7 @@
 // ⚠️ 이 값은 홈의 **판 표식**이기도 하다(C11·MOB-9). 올리면 index.html 의 <html data-build> 와
 // home-app.js 의 HOME_BUILD, home-stats.js 의 HOME_STATS_BUILD 도 같은 값으로 바꾼다
 // — 하나라도 다르면 test_home_build 가 빨개진다.
-const VERSION = 'v222'; // 퀴즈 3종 제거(홈 퀴즈 구역·퀴즈 화면·home-quiz.js 사전 캐시, 2026-11-14 대표 결정)
+const VERSION = 'v223'; // 참고 사이트 검토 반영(지도 값·지도 옆 목록·이번 주 여섯 칸·지역 찾기, 2026-12-01 대표 요청)
 const CACHE = `agongmap-${VERSION}`;
 
 // 네트워크 우선 요청의 대기 한도(2026-09-15 점검 후속 ⑦). 느린 망에서 응답이 늦으면 캐시가
@@ -138,7 +138,8 @@ self.addEventListener('fetch', (e) => {
       || url.pathname === '/home-stats.js'
       || url.pathname === '/data-core.js' || url.pathname === '/data-rest.json'
       || url.pathname === '/data-size.json'
-      || url.pathname === '/data-trend.json' || url.pathname === '/data-sgg.json') {
+      || url.pathname === '/data-trend.json' || url.pathname === '/data-sgg.json'
+      || url.pathname === '/reports/find.json') {   // 찾기 색인(find.js) — 새 글이 다음 방문이 아니라 지금 찾아지게
     e.respondWith(networkFirst(req));
     return;
   }

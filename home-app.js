@@ -11,7 +11,7 @@
    새로고침 뒤 첫 부팅이 결과를 build_reload 로 한 번 잰다(현장에서 실제로 일어나는지 보려고).
    판 값은 sw.js 의 VERSION 과 같다 — VERSION 을 올리면 index.html data-build 와 여기, 분할 파일(home-stats.js)의
    판 표식도 같이(test_home_build). 분할 파일 쪽 대조는 아래 partBuildOk(B11). */
-const HOME_BUILD='v222';
+const HOME_BUILD='v223';
 let BUILD_RELOAD=false;
 (function(){
   try{
@@ -470,7 +470,12 @@ function scrollCue(box){
       w.classList.toggle('cue-l',box.scrollLeft>2);
     };
     box.addEventListener('scroll',box._cue,{passive:true});
-    if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',box._cue);
+    /* 창 크기 처리기는 하나만 — 상자를 새로 그릴 때마다 붙이면(회차 넘기기) 떼어 낸 상자가 처리기에 붙들려 쌓인다(2026-12-01 리뷰 — 40번 넘기면
+       처리기 44개·DOM 9만 개). 지금 화면에 있는 상자만 다시 잰다. */
+    if(!scrollCue.on&&typeof window!=='undefined'&&window.addEventListener){
+      scrollCue.on=1;
+      window.addEventListener('resize',function(){ [].forEach.call(document.querySelectorAll('.cue>.map-scroll'),function(b){ if(b._cue) b._cue(); }); });
+    }
   }
   box._cue();
 }
@@ -1277,6 +1282,10 @@ function mapMode(m){
   if(m!=='supply'&&TB_VIEW!=='map') tbView('map',true);
   renderAggCards();
   renderSidoMap();
+  /* 시험 하네스는 함수만 떼어 돌린다. 단추 값·여섯 칸도 다시 — 시세 탭이 받아 온 더 새 회차(lateBlock)를 카드만 말하고 단추는 옛 값이었다(12-01 리뷰) */
+  if(typeof renderMapSide==='function') renderMapSide();
+  if(typeof modeVals==='function') modeVals();
+  if(typeof renderBrief==='function') renderBrief();
   scoreCta(m);
   track('map_mode',{mode:m});
 }
@@ -1388,7 +1397,9 @@ function priceTilesHtml(M){
      숫자의 뜻을 알 수 없었다). 범례·안내는 그대로 지도 아래. */
   /* 밀기 안내('옆으로 밀어 전체 보기')도 지도 위 칸 줄 끝(.map-top, 520px 이하만) — 지도 아래(1,100px 아래)에 있어 잘린 열을 못 본 채
      지나쳤다(2026-11-07 디자인 검수 home-4). 지도 아래 범례 줄은 단위만 말한다 — '매매·전세'는 위 칸 줄이 이미 말한다(home-5 겹말). */
-  return '<div class="map-tiles"><div class="map-top">'+(rows?'<p class="map-rows">칸 숫자: '+rows+'</p>':'')
+  /* 지도 위 '시군구 182곳 가운데 몇 곳이 올랐나' 두 줄(2026-12-01) — 1023px 이하만. 그보다 넓으면 같은 줄이 지도 옆 목록 머리에 있다. */
+  var B=(ADV.brief||{})[M.k==='week'?'week':'month'], cnt=B&&B.p===s.p?'<div class="map-cnt"><p class="ms-t">'+sideHead(M,B)+'</p>'+sideCount(B.cnt)+'</div>':'';
+  return '<div class="map-tiles">'+cnt+'<div class="map-top">'+(rows?'<p class="map-rows">칸 숫자: '+rows+'</p>':'')
     +'<span class="wg-swipe">옆으로 밀어 전체 보기</span></div><div class="cue"><div class="map-scroll wg-map">'+svg+'</div></div>'
     +'<div class="wg-head wg-low"><span class="tb-key wg-key"><span class="tk"><i class="tk-d"></i>하락</span>'
     +'<span class="tk-ramp" aria-hidden="true"></span>'
@@ -1465,6 +1476,15 @@ function renderSidoMap(){
     });
     return pts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
   }
+  /* 이름표 두 줄 = 이름 + 1년 적정물량의 배수(z.cmap '−4.2배', sido_zones.map_mult — 2026-12-01 참고 사이트 검토). 이름만 있던 지도는
+     색 짙기로만 크기를 말했고, 부족·여유를 색으로만 갈랐다. 배수가 없는 옛 캐시·시세 모드는 이름 한 줄 그대로다. 두 줄이 이웃과
+     겹치는 곳은 이름표만 옮긴다(LAB_AT, 좌표 단위 = viewBox, 375px 에서 0.78배) — 누름 면은 도형과 이름표다(app.css .map-box text). */
+  var LAB_AT={'인천':[-18,7],'서울':[4,-3],'충남':[-13,0],'세종':[-1,-4],'대전':[1,9],'부산':[6,6],'울산':[4,0]};
+  function mapLabel(a,key,z,small){
+    var v=M?'':(z.cmap||''), d=(v&&LAB_AT[a.n])||[0,0], x=(a.x+d[0]).toFixed(1), y=a.y+d[1];
+    return '<text x="'+x+'" y="'+(v?y-6:y).toFixed(1)+'" class="'+(small?'ml-s':'ml')+'">'+zn(key)+'</text>'
+      +(v?'<text x="'+x+'" y="'+(y+8).toFixed(1)+'" class="mv">'+v+'</text>':'');
+  }
   /* 범례는 지도 좌상단(서해 빈 공간) 오버레이 — 지도 아래 한 줄로 떨어져
      있으면 지도와 안 붙어 읽힌다(2026-08-08 사용자). pointer-events:none이라
      밑의 경기 북부 탭을 막지 않는다. */
@@ -1506,7 +1526,7 @@ function renderSidoMap(){
       :'<a href="/zone/'+encodeURIComponent(key)+'/"'+dup+' aria-label="'+lab+'">')
       +'<path d="'+a.d+'" fill="'+(M?wkFill(M.v[key],M.ref):supplyFill(z))+'"></path>'
       +(SMALL[a.n]?'<polygon class="tap" points="'+tapShape(a)+'" fill="transparent"></polygon>':'')
-      +(labelAt[key]===a?'<text x="'+a.x+'" y="'+a.y+'" class="'+(small?'ml-s':'ml')+'">'+zn(key)+'</text>':'')
+      +(labelAt[key]===a?mapLabel(a,key,z,small):'')
       +'<title>'+lab+'</title></a>';
   });
   /* 범례: 561px 이상은 지도 좌상단 오버레이(높이 0), 560px 이하는 지도 아래 정적 줄 — 마크업 자리는 지도 뒤다 */
@@ -1515,6 +1535,137 @@ function renderSidoMap(){
   el.dataset.done='1';
   /* 시세 모드의 지역 → 그 시도 그래프(같은 주소를 다시 누를 때 포함). 상자는 그대로 두고 안만 갈아 끼우므로 한 번만 붙인다. */
   if(!el.dataset.trLink){ el.dataset.trLink='1'; el.addEventListener('click',function(e){ onTrendLink(e,'score_map'); }); }
+}
+/* ── 지도 옆 목록(2026-12-01 참고 사이트 검토) ── 1024px 이상에서만 보인다(app.css .map-side). 지도는 '어디가'를, 목록은 '얼마나'를
+   말한다: 공급 모드는 판정 순 16개 시도(순서는 배치가 구운 ADV.sido.ord = sido_zones.zone_order), 시세 모드는 시군구 상위 곳
+   (ADV.brief — 주간은 오래 오른·내린 곳까지). 글자는 모두 구운 필드(cnum·cdir·cmap)와 pv2 다 — 여기서 다시 세지 않는다.
+   줄과 지도 칸은 같은 주소의 링크라 짚으면 서로 켜진다(linkHot — 주소가 같은 것을 찾는다). */
+function sideSupply(S){
+  if(!S||!S.ord||!S.zones) return '';
+  var Z={}, g='', h='', ys='';
+  S.zones.forEach(function(z){ Z[z.z]=z; });
+  S.ord.forEach(function(n){
+    var z=Z[n], lab, first; if(!z||!z.cnum) return;
+    if(!ys&&z.yl) ys=z.yl.map(function(y){ return y.n; }).join('·')+'년 차';   // 해 수는 실린 값에서 센다(aggLightKey 와 같다)
+    lab=TB_GRADE[z.grade]; first=z.grade!==g; g=z.grade;
+    /* 판정 배지는 묶음의 첫 줄에만 보이고, 나머지 줄은 읽어 주는 글로만 싣는다 */
+    h+='<li'+(first?' class="ms-f"':'')+'><a class="ms-r" href="/zone/'+encodeURIComponent(n)+'/"><b>'+zn(n)+'</b>'
+      +'<span class="'+(first?'sc-tier '+z.grade:'sr-only')+'">'+lab+'</span>'+(z.yl?aggLights(z):'<span></span>')
+      +'<span class="ms-n">'+z.cnum+' '+z.cdir+'</span><span class="ms-m">'+String(z.cmap||'').replace(/^[\u2212+]/,'')+'</span></a></li>';
+  });
+  return h?'<p class="ms-h"><span>시도</span><span>판정</span><span>'+ys+'</span><span>쌓인 부족·여유 · 1년 적정 대비</span></p><ul class="ms-l">'+h+'</ul>':'';
+}
+/* 시세 모드의 머리 글 — 지도 옆 목록(1024px 이상)과 지도 위 줄(1023px 이하)이 같은 글을 쓴다 */
+function sideHead(M,B){ return '시군구 '+(B.cnt[0]+B.cnt[1]+B.cnt[2])+'곳 · 매매 '+M.unit; }
+/* 몇 곳이 오르고 내렸나 — 막대도 글자도 왼쪽 하락 → 오른쪽 상승(화면 원칙 '가로 축은 오른쪽 = 많음'). c = [오른 곳, 내린 곳, 보합] */
+function cntBar(segs){
+  return '<div class="wb-bar" aria-hidden="true">'+segs.map(function(s){ return s[1]?'<i class="'+s[0]+'" style="flex:'+s[1]+'"></i>':''; }).join('')+'</div>';
+}
+function sideCount(c){
+  var n=c[0]+c[1]+c[2]; if(!n) return '';
+  return cntBar([['d',c[1]],['z',c[2]],['u',c[0]]])
+    +'<p class="wb-cnt"><span>하락 <b class="d">'+c[1]+'</b></span><span>보합 <b>'+c[2]+'</b></span><span>상승 <b class="u">'+c[0]+'</b></span></p>';
+}
+function sideList(t,cls,rows,k,txt){
+  if(!rows||!rows.length) return '';
+  return '<div class="ms-s"><h3 class="'+cls+'">'+t+'</h3><ol class="ms-o">'+rows.map(function(r){
+    return '<li><a class="ms-r" href="#stats-market-'+k+'~'+r[0]+'" data-code="'+r[0]+'"><b>'+r[1]+'</b><span class="ms-n '+cls+'">'+txt(r)+'</span></a></li>';
+  }).join('')+'</ol></div>';
+}
+function sidePrice(M,B){
+  if(!M||!B||!M.sgg||B.p!==M.sgg.p) return '';   // 지도와 다른 회차면(옛 캐시) 그리지 않는다
+  var pct=function(r){ return wkPct(r[2]); }, wk=function(r){ return r[2]+'주'+(r[3]?' 이상':''); };
+  return '<h3 class="ms-t">'+sideHead(M,B)+'</h3>'+sideCount(B.cnt)
+    +'<div class="ms-2">'+sideList('▲ 많이 오른 곳','u',B.up,M.k,pct)+sideList('▼ 많이 내린 곳','d',B.dn,M.k,pct)
+    +sideList('▲ 오래 오른 곳','u',B.su,M.k,wk)+sideList('▼ 오래 내린 곳','d',B.sd,M.k,wk)+'</div>';
+}
+/* 목록은 1024px 이상에서만 만든다 — 그보다 좁으면 app.css 가 숨기는 것을 만들지 않고, 옛 app.css 와 섞여도 휴대폰에 나오지 않는다. 창이 문턱을
+   넘으면 다시 그린다. 재료가 없는 옛 코어와 만나면 목록 자리를 비우지 않고 지도만 있는 한 단으로 둔다(.no-side). */
+function renderMapSide(){
+  var el=document.getElementById('map-side'), mq=typeof matchMedia==='function'?matchMedia('(min-width:1024px)'):null, wide=!mq||mq.matches;
+  if(!el||typeof ADV==='undefined') return;
+  var M=priceModel(MAP_MODE), B=ADV.brief||{}, box=document.getElementById('mapx');
+  el.innerHTML=!wide?'':M?sidePrice(M,M.k==='week'?B.week:B.month):sideSupply(ADV.sido);
+  if(box&&box.classList) box.classList.toggle('no-side',wide&&!el.innerHTML);
+  if(mq&&mq.addEventListener&&!renderMapSide.mq){ renderMapSide.mq=mq; mq.addEventListener('change',renderMapSide); }
+  if(!el.dataset.trLink){ el.dataset.trLink='1'; el.addEventListener('click',function(e){ onTrendLink(e,'score_side'); }); }
+  linkHot(box);
+}
+/* 지도 칸 ↔ 목록 줄: 같은 주소의 링크를 함께 켠다(마우스·키보드 초점). 켜진 동안 지도의 나머지 칸은 채도가 낮아진다(app.css .has-hot).
+   눌러서 받은 초점(:focus-visible 아님)에는 켜지 않고, 뒤로 가기로 되살아난 화면(pageshow)에서는 끈다 — 휴대폰에서 지역을 눌러 리포트를
+   보고 돌아오면 켜진 채 남아 균형·여유 칸의 색이 범례와 달라 보였다(2026-12-01 리뷰). */
+function linkHot(box){
+  if(!box||box._hot) return;
+  box._hot=1;
+  var mark=function(h){
+    [].forEach.call(box.querySelectorAll('a.hot'),function(a){ a.classList.remove('hot'); });
+    if(h) [].forEach.call(box.querySelectorAll('a[href]'),function(a){ if(a.getAttribute('href')===h) a.classList.add('hot'); });
+    box.classList.toggle('has-hot',!!h);
+  };
+  var on=function(e){ var a=e.target&&e.target.closest&&e.target.closest('a[href]'); mark(a&&box.contains(a)?a.getAttribute('href'):null); };
+  box.addEventListener('pointerover',function(e){ if(e.pointerType!=='touch') on(e); });   // 손가락은 누르면 바로 열린다 — 켜 두지 않는다
+  box.addEventListener('pointerleave',function(){ mark(null); });
+  box.addEventListener('focusin',function(e){ var ok=false; try{ ok=e.target.matches(':focus-visible'); }catch(x){} if(ok) on(e); });
+  box.addEventListener('focusout',function(){ mark(null); });
+  if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('pageshow',function(){ mark(null); });
+}
+/* 모드 단추 셋에 전국 값 한 줄 — 누르기 전에 세 주기의 답이 보인다(공급 '부족 2.0배' · 주간 '+0.05%' · 월간 '+0.21%', 2026-12-01 참고
+   사이트 검토). 값은 카드·지도와 같은 재료다. 재료가 없는 단추는 비워 둔다(자리는 app.css 가 미리 잡는다 — 부팅 전후 높이가 같다). */
+function modeVals(){
+  if(typeof ADV==='undefined'||!ADV.sido||!ADV.sido.zones) return;
+  var z=ADV.sido.zones.filter(function(x){ return x.z==='전국'; })[0];
+  [['supply',z&&z.cmap?TB_GRADE[z.grade]+' '+z.cmap.replace(/^[\u2212+]/,''):'',''],['weekly'],['monthly']].forEach(function(a){
+    var b=document.querySelector('#map-mode [data-m="'+a[0]+'"]'), t=a[1], c='';
+    if(!b) return;
+    if(a[0]!=='supply'){
+      var M=priceOk(a[0])?priceModel(a[0]):null, v=M?M.v['전국']:null;
+      t=v==null?'':wkPct(v); c=v==null?'':(pvSign(v)>0?' u':pvSign(v)<0?' d':'');
+    }
+    var o=b.querySelector('.mm-v');
+    if(!t){ if(o) o.remove(); return; }
+    if(!o){ o=document.createElement('span'); b.appendChild(o); }
+    o.className='mm-v'+c;
+    o.textContent=t;
+  });
+}
+/* 작은 막대 — 최근 주 매매 변동(오래된 주 → 최신 주). 0선은 값의 부호를 따라간다(모두 오르면 바닥, 모두 내리면 천장, 섞이면 가운데).
+   마지막 주만 진하다. 장식이 아니라 값이지만 같은 칸의 글자가 결론을 말하므로 보조기기에서는 뺀다. */
+function sparkBars(a){
+  var n=a.length, W=8, G=3, H=26, mx=0, up=false, dn=false, i, h='';
+  for(i=0;i<n;i++){ if(a[i]==null) continue; mx=Math.max(mx,Math.abs(a[i])); if(a[i]>0)up=true; if(a[i]<0)dn=true; }
+  if(!mx) return '';
+  var z=up&&dn?H/2:(dn?0:H), R=up&&dn?H/2:H;
+  for(i=0;i<n;i++){
+    if(a[i]==null) continue;
+    var b=Math.max(1.5,Math.abs(a[i])/mx*R);
+    h+='<rect x="'+i*(W+G)+'" y="'+(a[i]>=0?z-b:z).toFixed(1)+'" width="'+W+'" height="'+b.toFixed(1)+'" class="'+(a[i]>=0?'u':'d')+(i===n-1?' l':'')+'"></rect>';
+  }
+  return '<svg class="wb-s" viewBox="0 0 '+(n*(W+G)-G)+' '+H+'" preserveAspectRatio="xMinYMax meet" aria-hidden="true" focusable="false">'+h
+    +'<path d="M0 '+z+'H'+(n*(W+G)-G)+'" class="z"></path></svg>';
+}
+/* 홈 주간 구역의 여섯 칸(이번 주 시군구 182곳이 어떻게 움직였나). 칸의 값·이름·순서는 weekly_moves.week_brief 가 구운 ADV.brief.week.facts
+   그대로다. 조사일이 지금 주간 값과 같을 때만 그린다(옛 캐시·섞인 판이면 비운다 — weeklyHead 와 같은 규칙). */
+var BRIEF_LAB={cnt:'오른 곳과 내린 곳',turn:'방향이 바뀐 곳',up:'가장 크게 오른 곳',dn:'가장 크게 내린 곳',su:'가장 오래 오르는 곳',sd:'가장 오래 내리는 곳'};
+function briefCell(f,B){
+  var lab='<span class="wb-l">'+BRIEF_LAB[f.k]+'</span>', cls=f.k==='up'||f.k==='su'?'u':'d';
+  if(f.k==='cnt') return '<a class="wb-c" href="/weekly/" onclick="track(\'home_cta\',{to:\'brief_weekly\'})">'+lab
+    +'<b class="wb-w">시군구 '+(B.cnt[0]+B.cnt[1]+B.cnt[2])+'곳</b>'+sideCount(B.cnt)+'</a>';
+  if(f.k==='turn') return '<a class="wb-c" href="/weekly/#sgg-table" onclick="track(\'home_cta\',{to:\'brief_turn\'})">'+lab
+    +'<b class="wb-w">'+(f.n[0]+f.n[1])+'곳</b>'+cntBar([['d',f.n[1]],['u',f.n[0]]])
+    +'<p class="wb-cnt"><span>하락 전환 <b class="d">'+f.n[1]+'</b></span><span>상승 전환 <b class="u">'+f.n[0]+'</b></span></p></a>';
+  return '<a class="wb-c" href="#stats-market-week~'+f.c+'" data-code="'+f.c+'">'+lab+'<b class="wb-w">'+f.who+'</b>'
+    +'<span class="wb-v '+cls+'">'+(f.t||wkPct(f.v))+'</span>'
+    +(f.n?'<span class="wb-k">막대 = '+f.n+'</span>':'')+sparkBars(f.s||[])+'</a>';   // 공동 순위면 막대·링크가 누구 것인지(막대 위 — 칸마다 막대가 바닥에 선다)
+}
+function renderBrief(){
+  var el=document.getElementById('home-brief'), B=null, W=null;
+  if(!el) return;
+  try{ B=ADV.brief&&ADV.brief.week; W=ADV.weekly; }catch(e){}
+  var row=W&&W.rows&&W.rows[W.rows.length-1];
+  if(!B||!B.facts||!row||B.p!==row.p){ el.innerHTML=''; return; }
+  el.innerHTML='<div class="wb">'+B.facts.filter(function(f){ return BRIEF_LAB[f.k]; }).map(function(f){ return briefCell(f,B); }).join('')+'</div>'
+    +'<p class="wb-note">막대 = 최근 '+((B.facts[B.facts.length-1].s||[]).length||12)+'주 매매 변동</p>';
+  if(!el.dataset.trLink){ el.dataset.trLink='1'; el.addEventListener('click',function(e){ onTrendLink(e,'brief'); }); }
 }
 /* 그래프 = 시간축. 분기 공급 막대 + 적정 기준선. 지도가 잃는 시간축을 이 모드가
    담당한다. 데이터는 표와 같은 tbBuild/tbAgg — 세 모드가 한 원장을 쓴다. */
@@ -1845,7 +1996,7 @@ function lsOk(){try{localStorage.setItem('agongmap-ls','1');localStorage.removeI
       올린다(HOME_BUILD 는 모든 배포에서 오르므로 쓰지 않는다). 동시 A/B 는 하지 않는다 — 배포 전후 비교의 구분값이다.
       이 줄은 부팅(showView 의 첫 page_view)보다 먼저 돈다 — 큐(dataLayer)에서 'set' 이 이벤트 앞에 있어야 속성이 붙는다.
       GA 로더는 늦게 붙어도(C8) 큐를 순서대로 보낸다. */
-const HOME_VARIANT='home8';   // home8: 홈 지도 하나 — 시세 단추가 카드 안에 시군구 지도, 주간 구역 지도·데스크톱 2단 삭제(2026-10-29). home7: 데스크톱 전체 개편 — 전 페이지 상단 내비·이름표(desk.css, 2026-10-06). home6: 첫 화면 '내 지역'·'이번 주' 띠 삭제(2026-10-05)
+const HOME_VARIANT='home9';   // home9: 지도 칸의 값·지도 옆 목록(1024px 이상), 모드 단추 값, 이번 주 여섯 칸(2026-12-01). home8: 홈 지도 하나 — 시세 단추가 카드 안에 시군구 지도, 주간 구역 지도·데스크톱 2단 삭제(2026-10-29). home7: 데스크톱 전체 개편 — 전 페이지 상단 내비·이름표(desk.css, 2026-10-06). home6: 첫 화면 '내 지역'·'이번 주' 띠 삭제(2026-10-05)
 try{if(typeof gtag==='function')gtag('set','user_properties',{home_variant:HOME_VARIANT});}catch(e){}
 /* ② 코호트 재방문 신호 — 기기에 '방문한 날 수(n)·첫 방문일(f)·마지막 방문일(l)'만 센다(KST 날짜 수, 개인 식별 정보 없음, 밖으로
       나가는 것은 GA 이벤트 매개변수뿐). 그날 첫 홈 부팅에 home_visit 을 한 번 보낸다: visit_n(방문한 날 수), gap_days(직전 방문과의
@@ -1880,7 +2031,8 @@ function inView(top,bottom,vh){
   return Math.min(bottom,vh)-Math.max(top,0)>=Math.min(h,vh)/2;
 }
 const SEEN={};
-const SECTIONS=[['week',()=>{const g=document.getElementById('home-weekly-grid');
+const SECTIONS=[['week',()=>{const b=document.getElementById('home-brief'), g=document.getElementById('home-weekly-grid');
+  if(b&&b.firstChild)return b;   // 여섯 칸(2026-12-01) — 격자 자리가 그 아래로 내려가 기준을 옮긴다(옛 기준과 같은 높이)
   return (g&&g.style.display!=='none')?g:document.getElementById('wk-h2');}]];   // 격자가 빠진 옛 캐시는 제목으로
 let _secT=0;
 function checkSections(){
@@ -2003,8 +2155,11 @@ function boot(){
      숨은 상태의 tbAnchor 재시도 타이머 6발이 전부 헛돈다(2026-08-10 리뷰).
      tbView('table')이 처음 열 때 굽는다 — 지도 폴백(tbView('table'))도 같은 경로. */
 renderAggCards();   // 판정 카드 셋 — 모드 버튼 아래·지도/그래프/표 버튼 위(보기와 무관하게 늘 보인다)
+modeVals();         // 모드 단추의 전국 값 한 줄
 markFresh();        // 모드 단추 N 배지 — renderAggCards 가 못 쓰는 시세 단추를 잠근 뒤에(잠긴 단추엔 달지 않는다)
 renderSidoMap();    // 기본 모드 — 보이는 것부터
+renderMapSide();    // 지도 옆 목록(1024px 이상에서만 보인다)
+renderBrief();      // 주간 구역의 여섯 칸
   applyHash();
   VISIT=countVisit();   // 그날 첫 홈 부팅에 home_visit 한 번(B10) — 부팅 page_view(applyHash·showView) 뒤
   watchSections();      // 주간 구역 노출 section_view(B10)

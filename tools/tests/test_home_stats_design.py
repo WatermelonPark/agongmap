@@ -122,13 +122,14 @@ def test_market_head_is_one_row_of_segmented_controls():
 
 def test_stats_map_basis_and_cell_meaning_share_one_line_above_the_map():
     """stats-3·8: 지도 위 기준 줄('11/2 기준 · 한국부동산원')과 칸 줄의 뜻('칸 숫자: 위 = 매매 · 아래 = 전세')은 한 줄(.map-top, 폭이
-    모자라면 꺾인다)이고 지도·순위보다 앞이다. 순위 보기에서는 칸 줄을 숨긴다(지도가 없다).
+    모자라면 꺾인다)이고 지도·순위보다 앞이다(지도 → 순위 순서). 순위 보기에서는 칸 줄을 숨긴다(지도가 없다).
 
     변이(실제로 확인): drawNationMap 에서 .map-top 감싸기를 빼면, 순위 보기 숨김 목록에서 .gsec.gm-r .map-rows 를 빼면 빨개진다.
     """
     draw = J.fn(HS.home_source(), 'drawNationMap')
-    top = draw.index("'<div class=\"map-top\">'+mapDateChip(")
-    assert top < draw.index("'<p class=\"map-rows\">칸 숫자: '") < draw.index('rankTables(S') < draw.index('map-scroll'), draw[:400]
+    top = draw.index("'<div class=\"map-top\">'+mapNav(S0,off,mapDateChip(")      # 기준 줄 양옆에 지난 회차 단추(2026-12-01)
+    # 순위는 지도 뒤다(2026-12-01 리뷰 — 1200px 이상 지도 보기에서 초점이 왼쪽 지도 다음 오른쪽 표로 간다)
+    assert top < draw.index("'<p class=\"map-rows\">칸 숫자: '") < draw.index('<div class="map-scroll">') < draw.index('rankTables(S'), draw[:400]
     css = _css()
     hide = re.search(r'([^{}]*\.gsec\.gm-m \.map-rank[^{}]*)\{display:none\}', css).group(1)
     assert '.gsec.gm-r .map-rows' in hide

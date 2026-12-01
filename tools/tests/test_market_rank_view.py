@@ -108,6 +108,7 @@ var location={hash:''}, history={state:null,replaceState:function(){}}; function
 var cls='gm-m', SEL={value:''}, SEC={classList:{contains:function(c){ return c===cls; }},scrollIntoView:function(){}};
 var document={getElementById:function(id){ return id==='sec-week'?SEC:SEL; }};
 function gtSet(k,v){ gts.push(v); cls='gm-'+v; }
+function rankReset(){ gts.push('R'); }          // 순위 입구는 지난 회차·흐름을 보던 중이면 최신 TOP 10 으로 되돌린다(2026-12-01 리뷰)
 var res={};
 (async function(){
   for(const [name,start,steps] of %(cases)s){
@@ -144,8 +145,8 @@ def test_back_from_a_region_opened_on_the_rank_view_returns_to_rank():
     assert got['map'] == ['g', 'm'], got
     assert got['rank2'] == ['g', 'g', 'r'], got
     assert got['idle'] == [], got                       # 연 그래프가 없으면 보기를 건드리지 않는다
-    assert got['entry'] == ['r'], got                   # 순위 입구
-    assert got['entry_open'] == ['g', 'm', 'r'], got    # 연 지역 그래프를 닫고 순위로
+    assert got['entry'] == ['R', 'r'], got                   # 순위 입구 — 최신 회차의 TOP 10 으로 되돌린 뒤(rankReset, 변이(확인): 부름을 빼면 빨개진다)
+    assert got['entry_open'] == ['g', 'm', 'R', 'r'], got    # 연 지역 그래프를 닫고 순위로
     assert got['entry_race'] == [], got                 # 받는 사이 사람이 고른 보기는 덮지 않는다
 
 
@@ -207,6 +208,7 @@ var location={hash:''}, history={state:null,back:function(){ log.push(['back']);
 function cl(){ return {toggle:function(c,v){ if(v)cls=c; },contains:function(c){ return c===cls; }}; }
 var SEC={classList:cl(),querySelectorAll:function(){ return []; },scrollIntoView:function(){}}, SEL={value:''};
 var document={getElementById:function(id){ return id==='sec-week'?SEC:SEL; }};
+function rankReset(){}
 function trendData(){ return {regions:['서울']}; } function trendTarget(){ return {zone:'서울',sgg:''}; }
 function fillTrendReg(){} function fillSggSel(){} function renderWeekSec(){} function renderMonthSec(){} function afterLayout(){}
 function loadFullData(){ return TREND_P; } function ensureSggHist(){ return Promise.resolve(); }

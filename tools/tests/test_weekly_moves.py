@@ -347,7 +347,7 @@ def test_home_top10_rank_moves_follow_each_tables_own_order():
     S = copy.deepcopy(W['sgg'])
     S['rows'] = S['rows'][-2:]
     h = HS.home_source()
-    fns = '\n'.join(J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', 'sggRanks', 'rankTables'))
+    fns = '\n'.join(J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', '_md', '_ymP', '_ymS', 'rowDay', 'sggRanks', 'rankTables'))
     js = '\n'.join(['const SGG_QNAME=%s;' % json.dumps(Q, ensure_ascii=False), "const RANKMET={week:'ma'};", fns,
                     'const S=%s;' % json.dumps(S, ensure_ascii=False),
                     'process.stdout.write(JSON.stringify(rankTables(S,"전주 대비","week")));'])
@@ -383,7 +383,7 @@ def test_home_top10_rank_moves_follow_each_tables_own_order():
 def _home_rank_boxes(S, Q, k='month', met='ma'):
     """홈 rankTables 를 node 로 돌려 두 표(상승·하락)의 [(메달 유무, 순위, 코드, 값 글자)] 와 빈 표 안내를 돌려준다."""
     h = HS.home_source()
-    fns = '\n'.join(J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', 'sggRanks', 'rankTables'))
+    fns = '\n'.join(J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', '_md', '_ymP', '_ymS', 'rowDay', 'sggRanks', 'rankTables'))
     js = '\n'.join(['const SGG_QNAME=%s;' % json.dumps(Q, ensure_ascii=False), "const RANKMET={%s:'%s'};" % (k, met), fns,
                     'const S=%s;' % json.dumps(S, ensure_ascii=False),
                     'process.stdout.write(JSON.stringify(rankTables(S,"전월 대비","%s")));' % k])

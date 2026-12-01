@@ -11,7 +11,7 @@
      상승·하락 TOP 10(home-app.js sggRanks·rankTables, 블로그가 캡처해 싣는 표)은 같은 규칙을 JS 로 계산한다 —
      둘이 같은 순위를 내는지는 test_weekly_moves 가 실데이터로 node 대조한다.
 
-■ 표지 판정 규칙(정본 — 지금 읽는 곳은 블로그 주간 초안(news)뿐이다. 홈·/weekly/ 머리의 시도 표지는 2026-10-02·03 에 걷혔다)
+■ 표지 판정 규칙(정본 — 지금 읽는 곳은 홈 '이번 주' 여섯 칸(week_brief, 2026-12-01)이다. 홈·/weekly/ 머리의 시도 표지는 2026-10-02·03 에 걷혔다)
   - 한 주의 방향은 **표시값**(make_weekly_page.pv2r, 소수 둘째 자리 half-up — 사이트 pv2r 와 같다)의 부호다.
     표시가 0.00 이면 **보합**(방향 0)이다. 원값 +0.004 는 화면에 '0.00'으로 찍히므로 상승으로 세지 않는다 —
     원값 부호로 세면 '0.00' 칸에 '상승 전환'이 붙어 글자와 표지가 다른 말을 한다(2026-08-08 pv2 규칙과 같은 이유).
@@ -322,3 +322,105 @@ def streak_text(s, opened=0):
     if not s:
         return '–'
     return '%s%d%s' % ('▲' if s > 0 else '▼', abs(s), ' 이상' if opened else '')
+
+
+# ── 홈 '이번 주' 묶음(2026-12-01 대표 요청 — 참고 사이트 검토) ────────────────────────────────────────────────────────
+# 홈 주간 구역의 여섯 칸(오른 곳·내린 곳 수, 방향이 바뀐 곳, 가장 크게·가장 오래 오르고 내린 곳)과 지도 옆 목록(상위 BRIEF_TOP 곳)의
+# 재료. split_data 가 ADV.brief 로 한 번 구워 싣고 홈은 읽기만 한다 — 순위·방향·연속은 위 함수(sgg_ranks·top_split·direction·
+# streak·opened·tag) 그대로라 /weekly/ 표·시세 탭 TOP 10·시도 리포트와 같은 값이다(같은 값을 재는 코드는 같은 함수).
+BRIEF_TOP = 5           # 지도 옆 목록의 곳 수(오른 곳·내린 곳·오래 오른 곳·오래 내린 곳 각각)
+BRIEF_SPARK = 12        # 칸의 작은 막대가 그리는 주 수(홈 코어에 싣는 값의 수)
+BRIEF_NAMES = 3         # 같은 순위를 이름으로 적는 상한 — 넘으면 '외 N곳'
+
+
+def _vals(rows, i, met):
+    return [((row.get(met) or [])[i] if i < len(row.get(met) or []) else None) for row in rows]
+
+
+def who_text(ns):
+    """같은 순위의 이름 줄 — '거제·제주·홍성', BRIEF_NAMES 를 넘으면 '가·나·다 외 2곳'. 지역을 꼽는 문장은 표시값이 같은 지역을 모두
+    센다(CLAUDE.md '지역 이름') — 이름을 다 적지 못하는 만큼은 수로 적는다."""
+    ns = list(ns)
+    head = '·'.join(ns[:BRIEF_NAMES])
+    return head if len(ns) <= BRIEF_NAMES else '%s 외 %d곳' % (head, len(ns) - BRIEF_NAMES)
+
+
+def _r4(v):
+    return None if v is None else round(v, 4)
+
+
+def month_brief(S, names):
+    """ADV.monthly.sgg → {'p': 달, 'cnt': [오른 곳, 내린 곳, 보합], 'up': [[코드, 이름, 값]], 'dn': […]} 또는 None. 매매만."""
+    import make_weekly_page as MW
+    rows, codes = (S or {}).get('rows') or [], (S or {}).get('codes') or []
+    if not rows:
+        return None
+    order, _ = sgg_ranks(codes, rows[-1], names)
+    if not order:
+        return None
+    up, dn = top_split(order, BRIEF_TOP)
+
+    def pack(xs):
+        return [[c, names[c], _r4(v)] for c, v in xs]
+    return {'p': rows[-1].get('p'), 'cnt': list(MW.counts([v for _c, v in order])), 'up': pack(up), 'dn': pack(dn)}
+
+
+def week_brief(S, names):
+    """ADV.weekly.sgg → 홈 주간 묶음. 행이 둘 미만이거나 값이 없으면 None.
+
+    돌려주는 것: month_brief 의 네 키에 더해
+      'su'·'sd': [[코드, 이름, 연속 주 수, 보관 이력 첫 주까지 닿았나 1|0]] — 오래 오른(내린) 순 BRIEF_TOP 곳
+      'facts': 홈 칸 순서의 목록. {'k': 'cnt'} · {'k': 'turn', 'n': [상승 전환 수, 하락 전환 수]} ·
+               {'k': 'up'|'dn', 'who', 'c': 첫 코드, 'v': 값, 's': 최근 BRIEF_SPARK 주 매매} ·
+               {'k': 'su'|'sd', 'who', 'c', 't': 'N주 연속 상승', 's'}. 해당하는 곳이 없는 칸은 뺀다(모두 내린 주의 'up').
+               공동 순위면 'n'(막대·링크의 주인 이름 — 첫 곳)도 싣는다.
+    가장 크게는 **표시값**(pv2r)이 같은 곳을 모두, 가장 오래는 (주 수, 이력 끝)이 같은 곳을 모두 적는다.
+    """
+    rows, codes = (S or {}).get('rows') or [], (S or {}).get('codes') or []
+    if len(rows) < 2:
+        return None
+    out = month_brief(S, names)
+    if not out:
+        return None
+    idx = {c: k for k, c in enumerate(codes)}
+    order, _ = sgg_ranks(codes, rows[-1], names)
+    ser = {c: _vals(rows, idx[c], 'ma') for c, _v in order}
+
+    def spark(c):
+        return [_r4(v) for v in ser[c][-BRIEF_SPARK:]]
+    facts = [{'k': 'cnt'}]
+    # 방향이 바뀐 곳 — tag() 의 전환만(연속 1주 + 앞 회차 값이 있었음)
+    turn = {UP: 0, DN: 0}
+    for c, _v in order:
+        t = tag(ser[c])
+        if t and t[2] == 1:
+            turn[t[0]] += 1
+    facts.append({'k': 'turn', 'n': [turn[UP], turn[DN]]})
+
+    def owner(same):
+        return {'n': names[same[0]]} if len(same) > 1 else {}
+    # 가장 크게 — 표시값이 같은 곳을 모두
+    for key, xs, seq in (('up', out['up'], order), ('dn', out['dn'], list(reversed(order)))):
+        if not xs:
+            continue
+        top = _pv2r(seq[0][1])          # 견줄 값도 원값에서(싣는 값 xs 는 넷째 자리로 줄인 것이다)
+        same = [c for c, v in seq if _pv2r(v) == top]
+        facts.append(dict({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0], 'v': xs[0][2], 's': spark(same[0])}, **owner(same)))
+    # 가장 오래
+    for key, sgn, txt, txt_open in (('su', 1, TXT_STREAK[UP], TXT_STREAK_OPEN[UP]),
+                                    ('sd', -1, TXT_STREAK[DN], TXT_STREAK_OPEN[DN])):
+        got = []
+        for pos, (c, _v) in enumerate(order):
+            s = streak(ser[c])
+            if s * sgn > 0:
+                n = abs(s)
+                got.append((-n, -opened(ser[c], n), pos, c))
+        got.sort()
+        out[key] = [[c, names[c], -n, -o] for n, o, _pos, c in got[:BRIEF_TOP]]
+        if got and -got[0][0] >= STREAK_MIN:
+            n, o = -got[0][0], -got[0][1]
+            same = [c for a, b, _pos, c in got if (-a, -b) == (n, o)]
+            facts.append(dict({'k': key, 'who': who_text(names[c] for c in same), 'c': same[0],
+                               't': (txt_open if o else txt) % n, 's': spark(same[0])}, **owner(same)))
+    out['facts'] = facts
+    return out

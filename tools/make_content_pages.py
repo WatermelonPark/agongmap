@@ -1174,6 +1174,15 @@ def build_index(sec, posts_meta):
     return page, lastmod
 
 
+# 허브 머리의 찾기 상자(2026-12-01) — 누르면 find.js 의 창이 열린다([data-find]). 시도 허브(make_sido_pages.build_hub)도 같은 글자다.
+FIND_BOX = ('<button type="button" class="findbox" data-find aria-haspopup="dialog">'
+            '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" '
+            'stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" '
+            'stroke-linecap="round"/></svg><span>지역·글 찾기</span></button>')
+FIND_BOX_CSS = ('.findbox{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;min-height:52px;margin:16px 0 0;padding:0 14px;'
+                'box-sizing:border-box;border:1.5px solid var(--brand);border-radius:3px;background:#fff;color:var(--muted);'
+                'font:inherit;font-size:16px;text-align:left;cursor:pointer}.findbox svg{flex:none;color:var(--brand)}'
+                '.findbox:hover{background:var(--brand-bg)}.findbox:focus-visible{outline:2px solid var(--ink);outline-offset:2px}')
 REPORTS_DIR = 'reports'
 REPORTS_TITLE = '콘텐츠'          # 탭·빵부스러기 이름(site_nav 탭 '콘텐츠'와 같다)
 # 허브 페이지 제목·h1·JSON-LD — '콘텐츠'는 검색어가 없다(2026-11-12 SEO 점검·대표 결정). 탭 이름은 그대로 REPORTS_TITLE.
@@ -1231,11 +1240,11 @@ def build_reports(all_metas, data=None):
     newest = _newest(all_metas)
     body = ('<header class="hub-head"><div class="wrap">'
             '<nav class="crumb"><a href="/">아공맵</a> › <b>%s</b></nav>'
-            '<h1>%s</h1><p class="cmeta">%s</p></div></header>'
+            '<h1>%s</h1><p class="cmeta">%s</p>%s</div></header>'
             '<section class="hub-q"><div class="wrap"><h2 class="rh2">질문으로 찾기</h2>%s</div></section>'
             '<section class="hub-city"><div class="wrap"><h2 class="rh2">지역으로 찾기</h2>%s</div></section>%s'
             '<section class="hub-recent"><div class="wrap"><h2 class="rh2">최근 글</h2>%s</div></section>%s'
-            % (html.escape(REPORTS_TITLE), html.escape(REPORTS_NAME), html.escape(REPORTS_DESC),
+            % (html.escape(REPORTS_TITLE), html.escape(REPORTS_NAME), html.escape(REPORTS_DESC), FIND_BOX,
                questions_block(all_metas), city_chips(all_metas), basic_row(),
                cards_grid(newest, fold=HUB_FIRST, compact='klist') if newest else '<p>아직 글이 없습니다.</p>', FILTER_JS))
     url = '%s/%s/' % (SITE, REPORTS_DIR)
@@ -1245,8 +1254,63 @@ def build_reports(all_metas, data=None):
                   url=url, body=body, ld=I.ld_pack(REPORTS_NAME, REPORTS_DESC, url, REPORTS_TITLE,
                                                    lastmod or I.PUBLISHED, kind='CollectionPage'),
                   src='', nsido=str(len(I.SIDO17)))
-    page = _own_tab(page.replace('</style>', EXTRA_CSS + '</style>', 1))
+    page = _own_tab(page.replace('</style>', EXTRA_CSS + FIND_BOX_CSS + '</style>', 1))
     return page, lastmod
+
+
+FIND_JSON = 'find.json'      # /reports/find.json — 지역·글 찾기 색인(find.js 가 읽는다)
+
+
+def find_index(metas, adv, names):
+    """지역·글 찾기 색인(2026-12-01 참고 사이트 검토). 화면 글자는 모두 다른 화면과 같은 정본에서 온다 — 여기서 새로 세는 값이 없다.
+
+    {'z': [[시도 화면 이름, 주소, 판정 낱말]],                     관심 지역 순서(sido_zones.DISPLAY_ORDER, 집계 셋 포함)
+     's': [[시군구 이름, 코드, 시도 화면 이름, '+0.01%' 또는 '']],  이름표(SGG_QNAME) 순서, 이번 주 매매(pv2 — 표시 반올림 정본)
+     'p': [[제목, 주소, 섹션 이름, '도시 이름들']],                  새 글 먼저
+     'w': '11/23'}                                             시군구 값의 조사일(없으면 '')
+    판정·시세가 없으면(새 저장소·부분 자료) 그 칸만 비운다 — 글 찾기는 그래도 된다.
+    """
+    import urllib.parse
+    import make_weekly_page as MW
+    import sido_zones as SZ
+    import weekly_moves as WM
+    zs = {z['z']: z for z in ((adv.get('sido') or {}).get('zones') or [])}
+    z = [[SZ.disp(n), '/zone/%s/' % urllib.parse.quote(n), SZ.GRADE_LABS.get(zs[n].get('grade'), '')]
+         for n in SZ.DISPLAY_ORDER if n in zs]
+    S = (adv.get('weekly') or {}).get('sgg') or {}
+    codes, row = S.get('codes') or [], (S.get('rows') or [{}])[-1]
+    val = {c: v for c, v in zip(codes, row.get('ma') or [])}
+    s = [[n, c, SZ.disp(WM.sgg_zone(c) or ''), ('%s%%' % MW.pv2(val[c]).replace('-', '\u2212')) if val.get(c) is not None else '']
+         for c, n in names.items()]
+    p = [[m['title'], '/%s/%s/' % (m['section'], m['slug']), TOPIC_BY[topic_of(m)][1], ' '.join(post_cities(m))] for m in _newest(metas)]
+    return {'z': z, 's': s, 'p': p, 'w': SZ.day_text(row['p']) if row.get('p') else ''}
+
+
+def write_find(metas, root=None):
+    """/reports/find.json 을 다시 쓴다(내용이 같으면 쓰지 않는다). 못 만들거나 못 쓰면 알리고 지난 판을 둔다 — 찾기는 곁가지라 그 때문에 글 발행과
+    그날 데이터 커밋을 멈추지 않는다(게이트의 test_find 도 지금 자료로 색인을 못 만드는 날은 견주지 않고 알린다. 코드 잘못은 합성 자료 시험이 잡는다).
+
+    root 는 부른 때의 ROOT 다(기본 인자에 묶으면 ROOT 를 임시 폴더로 바꾼 시험이 저장소의 색인을 덮는다 — 2026-12-01 에 실제로 덮었다).
+    """
+    root = ROOT if root is None else root
+    import json
+    import adv_io as AIO
+    import make_weekly_page as MW
+    import sido_zones as SZ
+    try:
+        adv = AIO.load_adv(os.path.join(root, 'data.js'))
+        if (adv.get('sido') or {}).get('zones'):
+            SZ.refresh_texts(adv['sido'])
+        body = json.dumps(find_index(metas, adv, MW.sgg_names()), ensure_ascii=False, separators=(',', ':')) + '\n'
+        fp = os.path.join(root, REPORTS_DIR, FIND_JSON)
+        if os.path.isfile(fp) and io.open(fp, 'rb').read() == body.encode('utf-8'):     # 글자가 깨진 옛 판도 비교에서 죽지 않게 바이트로
+            return False
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
+        io.open(fp, 'w', encoding='utf-8', newline='\n').write(body)
+    except (Exception, SystemExit) as e:      # noqa: BLE001 — 이름표를 못 읽으면 sgg_names 는 SystemExit 다
+        _warn('찾기 색인을 쓰지 못했다(지난 판 유지) — %s: %s' % (type(e).__name__, e))
+        return False
+    return True
 
 
 HOME_START, HOME_END = '<!--CONTENT_RECENT_START-->', '<!--CONTENT_RECENT_END-->'
@@ -1645,6 +1709,7 @@ def main(strict=False):
     io.open(rpath, 'w', encoding='utf-8', newline='\n').write(rp)
     entries.append(('/%s/' % REPORTS_DIR, rlm))
     I.update_sitemap(entries)
+    write_find(all_metas)
     home = write_home_recent(all_metas)
     zones = write_zone_posts(all_metas)
     wk = write_weekly_column(all_metas)

@@ -739,12 +739,12 @@ def main():
         pass
     # 날짜만 다른 재생성은 커밋하지 않는다(옛 판과 그 날짜를 그대로 둔다). 내용이 바뀌면 dateModified 만 오늘이 된다.
     html, lastmod, changed = SP.keep_dates(html, old, today)
-    if not changed:
-        I.update_sitemap([('/monthly/', lastmod)])
-        print('monthly: 내용 변경 없음 — 그대로 둠 (기준 %s)' % newest)
-        return 0
-    io.open(p, 'w', encoding='utf-8', newline='\n').write(html)
+    if html != old:         # 공용 조각(find.js·desk.css)의 해시만 바뀐 날도 쓴다 — 날짜는 옛 것 그대로다(keep_dates)
+        io.open(p, 'w', encoding='utf-8', newline='\n').write(html)
     I.update_sitemap([('/monthly/', lastmod)])
+    if not changed:
+        print('monthly: 내용 변경 없음 — 날짜 그대로 둠 (기준 %s)' % newest)
+        return 0
     print('monthly: /monthly/ 생성 (기준 %s, %d개 지표, %.1f KB)'
           % (newest, len(secs), len(html.encode('utf-8')) / 1024))
     return 0

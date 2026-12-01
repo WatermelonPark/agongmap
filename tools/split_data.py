@@ -61,7 +61,7 @@ CORE_STATS = ['준공', '착공']
 # 홈이 통째로 쓰는 ADV 키.
 # ⚠️ occupancy·permits·bubble 은 2026-09-27 에 뺐다(B11 다이어트, 합쳐 약 15KB·gzip 약 7KB). 셋 다 통계 탭(투자지표·
 # 버블밴드)만 읽고, 통계 화면은 data-trend.json(ADV 전체, permits 는 KEEP_PERMITS 만)을 받은 뒤에 돈다(home-app.js 의
-# 분할 파일 대기열이 trend 를 함께 기다린다). 홈 첫 화면(지도·표·주간)은 sido·holidays·weekly·monthly·준공·착공만 읽는다.
+# 분할 파일 대기열이 trend 를 함께 기다린다). 홈 첫 화면(지도·표·주간)은 sido·holidays·weekly·monthly·brief(이번 주 묶음)·준공·착공만 읽는다.
 CORE_ADV = ['sido', 'holidays']
 
 # 통계 탭 파일(data-trend.json)이 싣는 ADV 키 — 이것도 **허용목록**이다. 예전엔 ADV 전체를 실어, 2026-08-06 시도 재편으로
@@ -72,7 +72,7 @@ CORE_ADV = ['sido', 'holidays']
 TREND_ADV = ('weekly', 'monthly', 'occupancy', 'permits', 'bubble')
 # 코어(data-core.js)에만 싣는 최상위 키 — 통계 탭 파일에 없으므로 loadFullData 가 바꾸지 않는다.
 # ('blog' 는 2026-10-30에 뺐다 — 홈 주간 구역의 네이버 해설 카드를 걷었다.)
-CORE_ONLY_ADV = ('fresh', 'zname')   # fresh: 모드 단추 N 배지(2026-10-08) · zname: 화면 이름(백로그 46)
+CORE_ONLY_ADV = ('fresh', 'zname', 'brief')   # fresh: 모드 단추 N 배지(2026-10-08) · zname: 화면 이름(백로그 46) · brief: 이번 주 묶음(2026-12-01)
 
 # ⚠️ 거부목록이 아니라 **허용목록**이다. 예전엔 뺄 키를 나열했더니 새로 생긴 키가
 # 아무도 안 막아준 채 홈 페이로드로 새어 나갔다 — permits.city(150KB)로 data-core가
@@ -140,6 +140,21 @@ def _weekly_share(w):
     except Exception as e:            # noqa: BLE001
         print('⚠️ split_data: 주간 공유 내용을 만들지 못했다 — %s' % e, file=sys.stderr)
         return None
+
+
+def _brief(w, mo):
+    """홈 '이번 주' 묶음(ADV.brief) — {'week': weekly_moves.week_brief, 'month': month_brief}. 시군구 이름표는 홈에서 읽는다.
+    head·share 처럼 못 만들면 빼고 쪼갠다 — 홈은 없으면 그 칸·목록을 그리지 않는다(옛 캐시와 같은 동작)."""
+    if _MW is None:
+        return {}
+    try:
+        import weekly_moves as _WM
+        names = _MW.sgg_names()
+        got = {'week': _WM.week_brief(w.get('sgg'), names), 'month': _WM.month_brief(mo.get('sgg'), names)}
+        return {k: v for k, v in got.items() if v}
+    except (Exception, SystemExit) as e:            # noqa: BLE001 — 이름표를 못 읽으면 sgg_names 는 SystemExit 다(수집 잡을 멈추지 않는다)
+        print('⚠️ split_data: 이번 주 묶음을 만들지 못했다 — %s' % e, file=sys.stderr)
+        return {}
 
 
 def _r4(a):
@@ -291,6 +306,8 @@ def main():
     if (core_adv.get('sido') or {}).get('zones'):
         _SZ.refresh_texts(core_adv['sido'])
         bake_lights(core_adv['sido'], stats)
+        # 홈 지도 옆 지역 목록의 순서 — 순위는 반드시 zone_order(등급군 → 절대량). 홈 JS 가 다시 정렬하지 않게 이름 순서를 싣는다.
+        core_adv['sido']['ord'] = [z['z'] for z in _SZ.zone_order(core_adv['sido']['zones'])]
 
     # 히어로 배경 지도는 마지막 한 주만 쓴다(renderHeroMap: rows[rows.length-1]).
     # 전체 sgg는 59.7KB인데 그중 필요한 건 4.8KB뿐이다.
@@ -340,6 +357,10 @@ def main():
             core_adv['monthly']['sgg'] = {'codes': msgg.get('codes', []),
                                           'rows': [{'p': last['p'], 'ma': _r4(last.get('ma')),
                                                     'je': _r4(last.get('je')), 'wo': _r4(last.get('wo'))}]}
+
+    brief = _brief(adv.get('weekly') or {}, mo)
+    if brief:
+        core_adv['brief'] = brief
 
     # 판정 단위 키 → 화면 이름(정본 sido_zones.DISPLAY_NAME, 백로그 46). 홈은 키로 데이터를 찾고 글자는 zn() 으로 이 표에서 읽는다.
     core_adv['zname'] = dict(_SZ.DISPLAY_NAME)
