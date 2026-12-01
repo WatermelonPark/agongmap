@@ -493,9 +493,9 @@
   .rank-tbl.flow thead th:first-child{text-align:center}   /* 나머지 열은 모두 지역 열이라 머리도 칸과 같은 왼쪽(2026-10-31 순위 표 규칙) */
   .rank-tbl.flow td:first-child,.rank-tbl.flow th:first-child{position:sticky;left:0;z-index:1;width:40px;background:#fff;text-align:center}
   .rank-tbl.flow thead th:first-child{background:var(--paper2)}
-  /* 칸 전체(이름 줄 + 값 줄)가 링크다 — 이름만이면 누름 면이 24px 였다 */
+  /* 칸 전체(이름 줄 + 값 줄)가 링크다 — 이름만이면 누름 면이 24px 였다. 순위 표 링크의 위아래 −4px 여백을 물려받으면 이웃 줄과 겹친다 */
   .rank-tbl.flow td.fl{padding:0}
-  .rank-tbl.flow td.fl a.rk-go{display:block;min-height:44px;box-sizing:border-box;padding:5px 8px;color:var(--ink);text-decoration:none;border:0}
+  .rank-tbl.flow td.fl a.rk-go{display:block;min-height:44px;margin:0;box-sizing:border-box;padding:5px 8px;color:var(--ink);text-decoration:none;border:0}
   .rank-tbl.flow td.fl a.rk-go b{display:block;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
   .rank-tbl.flow td.fl.old a.rk-go b{font-weight:400;color:var(--ink2)}
   .rank-tbl.flow td.fl span{font-size:13px}

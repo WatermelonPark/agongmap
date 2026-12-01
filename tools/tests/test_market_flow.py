@@ -73,7 +73,7 @@ def test_flow_lists_each_round_newest_first_with_the_same_rank_rules():
 def test_flow_says_what_it_shows():
     """흐름은 매매 변동률이다 — 두 표 제목에 '매매'를 적고, 화살표와 옅은 이름의 뜻을 표 아래 한 줄로 밝힌다(전세로 정렬하던 사람이 흐름을 누르면 말없이
     매매로 바뀌던 것, 2026-12-01 리뷰). 한쪽이 모두 빈 회차 묶음이면 사유 한 줄. 칸 전체(이름+값)가 링크라 누름 면이 40px 이상이다.
-    변이(각각 확인): 제목에서 '매매'를 빼면, rk-note 줄을 빼면, len 가드를 빼면, 링크 최소 높이를 24px 로 되돌리면 빨개진다."""
+    변이(각각 확인): 제목에서 '매매'를 빼면, rk-note 줄을 빼면, len 가드를 빼면, 링크 최소 높이를 24px 로 되돌리면, margin:0 을 빼면 빨개진다."""
     h = J.node(_js('process.stdout.write(JSON.stringify(flowTables(%s,"week")));' % json.dumps(_S())))
     assert [re.sub('<[^>]+>', '', x) for x in re.findall(r'<div class="rank-h">(.*?)</div>', h)] == ['▲ 매매 상승 TOP 10 흐름', '▼ 매매 하락 TOP 10 흐름']
     note = re.search(r'<p class="rk-note">([^<]+)</p>', h).group(1)
@@ -84,6 +84,7 @@ def test_flow_says_what_it_shows():
     css = io.open(os.path.join(ROOT, 'app.css'), encoding='utf-8').read()
     b = [b for _m, _s, b in C.find(css, '.rank-tbl.flow td.fl a.rk-go')]
     assert b and int(re.search(r'min-height:(\d+)px', b[0]).group(1)) >= 40, b
+    assert 'margin:0' in b[0].split(';'), '순위 표 링크의 margin:-4px 0 을 물려받아 이웃 줄과 누름 면이 7px 겹쳤다: %s' % b
 
 
 def test_first_round_has_no_rank_changes():
