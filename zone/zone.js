@@ -32,4 +32,12 @@ zmSwipe();});});
 zmSwipe();window.addEventListener("resize",zmSwipe);
 /* 이 지역 글 — 앞 POSTS_CAP 편만 보이고 나머지는 단추로 편다(make_sido_pages.POSTS_SLOT, 2026-11-07 디자인 검수 reports-3). */
 document.querySelectorAll(".zposts").forEach(function(sec){var g=sec.querySelector(".kgrid");if(!g||g.children.length<=4)return;var n=g.children.length;sec.classList.add("zp-cut");var b=document.createElement("button");b.type="button";b.className="zp-more";b.textContent="글 "+n+"편 모두 보기";b.addEventListener("click",function(){sec.classList.remove("zp-cut");b.remove();});g.parentNode.insertBefore(b,g.nextSibling);});
+/* 절 이동 줄(jump_nav) — 글 묶음이 있는 장에 '글' 칸을 끼우고, 지금 읽는 절에 aria-current 를 단다. 칸이 줄 밖이면 보이게 민다. */
+var J=document.querySelector(".zjump");if(J){var PS=document.querySelector(".zposts"),C0=J.querySelector("a[href='#calc']");
+if(PS&&C0){PS.id="posts";C0.insertAdjacentHTML("afterend","<a href='#posts'>글</a>");}
+var JA=[].slice.call(J.querySelectorAll("a")),JS=JA.map(function(a){return document.getElementById(a.getAttribute("href").slice(1));}),JK=-2,JT=0;
+var spy=function(){JT=0;var k=-1,y=J.getBoundingClientRect().bottom+24;JS.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=y)k=i;});
+if(k===JK)return;JK=k;JA.forEach(function(a,i){if(i===k)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
+var w=J.firstElementChild,c=JA[k];if(w&&c)w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.offsetWidth/2;};
+window.addEventListener("scroll",function(){if(!JT)JT=setTimeout(spy,80);},{passive:true});window.addEventListener("resize",spy);spy();}
 })();
