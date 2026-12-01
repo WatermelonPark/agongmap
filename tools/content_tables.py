@@ -896,6 +896,99 @@ def value(data, kind, args):
     raise TableError('값으로 쓸 수 없는 자리표다: %r' % kind)
 
 
+# ── 글 머리 '한눈에' 그림과 시세 세 칸(2026-12-01 콘텐츠 화면 개편) ────────────────────────────────────────────
+# 그림·표·문장이 같은 수를 말하게 여기서도 위의 함수만 부른다(따로 세지 않는다). 그리는 일은 content_blocks 가 한다.
+def _month_span(yms):
+    """['2026-11', '2026-12'] → '2026년 11~12월'(한 해 안의 달들)."""
+    ms = sorted({int(m[5:7]) for m in yms})
+    return '%s년 %d월' % (yms[0][:4], ms[0]) if len(ms) == 1 else '%s년 %d~%d월' % (yms[0][:4], ms[0], ms[-1])
+
+
+def glance(data, name, years=None):
+    """해마다 입주와 적정물량 대비 — {'name','sido','need','rows','total','extra','src','need_src'}. 자료가 없는 이름이면 None.
+
+    rows: [{'y','part','n','pct'}] — 3년 창의 모든 해(years 를 주면 그 해들). n 이 None 이면 아직 공개 전, 0 이면 목록이 덮는데 단지가 없다.
+          part 는 덜 찬 해의 기간('1~3분기', 시도만) — 그 해의 pct 는 같은 기간 적정물량과 견준 값이다(sido_share).
+    total: 3년 합계 {'label','n','pct'}. 창 안에 공개 전인 해가 있으면 None(합계를 말할 수 없다).
+    extra: 창 밖에 공개된 입주 [(기간, 세대)] — 도시 목록만. 올해 남은 달은 달을 밝힌다(한 해 물량이 아니다).
+    """
+    f = city(data, name)
+    ys = [str(y) for y in (years or _future_years(data))]
+    if f:
+        by = {y: int(n) for y, n in (f.get('by_year') or {}).items()}
+        rows = []
+        for y in ys:
+            n = by.get(y, 0 if _listed(f, y) else None)
+            rows.append({'y': y, 'part': '', 'n': n, 'pct': None if n is None else int(round(n / float(f['need']) * 100))})
+        try:
+            total = {'label': '3년 합계', 'n': city_moveins3_n(data, f, name), 'pct': city_share3(data, f, name)}
+        except TableError:
+            total = None
+        extra = []
+        for y in sorted(by):
+            if y not in ys:
+                yms = sorted(r['ym'] for r in (f.get('rows') or []) if r['ym'].startswith(y))
+                extra.append((_month_span(yms) if yms and y < ys[0] else '%s년' % y, by[y]))
+        return {'name': name, 'sido': False, 'need': int(f['need']), 'rows': rows, 'total': total, 'extra': extra,
+                'src': _city_note(f), 'need_src': '적정물량은 %s(인구 %s년 %d월)' % (
+                    f.get('need_note') or '인구로 잡은 값', f['pop_prd'][:4], int(f['pop_prd'][4:]))}
+    if not _is_zone(name) or region_key(data, name) not in _zones(data):
+        return None
+    key = region_key(data, name)
+    by = {r[0]: int(r[1].replace(',', '')) for r in moveins(data, key)[1] if r[0] != '합계'}
+    rows = [{'y': y, 'part': part_quarters(data, key, y) if y in by else '', 'n': by.get(y),
+             'pct': int(sido_share(data, key, y).rstrip('%')) if y in by else None} for y in ys]
+    import sido_zones as SZ
+    try:
+        fut = [p for p, _v, e in _series_rows(data['occupancy'], key) if e]
+        total = {'label': '앞으로 3년(%s~%s)' % (SZ.quarter_text(fut[0]), SZ.quarter_text(fut[-1])),
+                 'n': _sido_fut3(data, key)[0], 'pct': sido_share3(data, key)} if fut else None
+    except TableError:
+        total = None
+    return {'name': SZ.disp(key), 'sido': True, 'need': int(round(_zones(data)[key]['ref'] * 4)), 'rows': rows, 'total': total, 'extra': [],
+            'src': '국토교통부 준공 실적 · 앞으로의 분기는 착공 실적에서 추정', 'need_src': '적정물량은 시도 리포트와 같은 값'}
+
+
+PRICE_WEEKS = 12      # 시세 세 칸의 누적 칸이 재는 주 수(시도 리포트·/weekly/ 의 12주 누적과 같다)
+
+
+def price_cells(data, name):
+    """시세 세 칸 — [{'k','v','d','s'}]: 매매·전세는 최신 조사 주의 변동률과 이어진 주 수, 셋째는 12주 누적 매매와 견줄 지역.
+
+    d 는 표시값의 방향('up'·'dn'·''). 한 지역으로 풀리는 이름(시도·시군구 하나)만 받는다 — 구가 여럿인 시는 None(구를 평균 내지 않는다).
+    값이 없는 칸은 뺀다. 매매도 전세도 없으면 None.
+    """
+    import sido_zones as SZ
+    import weekly_moves as WM
+    zone = _is_zone(name)
+    if not zone and len(sgg_codes(data, name)) != 1:
+        return None
+    out = []
+    for k, kind in (('매매', 'ma'), ('전세', 'je')):
+        vals = [v for _p, v in _weekly_series(data, name, kind)]
+        while vals and vals[-1] is None:      # 최신 주가 빈 지역은 값이 있는 마지막 주를 말한다(streak 과 같은 규칙)
+            vals.pop()
+        if not vals:
+            continue
+        t = pct(vals[-1])
+        out.append({'k': k, 'v': t + '%', 'd': 'up' if t.startswith('+') else 'dn' if t.startswith('-') else '',
+                    's': streak(data, name, k).split('(')[0]})
+    if not out:
+        return None
+    try:
+        v, _, late = cum(data, name, '매매', PRICE_WEEKS).partition('(')
+        up = '전국' if zone else WM.sgg_zone(sgg_codes(data, name)[0][0])
+        side = ''
+        if late:
+            side = late.rstrip(')')                                  # 기준 주를 원천이 걸러 앞 회차로 물러섰다 — 어느 주까지인지 밝힌다
+        elif up and up != (region_key(data, name) if zone else None):
+            side = '%s %s' % (SZ.disp(up), cum(data, up, '매매', PRICE_WEEKS).split('(')[0])
+        out.append({'k': '%d주 매매' % PRICE_WEEKS, 'v': v, 'd': 'up' if v.startswith('+') else 'dn' if v.startswith('-') else '', 's': side})
+    except (TableError, ValueError):
+        pass
+    return out
+
+
 # ── 그림 ────────────────────────────────────────────────────────────────────
 # 숫자만 여기서 모으고 그림(인라인 SVG)은 make_content_pages 가 그린다 — 표와 같은 나눔이다. 그래야
 # llms-full.txt 처럼 글자로만 나가는 곳이 같은 함수에서 대체 텍스트를 받아 쓸 수 있다(요청 ①, 총괄 10-27).

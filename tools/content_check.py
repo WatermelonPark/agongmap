@@ -24,6 +24,7 @@ try:
 except Exception:
     pass
 
+import content_blocks as CB    # noqa: E402
 import content_md as CM        # noqa: E402
 import content_tables as CT    # noqa: E402
 import content_claims as CC    # noqa: E402  (글 전제 — 2026-11-19)
@@ -218,7 +219,7 @@ def layout_notes(text, summary='', section=''):
 # 카드 핵심 숫자 알림(2026-11-07 디자인 검수) — 카드에서 가장 큰 글자(22px)가 새 정보를 주지 않거나 다른 글과 같으면 글을 가르지
 # 못한다(도시 편 11장 전부가 제목의 '적정물량의 N%'를 되풀이했고, 발언 검증 3장이 같은 '적정물량의 28%'였다). 원고의 몫이라 알림만.
 _NUM = re.compile(r'\d[\d,]*(?:\.\d+)?')
-WIDE_TABLE_COLS = 7         # 원고 표가 이보다 열이 많으면 휴대폰에서 핵심 열이 화면 밖으로 밀린다
+WIDE_TABLE_COLS = 7         # 원고 표가 이보다 열이 많으면 휴대폰에서 이름과 핵심 두 열만 보인다(content_blocks.key_cols 가 고른다)
 
 
 def _key_value(meta):
@@ -262,7 +263,7 @@ def key_notes(entries):
 
 
 def table_notes(text):
-    """원고 → [(줄, 알림)]. 열이 WIDE_TABLE_COLS 보다 많은 원고 표 — 휴대폰에서 첫 두세 열만 보이고 핵심 열(가격·현금)이 밀린다."""
+    """원고 → [(줄, 알림)]. 열이 WIDE_TABLE_COLS 보다 많은 원고 표 — 휴대폰에서 어느 두 열이 보이는지 알려 준다(압축표, content_blocks.rt_table)."""
     out = []
     lines = text.split('\n')
     for i, ln in enumerate(lines):
@@ -270,7 +271,9 @@ def table_notes(text):
         if s.startswith('|') and i + 1 < len(lines) and re.match(r'^\|[\s:|-]+\|$', lines[i + 1].strip()):
             n = len(s.strip('|').split('|'))
             if n > WIDE_TABLE_COLS:
-                out.append((i + 1, '표가 %d열 — 휴대폰에서 앞 두세 열만 보인다. 핵심 열을 둘째 자리로 올리거나 나머지 열을 다른 표로' % n))
+                head = [c.strip() for c in s.strip('|').split('|')]
+                keys = '·'.join(head[j] for j in CB.key_cols(head))
+                out.append((i + 1, '표가 %d열 — 휴대폰에서는 %s와 두 열(%s)만 보이고 나머지는 줄을 눌러야 펴진다. 핵심 열이 그 둘인지 볼 것' % (n, head[0], keys)))
     return out
 
 
