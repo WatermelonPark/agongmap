@@ -12,7 +12,7 @@ description: 아공맵 PR 병합 전후 점검 — 병합 뒤 워크플로·GitH
 1. CI 와 같은 조건으로 전체 시험: `python3 -m venv` 에 `pytest pillow` 만 깔고 `ci-tests.yml` 의 'split_data + 생성기' 단계를 그대로(앞단 `make_city_moveins`·`split_data` + 생성기 아홉) 먼저 돌린 뒤
    `GITHUB_ACTIONS=1 python3 -m pytest tools/tests -q`(건너뜀도 실패). 끝나면 생성 산출물을 되돌린다.
 2. PR 에 생성 산출물(`data*.js(on)`·`zone/`·`weekly/`·`monthly/`·`city/` 등·sitemap·feed·llms·`share/` 이미지)이 섞이지 않았는지 `git diff --stat` 으로 본다.
-3. 홈 HTML·스크립트·app.css 를 바꿨으면 판 표식 다섯 개가 같은 값인지(`test_home_build`), desk.css 를 바꿨으면 손 페이지 `desk.css?v=` 해시(`test_desk`).
+3. 홈 HTML·스크립트·app.css 를 바꿨으면 판 표식 다섯 개가 같은 값인지(`test_home_build`), desk.css 를 바꿨으면 손 페이지 `desk.css?v=` 해시(`test_desk`), find.js 를 바꿨으면 손 페이지 여섯 곳의 `find.js?v=` 해시(`test_find`).
 
 ## 병합 뒤
 
