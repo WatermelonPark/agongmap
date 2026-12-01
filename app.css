@@ -485,15 +485,19 @@
   .mp-st.mp-new{padding:0 10px;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
   .map-top:has(.mp-nav){align-items:center;margin-bottom:4px}
   .rk-seg{margin:4px 0 0}
-  .gsec.gm-m .rk-seg{display:none}
+  .gsec.gm-m .rk-seg,.gsec.gm-m .map-rank.flow,.gsec.gm-r .tilemap.rv-flow>.map-rank:not(.flow){display:none}
+  .home-sec p.rk-note,p.rk-note{font-size:14px;line-height:1.5;color:var(--ink2);max-width:none;margin:0;text-align:left}
   .rank-tbl.flow{min-width:600px;table-layout:fixed}
   .map-rank.flow{grid-template-columns:minmax(0,1fr)}
   .rank-tbl.flow th,.rank-tbl.flow td{padding:6px 8px;text-align:left;white-space:nowrap;line-height:1.35}
   .rank-tbl.flow thead th:first-child{text-align:center}   /* 나머지 열은 모두 지역 열이라 머리도 칸과 같은 왼쪽(2026-10-31 순위 표 규칙) */
   .rank-tbl.flow td:first-child,.rank-tbl.flow th:first-child{position:sticky;left:0;z-index:1;width:40px;background:#fff;text-align:center}
   .rank-tbl.flow thead th:first-child{background:var(--paper2)}
-  .rank-tbl.flow td.fl a.rk-go{display:block;min-height:24px;padding:0 2px;font-weight:600;color:var(--ink)}
-  .rank-tbl.flow td.fl.old a.rk-go{font-weight:400;color:var(--ink2)}
+  /* 칸 전체(이름 줄 + 값 줄)가 링크다 — 이름만이면 누름 면이 24px 였다 */
+  .rank-tbl.flow td.fl{padding:0}
+  .rank-tbl.flow td.fl a.rk-go{display:block;min-height:44px;box-sizing:border-box;padding:5px 8px;color:var(--ink);text-decoration:none;border:0}
+  .rank-tbl.flow td.fl a.rk-go b{display:block;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+  .rank-tbl.flow td.fl.old a.rk-go b{font-weight:400;color:var(--ink2)}
   .rank-tbl.flow td.fl span{font-size:13px}
   .rank-tbl.flow td.fl span.up{color:#a93226}
   .rank-tbl.flow td.fl span.dn{color:#1a5276}
@@ -506,8 +510,10 @@
     #stats-market .gsec.gm-m .tilemap{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:40px;align-items:start}
     #stats-market .gsec.gm-m .tilemap>.map-top{grid-column:1/-1}
     #stats-market .gsec.gm-m .tilemap>.cue,#stats-market .gsec.gm-m .tilemap>.map-suplegend{grid-column:1}
-    #stats-market .gsec.gm-m .tilemap>.map-rank:not(.flow){display:grid;grid-template-columns:minmax(0,1fr);grid-column:2;grid-row:2/span 2;gap:22px;margin:0;position:sticky;top:68px}
+    #stats-market .gsec.gm-m .tilemap>.map-rank:not(.flow){display:grid;grid-template-columns:minmax(0,1fr);grid-column:2;grid-row:2/span 2;gap:22px;margin:0}
   }
+  /* 두 표(약 890px)가 창에 다 들 때만 따라온다 — 낮은 창에서 붙이면 하락 표 아래쪽을 지도 끝까지 내려야 본다(12-01 리뷰) */
+  @media(min-width:1200px) and (min-height:980px){#stats-market .gsec.gm-m .tilemap>.map-rank:not(.flow){position:sticky;top:68px}}
   .rank-h{font-size:14.5px;font-weight:600;margin:0 0 8px}
   .rank-wrap{background:#fff;border-radius:0;overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line)}
   /* 넘침 표시(백로그 36-5) — 가로로 밀 것이 남은 쪽 가장자리에 그림자. 흰 덮개(local)가 끝에 닿으면 그림자(scroll)를 가린다. */
@@ -755,8 +761,10 @@
   .wb-cnt b.u{color:#a93226}
   .wb-cnt b.d{color:#1a5276}
   .map-cnt{margin:0 0 10px}
+  .home-sec p.ms-t{font-size:14px;font-weight:600;line-height:1.4;color:var(--ink);max-width:none;margin:0 0 6px;text-align:left}
   .map-cnt .wb-cnt{justify-content:flex-start}
   @media(min-width:1024px){.map-cnt{display:none}}
+  .wb-k{font-size:13px;line-height:1.4;color:var(--muted)}
   .home-sec p.wb-note{font-size:13px;line-height:1.5;color:var(--muted);max-width:1000px;margin:6px auto 0;text-align:left}
   /* 공유 버튼(B8) — /weekly/·/monthly/ 의 두 버튼(tools/page_share.py)과 같은 모양 */
   .wg-share{display:flex;gap:8px;max-width:400px;margin:14px auto 0}
@@ -993,30 +1001,36 @@ table.adv thead th:first-child{text-align:center}
   .map-box a{cursor:pointer}
   .map-box a:hover path,.map-box a:focus-visible path{filter:brightness(.92);stroke:var(--ink);stroke-width:1.4}
   .map-box a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  /* 이름표도 그 지역 링크의 누름 면이다 — 글자가 도형 밖으로 나가 이웃을 덮는 작은 지역(인천·대전·부산 등)에서 글자를 누르면 이웃 리포트가 열렸다
+     (2026-12-01 리뷰 — 375px 에서 글자 면의 15~45%가 남의 땅이었다). */
   .map-box text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle;
-    pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+    pointer-events:all;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
   .map-box text.ml-s{font-size:11.5px}
   .map-box text.mv{font-size:13px;font-variant-numeric:tabular-nums}   /* 이름 아래 배수(mapLabel) */
   /* ── 지도 옆 목록(renderMapSide, 2026-12-01) ── 1023px 이하는 지도만 보이는 예전 그대로다. 1024px 이상에서만 지도 오른쪽 빈 자리에
      둔다(홈 구역 순서는 한 단 그대로 — 지도 구역 다음이 주간 구역, test_home_desktop). 시세 지도는 세로로 길어 목록이 따라온다. */
   .map-side{display:none}
   @media(min-width:1024px){
-    /* 자리 예약: 목록(16개 시도 + 판정 제목 다섯)이 지도보다 길다 — 그려질 때 아래가 밀리지 않게(실측 730.7px, 판정이 줄면 빈 자리로 남는다) */
-    #sec-score.vm-map .mapx{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,42%);column-gap:40px;align-items:start;min-height:731px}
+    /* 자리 예약: 목록(머리 + 시도 줄)이 지도보다 조금 길다 — 그려질 때 아래가 밀리지 않게(실측) */
+    #sec-score.vm-map .mapx{display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,42%);column-gap:40px;align-items:start;min-height:686px}
+    #sec-score.vm-map .mapx.no-side{display:block;min-height:0}   /* 목록 재료가 없는 옛 코어 — 지도만 있는 한 단 */
     #sec-score.vm-map .map-side{display:block;position:sticky;top:68px;text-align:left}
   }
-  .ms-h{display:grid;grid-template-columns:minmax(0,1fr) 78px 198px;column-gap:8px;padding:0 8px 6px}
+  .ms-h{display:grid;grid-template-columns:minmax(0,1fr) 84px 75px 168px;column-gap:8px;padding:0 4px 6px}
   .home-sec p.ms-h{font-size:13px;line-height:1.4;color:var(--muted);max-width:none;margin:0;border-bottom:1px solid var(--ink)}
-  .ms-h span:nth-child(3),.ms-n,.ms-m{text-align:right;white-space:nowrap}
-  .ms-h span:nth-child(2){text-align:center}
-  .home-sec h3.ms-g{font-size:13px;font-weight:600;line-height:1.3;margin:8px 0 2px;letter-spacing:0}
-  .home-sec h3.ms-g .sc-tier{display:inline-block;min-width:0;padding:2px 8px}
+  .ms-h span:nth-child(4),.ms-n,.ms-m{text-align:right;white-space:nowrap}
+  .ms-h span:nth-child(2),.ms-h span:nth-child(3){text-align:center;white-space:nowrap}
   .ms-l,.ms-o{list-style:none;margin:0;padding:0}
   .ms-l li+li,.ms-o li+li{border-top:1px solid var(--paper2)}
-  .ms-r{display:grid;grid-template-columns:minmax(0,1fr) 78px 138px 52px;column-gap:8px;align-items:center;min-height:34px;padding:0 8px;
+  .ms-l li.ms-f+li,.ms-l li{border-top-color:var(--paper2)}
+  .ms-l li+li.ms-f{border-top-color:var(--line)}   /* 판정이 바뀌는 줄 */
+  .ms-r{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 84px 75px 118px 42px;column-gap:8px;align-items:center;min-height:40px;padding:0 4px;
     color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
-  .ms-r b{font-weight:600;white-space:nowrap}
-  .ms-r .zl{justify-self:center;margin:0}
+  .ms-r b{grid-column:1;font-weight:600;white-space:nowrap}
+  .ms-r .sc-tier{grid-column:2;justify-self:center;min-width:0;padding:2px 6px}
+  .ms-r .zl{grid-column:3;justify-self:center;margin:0}
+  .ms-l .ms-n{grid-column:4}
+  .ms-l .ms-m{grid-column:5}
   .ms-n,.ms-m{font-variant-numeric:tabular-nums;white-space:nowrap}
   .ms-n{color:var(--ink2)}
   .ms-m{font-weight:600}
@@ -1026,14 +1040,15 @@ table.adv thead th:first-child{text-align:center}
   .ms-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;margin-top:20px}
   .ms-s h3{font-size:13px;font-weight:600;line-height:1.4;margin:0 0 4px;padding:0 0 6px;border-bottom:1px solid var(--ink);letter-spacing:0}
   .home-sec .ms-s h3{font-size:13px;margin:0 0 2px;letter-spacing:0}
-  .ms-o .ms-r{grid-template-columns:minmax(0,1fr) auto;min-height:38px;padding:0 4px}
+  .ms-o .ms-r{grid-template-columns:minmax(0,1fr) auto}
   .ms-o .ms-r b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
-  .ms-o .ms-n{font-weight:600}
+  .ms-o .ms-n{grid-column:2;font-weight:600}
   :is(.ms-s,.ms-o,.wb) .u{color:#a93226}
   :is(.ms-s,.ms-o,.wb) .d{color:#1a5276}
-  /* 짚은 칸만 남기고 나머지는 옅게 — 반투명은 겹친 도형(경기 위 서울·인천)의 색을 섞으므로 채도만 낮춘다 */
+  /* 짚은 칸만 남기고 나머지는 옅게 — 반투명은 겹친 도형(경기 위 서울·인천)의 색을 섞고, 밝기를 올리면 균형·옅은 여유 칸이 흰색이 된다(12-01 리뷰).
+     채도만 낮춘다 */
   .map-box a.hot path{filter:brightness(.94);stroke:var(--ink);stroke-width:1.8}
-  .mapx.has-hot .map-box a:not(.hot) path{filter:saturate(.45) brightness(1.22)}
+  .mapx.has-hot .map-box a:not(.hot) path{filter:saturate(.45)}
   .mapx.has-hot .map-scroll svg a.hot>g>rect{stroke:#1b2426;stroke-width:1.6}
   @media(prefers-reduced-motion:reduce){.map-box path{transition:none}}
   /* 지도 좌상단 오버레이(서해 빈 공간). 세로로 쌓고, 밑의 탭을 막지 않는다. */
@@ -1171,7 +1186,9 @@ table.adv thead th:first-child{text-align:center}
     pointer-events:none}
   #sec-score .tb-bar{margin-top:8px}
   /* 단추 아래 줄 = 그 주기의 전국 값(modeVals, 2026-12-01). 값이 오기 전에도 같은 높이가 되게 빈 줄을 미리 둔다(부팅 때 아래가 밀리지 않게) */
-  #sec-score .map-mode .mm-v,#sec-score .map-mode button:not(:has(.mm-v))::after{display:block;margin-top:1px;font-size:15px;font-weight:600;
+  /* 값(.mm-v)과 그 자리 예약(::after)은 규칙을 나눈다 — :has() 를 모르는 브라우저는 한 묶음이면 값 규칙까지 버려 '공급 현황부족 2.0배'로 붙었다 */
+  #sec-score .map-mode button:not(:has(.mm-v))::after{display:block;margin-top:1px;font-size:15px;font-weight:600;line-height:1.35}
+  #sec-score .map-mode .mm-v{display:block;margin-top:1px;font-size:15px;font-weight:600;
     line-height:1.3;font-variant-numeric:tabular-nums}
   #sec-score .map-mode button:not(:has(.mm-v))::after{content:"\00a0"}
   #sec-score .map-mode .mm-v{color:var(--ink)}
@@ -1256,8 +1273,8 @@ table.adv thead th:first-child{text-align:center}
      목록이 지도를 밀어냈다. 1024px 이면 안쪽 976px 이라 지도 480px(예전과 같은 크기) + 목록 410px 이 든다. */
   @media(min-width:1024px){ #sec-score>.wrap{max-width:1260px} }
   /* 데스크톱 2단(.home-duo — 왼쪽 공급 지도 구역 · 오른쪽 주간 시군구 지도 구역, 2026-09-27 C7)은 2026-10-29 대표 결정 '단추 하나에
-     지도 하나'로 걷었다. 주간 구역에 지도가 없어져 오른쪽 단이 짧은 글줄만 남기 때문이다 — 홈은 모든 폭에서 한 단(.wrap)으로
-     쌓이고, 시세 지도는 지도 구역의 주간·월간 단추가 그린다. 그 단에 걸던 첫 화면 예약(주간 격자 909px·h2 두 줄)도 함께 걷었다. */
+     지도 하나'로 걷었다. 주간 구역에 지도가 없어져 오른쪽 단이 짧은 글줄만 남기 때문이다 — 홈 구역은 모든 폭에서 한 단(.wrap)으로
+     쌓이고(지도 구역 안의 지도 옆 목록 .map-side 는 예외, 2026-12-01), 시세 지도는 지도 구역의 주간·월간 단추가 그린다. 그 단에 걸던 첫 화면 예약(주간 격자 909px·h2 두 줄)도 함께 걷었다. */
   /* 하단 탭바 → 상단 내비(C7, 1024px 이상·홈만 — body.home-app). 탭바 마크업은 하나다: 같은 <nav class="bottomnav"> 를
      자리만 위로 옮기므로 라벨·순서·주소가 정본(tools/site_nav.py TABS)과 저절로 같다(test_site_nav·test_home_desktop).
      아이콘과 글자를 한 줄로 눕히고 높이를 줄인다. 본문은 내비 높이만큼 위를 비우고(처음부터 CSS 라 밀림 없음), 해시
@@ -1445,8 +1462,9 @@ table.adv thead th:first-child{text-align:center}
   .zjump a[aria-current]{color:var(--brand);font-weight:600;border-bottom-color:var(--brand)}
   .zjump a:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
   .zjump+section{padding-top:26px}
-  main>section[id],main>.zposts{scroll-margin-top:48px}
-  @media(min-width:1024px){.zjump{top:52px}}
+  /* 붙은 줄(44px, 넓은 화면은 위 내비 52px 까지) 밑에 절 제목도 초점(Shift+Tab)도 숨지 않게 — 절마다 scroll-margin 이면 초점은 못 지킨다 */
+  html:has(.zjump){scroll-padding-top:56px}
+  @media(min-width:1024px){.zjump{top:52px}html:has(.zjump){scroll-padding-top:112px}}
 
   .ztb-scroll{overflow:auto;max-height:min(66vh,560px);border:1px solid var(--line);
     background:linear-gradient(to right,var(--paper) 30%,rgba(255,255,255,0)) left center/24px 100% no-repeat local,linear-gradient(to left,var(--paper) 30%,rgba(255,255,255,0)) right center/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.2),transparent) left center/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.2),transparent) right center/10px 100% no-repeat scroll}

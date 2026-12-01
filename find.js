@@ -4,20 +4,22 @@
    - 단추: 1023px 이하는 화면 오른쪽 위 아이콘(첫 화면 높이를 쓰지 않는다 — 글 흐름 밖), 1024px 이상은 위 내비 오른쪽.
      허브(지역·콘텐츠)의 [data-find] 상자도 같은 창을 연다. '/' 키로도 연다.
    - 색인: /reports/find.json(make_content_pages.find_index 가 매 회차 굽는다). 창을 처음 열 때 한 번 받는다.
-   - 결과: 시도 공급 리포트 · 시군구 시세 · 글. 낱말을 띄어 쓰면 모두 든 것만, 초성('ㅅㅎ')도 찾는다.
+   - 결과: 시도 공급 리포트 · 시군구 시세 · 글. 낱말을 띄어 쓰면 모두 든 것만, 초성('ㅅㅎ')도 찾는다. 정식 이름('서울시'·'경기도')은 짧은 이름으로 한 번 더.
+    맞은 묶음이 먼저다 — Enter 는 찾은 말이 실제로 든 첫 줄을 연다.
    - 아무것도 보내지 않는다(GA 이벤트 없음, 찾은 말을 어디에도 저장하지 않는다). */
 (function(){
   if(window.__agongFind) return;
   window.__agongFind=1;
-  var d=document, IDX=null, WAIT=null, box=null, inp=null, out=null;
+  var d=document, IDX=null, WAIT=null, box=null, inp=null, out=null, said=null, HOME=false;
   var MAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  var CSS='.fd-btn{position:absolute;top:8px;right:8px;z-index:6;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:3px;background:none;color:#131e24;font:inherit;font-size:14px;cursor:pointer}'
+  var CSS='.fd-btn{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:6;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:3px;background:none;color:#131e24;font:inherit;font-size:14px;cursor:pointer}'
     +'.fd-btn span,.fd-btn kbd{display:none}.fd-btn:hover{background:rgba(19,30,36,.06)}.fd-btn:focus-visible{outline:2px solid #131e24;outline-offset:-2px}'
     +'@media(min-width:1024px){.fd-btn{position:fixed;top:6px;right:max(24px,calc(50% - 630px));z-index:101;width:210px;height:40px;justify-content:flex-start;gap:8px;padding:0 10px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3)}'
     +'.fd-btn:hover{background:rgba(255,255,255,.18)}.fd-btn:focus-visible{outline-color:#fff}.fd-btn span{display:block}.fd-btn kbd{display:block;margin-left:auto;padding:1px 7px;border:1px solid rgba(255,255,255,.4);border-radius:3px;font:inherit;font-size:13px}}'
+    +'@media(min-width:1024px) and (max-width:1099px){.fd-btn{width:160px}.fd-btn kbd{display:none}}'
     +'@media print{.fd-btn{display:none}}'
-    +'.fd{box-sizing:border-box;width:min(600px,calc(100vw - 16px));max-width:none;max-height:min(640px,calc(100vh - 16px));max-height:min(640px,calc(100dvh - 16px));margin:8px auto auto;padding:0;border:1px solid #131e24;border-radius:3px;background:#fff;color:#131e24;overflow:hidden;font-size:15px;line-height:1.45}'
-    +'.fd[open]{display:flex;flex-direction:column}@media(min-width:1024px){.fd{margin-top:64px}}'
+    +'.fd{position:fixed;top:0;left:0;right:0;z-index:200;box-sizing:border-box;width:min(600px,calc(100vw - 16px));max-width:none;max-height:min(640px,calc(100vh - 16px));max-height:min(640px,calc(100dvh - 16px));margin:8px auto auto;padding:0;border:1px solid #131e24;border-radius:3px;background:#fff;color:#131e24;overflow:hidden;font-size:15px;line-height:1.45}'
+    +'.fd:not([open]){display:none}.fd[open]{display:flex;flex-direction:column}@media(min-width:1024px){.fd{margin-top:64px}}'
     +'.fd::backdrop{background:rgba(19,30,36,.45)}'
     +'.fd-h{display:flex;align-items:center;gap:6px;flex:none;padding:6px 6px 6px 14px;border-bottom:1px solid #c4cec9}.fd-h:focus-within{border-bottom-color:#16325c;box-shadow:inset 0 -1px 0 #16325c}'
     +'.fd-h svg{flex:none;color:#5e6f74}.fd-h input{flex:1 1 0;min-width:0;height:44px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-size:17px}.fd .fd-h input:focus,.fd .fd-h input:focus-visible{outline:none;box-shadow:none}.fd-h input::-webkit-search-cancel-button{display:none}'
@@ -30,7 +32,8 @@
     +'.fd-s.u{color:#a93226}.fd-s.d{color:#1a5276}'
     +'.fd-c{display:flex;flex-wrap:wrap;gap:8px;margin:6px 14px 4px}.fd-c a{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:1px solid #c4cec9;border-radius:3px;background:#fff;color:#131e24;font-size:14px;text-decoration:none}'
     +'.fd-c a:hover{border-color:#131e24}.fd-c a:focus-visible{outline:2px solid #16325c;outline-offset:1px}'
-    +'.fd-e{margin:16px 14px;font-size:14px;color:#4c5f66}';
+    +'.fd-e{margin:16px 14px;font-size:14px;color:#4c5f66}.fd-m{margin:2px 14px 4px;font-size:13px;color:#5e6f74}'
+    +'.fd-q{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}';
 
   function mk(tag,cls,txt){ var e=d.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
   function norm(s){ return String(s).toLowerCase().replace(/[\s·]/g,''); }
@@ -39,9 +42,14 @@
   /* 낱말 하나가 글자에 맞는 정도: 앞에서 맞으면 2, 안에서 맞으면 1, 아니면 0. 초성만 쓴 낱말은 초성끼리 견준다. */
   function fit(text,w){ var i=(/^[ㄱ-ㅎ]+$/.test(w)?cho(text):norm(text)).indexOf(norm(w)); return i<0?0:(i===0?2:1); }
   function score(text,ws){ var s=0; for(var k=0;k<ws.length;k++){ var f=fit(text,ws[k]); if(!f) return 0; s+=f; } return s; }
-  function pick(list,ws,textOf,max){
+  function pick(list,ws,textOf){
     return list.map(function(x,i){ return [score(textOf(x),ws),i,x]; }).filter(function(a){ return a[0]>0; })
-      .sort(function(a,b){ return b[0]-a[0]||a[1]-b[1]; }).slice(0,max).map(function(a){ return a[2]; });
+      .sort(function(a,b){ return b[0]-a[0]||a[1]-b[1]; }).map(function(a){ return a[2]; });
+  }
+  /* 정식 이름 → 우리 이름표의 짧은 이름: '전라남도' → '전남', '서울특별시'·'서울시' → '서울', '수원시' → '수원'. 찾은 것이 없을 때만 쓴다. */
+  function soft(w){
+    var s=norm(w).replace(/^(전|경|충)[라상청]([남북])/,'$1$2').replace(/(특별자치[시도]|특별시|광역시|자치도)$/,'');
+    return s.length>2||/[시도군구]$/.test(s)&&s.length>1?s.replace(/[시도군구]$/,'')||s:s;
   }
   /* 맞은 글자만 형광으로(띄어 쓴 낱말은 처음 맞은 것 하나). 이름은 글자로만 넣는다 — 색인의 글자를 HTML 로 읽지 않는다. */
   function name(txt,ws){
@@ -59,12 +67,28 @@
     if(sub) a.appendChild(mk('span','fd-s'+(cls?' '+cls:''),sub));
     return a;
   }
-  function group(t,rows){ if(!rows.length) return; out.appendChild(mk('h3','fd-t',t)); rows.forEach(function(r){ out.appendChild(r); }); }
-  function draw(){
+  /* 묶음 하나 — 앞의 max 줄만 보이고 나머지는 몇 곳인지 적는다 */
+  function group(t,list,max,rowOf,unit){
+    if(!list.length) return;
+    out.appendChild(mk('h3','fd-t',t));
+    list.slice(0,max).forEach(function(x){ out.appendChild(rowOf(x)); });
+    if(list.length>max) out.appendChild(mk('p','fd-m','외 '+(list.length-max)+unit+' — 이름을 더 적으면 나옵니다'));
+  }
+  function found(ws){
+    return {z:pick(IDX.z,ws,function(x){ return x[0]; }),s:pick(IDX.s,ws,function(x){ return x[0]+' '+x[2]; }),
+      p:pick(IDX.p,ws,function(x){ return x[0]+' '+x[3]; })};
+  }
+  function draw(e){
     if(!IDX||!out) return;
-    var q=inp.value.trim(), ws=q?q.split(/\s+/):[];
+    var q=inp.value.trim(), ws=q?q.split(/\s+/):[], r=null, n=0;
+    if(ws.length){
+      r=found(ws); n=r.z.length+r.s.length+r.p.length;
+      if(!n){ ws=ws.map(soft); r=found(ws); n=r.z.length+r.s.length+r.p.length; }
+      if(!n&&e&&e.isComposing) return;      // 글자를 만드는 중('시흐')에는 앞 결과를 둔다 — '없습니다'가 번쩍이지 않게
+    }
     out.textContent='';
     out.scrollTop=0;
+    said.textContent=ws.length?(n?'결과 '+n+'개':'결과 없음'):'';
     if(!ws.length){
       out.appendChild(mk('h3','fd-t','시도 공급 리포트'));
       var c=mk('div','fd-c');
@@ -72,14 +96,13 @@
       out.appendChild(c);
       return;
     }
-    var z=pick(IDX.z,ws,function(x){ return x[0]; },4), s=pick(IDX.s,ws,function(x){ return x[0]+' '+x[2]; },8),
-        p=pick(IDX.p,ws,function(x){ return x[0]+' '+x[4]; },10);
-    /* 시군구만 맞았으면 그 시군구가 든 시도의 공급 리포트도 함께 — 공급 판정은 시도 단위라 '시흥'의 답은 경기에 있다 */
-    if(!z.length&&s.length) z=IDX.z.filter(function(x){ return x[0]===s[0][2]; });
-    group('시도 공급 리포트',z.map(function(x){ return row(x[1],x[0]+' 아파트 공급',x[2],ws); }));
-    group('시군구 시세'+(IDX.w?' · '+IDX.w+' 조사 매매':''),s.map(function(x){
-      return row('/#stats-market-week~'+x[1],x[0],x[3],ws,/^\+(?!0\.00)/.test(x[3])?'u':/^[−-]/.test(x[3])?'d':''); }));
-    group('글',p.map(function(x){ return row(x[1],x[0],x[2],ws); }));
+    var zRow=function(x){ return row(x[1],x[0]+' 아파트 공급',x[2],ws); }, sido='시도 공급 리포트';
+    group(sido,r.z,4,zRow,'곳');
+    group('시군구 시세'+(IDX.w?' · '+IDX.w+' 조사 매매':''),r.s,8,function(x){
+      return row((HOME?'':'/')+'#stats-market-week~'+x[1],x[0],x[3],ws,/^\+(?!0\.00)/.test(x[3])?'u':/^[−-]/.test(x[3])?'d':''); },'곳');
+    /* 시군구만 맞았으면 그 시군구가 든 시도의 공급 리포트도 함께 — 공급 판정은 시도 단위라 '시흥'의 답은 경기에 있다. 맞은 줄 뒤에 둔다 */
+    if(!r.z.length&&r.s.length) group(sido,IDX.z.filter(function(x){ return x[0]===r.s[0][2]; }),4,zRow,'곳');
+    group('글',r.p,10,function(x){ return row(x[1],x[0],x[2],ws); },'편');
     if(!out.firstChild) out.appendChild(mk('p','fd-e','‘'+q+'’에 맞는 지역이나 글이 없습니다.'));
   }
   function load(){
@@ -99,35 +122,42 @@
     var x=mk('button','fd-x','닫기'); x.type='button'; x.addEventListener('click',shut);
     h.appendChild(inp); h.appendChild(x);
     out=mk('div','fd-o');
-    box.appendChild(h); box.appendChild(out);
+    said=mk('p','fd-q'); said.setAttribute('role','status');     // 결과 수를 읽어 준다(화면에는 보이지 않는다)
+    box.appendChild(h); box.appendChild(said); box.appendChild(out);
     d.body.appendChild(box);
+    HOME=d.body.classList.contains('home-app');                  // 홈에서는 같은 문서의 해시로 간다(주소에 쿼리가 있어도 새로 받지 않게)
     inp.addEventListener('input',draw);
+    var down=null;
+    box.addEventListener('mousedown',function(e){ down=e.target; });
     box.addEventListener('click',function(e){
-      if(e.target===box) shut();                                              // 창 밖(배경)을 누르면 닫는다
+      if(e.target===box&&down===box) shut();                                  // 창 밖(배경)을 누르면 닫는다 — 글자를 끌다 밖에서 놓은 것은 빼고
       else if(e.target.closest&&e.target.closest('a')) setTimeout(shut,0);    // 같은 문서의 해시로 가는 결과는 창이 남으므로 닫는다
     });
     box.addEventListener('keydown',function(e){
+      if(e.isComposing) return;                                               // 글자를 만드는 중의 화살표·Enter 는 입력기 것이다
       var rs=[].slice.call(out.querySelectorAll('a')), i=rs.indexOf(d.activeElement);
       if(e.key==='ArrowDown'&&rs.length){ e.preventDefault(); rs[Math.min(rs.length-1,i+1)].focus(); }
       else if(e.key==='ArrowUp'&&i>=0){ e.preventDefault(); (i?rs[i-1]:inp).focus(); }
-      else if(e.key==='Enter'&&d.activeElement===inp&&!e.isComposing&&inp.value.trim()&&rs[0]){ e.preventDefault(); rs[0].click(); }
+      else if(e.key==='Enter'&&d.activeElement===inp&&inp.value.trim()&&rs[0]){ e.preventDefault(); rs[0].click(); }
     });
   }
   function open(){
     if(!box) build();
-    if(box.open) return;
-    if(box.showModal) box.showModal(); else box.setAttribute('open','');
+    if(box.hasAttribute('open')) return;
+    if(box.showModal) box.showModal(); else box.setAttribute('open','');      // dialog 를 모르는 브라우저는 속성만으로 열고 닫는다
     inp.focus(); inp.select();
     load(); draw();
   }
-  function shut(){ if(!box||!box.open) return; if(box.close) box.close(); else box.removeAttribute('open'); }
+  function shut(){ if(!box||!box.hasAttribute('open')) return; if(box.close) box.close(); else box.removeAttribute('open'); }
   function start(){
     var st=mk('style','',CSS); d.head.appendChild(st);
     var b=mk('button','fd-btn'); b.type='button';
     b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-label','지역·글 찾기');
     b.innerHTML=MAG+'<span>지역·글 찾기</span><kbd aria-hidden="true">/</kbd>';
     b.addEventListener('click',open);
-    d.body.insertBefore(b,d.querySelector('.bottomnav')||null);
+    /* 화면 맨 위 단추라 읽는 순서도 맨 앞(본문 건너뛰기 다음) — 탭바 앞에 두면 푸터 끝에서 Tab 이 화면 맨 위로 튀었다 */
+    var sk=d.querySelector('body>.skip');
+    d.body.insertBefore(b,sk?sk.nextSibling:d.body.firstChild);
     d.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('[data-find]')){ e.preventDefault(); open(); } });
     d.addEventListener('keydown',function(e){
       if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey) return;
