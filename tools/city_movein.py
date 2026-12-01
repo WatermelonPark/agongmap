@@ -15,7 +15,8 @@
 합치는 규칙: 입주예정물량정보 마지막 달(occ_max)까지는 그 자료가 정본이다. 청약홈에도 있는 단지는 한 번만 세고 세대수는
 입주예정물량정보 값을 쓴다. occ_max 다음 달부터는 청약홈 공고의 입주 예정월로 채운다(청약 공급 세대만이라 조합원·임대 몫이
 빠진다). 시작 달(초안을 만드는 달)의 입주분까지 넣는다(09-30 대표). 청약홈에만 있는 공고는 같은 단지끼리 묶고, '(N회차)'·
-조합원 취소분은 세대를 더하며 잔여·무순위 같은 재공고는 더하지 않는다(tail_kind, 전수리뷰 BL2-5).
+조합원 취소분은 세대를 더하며 잔여·무순위 같은 재공고는 더하지 않는다(tail_kind, 전수리뷰 BL2-5). 두 자료의 이름은 블록 번호·공고 종류·
+앞에 붙은 지구 이름을 떼고 견준다(same_name, 2026-12-01).
 """
 import json
 import os
@@ -248,6 +249,48 @@ def same_block(a, b, city):
     return _common_core(x[0], y[0]) >= len(city) + 2
 
 
+# 부동산원 행과 청약홈 공고의 이름을 견줄 때 떼는 것 — 공고 종류와 블록 번호. 블록은 이름 앞뒤 어디에나 붙는다('B-3-1BL 영무예다음' ↔
+# '영무예다음(B-3-1)').
+_KIND = re.compile(r'\((?:본청약|사전청약|공공분양|행복주택|공공임대)\)')
+_BLOCK_ANY = re.compile(r'[(\[]\s*([A-Z]{1,3}\s*-?\s*\d+(?:\s*[-,]\s*\d+)*)\s*(?:블록|블럭|BL)?\s*[)\]]'
+                        r'|([A-Z]{1,3}\s*-?\s*\d+(?:\s*[-,]\s*\d+)*)\s*(?:블록|블럭|BL)', re.I)
+_RENT = re.compile(r'\((?:행복주택|공공임대)\)')
+NAME_TAIL_MIN = 8       # 한쪽 이름이 다른 쪽 이름의 끝과 같다고 볼 때 요구하는 글자 수(앞에 지구 이름만 더 붙은 꼴)
+
+
+def bare(name):
+    """(블록 번호와 공고 종류를 뗀 정규화 이름, 블록 번호). '부산 장안지구 B-2블록 중흥S-클래스(본청약)' → ('부산장안중흥s클래스', 'B2')."""
+    t = _KIND.sub('', base_name(name))
+    m = _BLOCK_ANY.search(t)
+    return norm(_BLOCK_ANY.sub(' ', t)), re.sub(r'[^0-9A-Z]', '', (m.group(1) or m.group(2)).upper()) if m else ''
+
+
+def same_name(a, b):
+    """블록 번호와 공고 종류를 떼면 같은 이름인가 — 또는 한쪽이 앞에 지구 이름만 더 붙은 꼴인가. 블록이 둘 다 적혀 있는데 다르면 다른 단지다.
+
+    '엘리프 남위례역 에듀포레' ↔ '성남 복정1지구 B3블록 엘리프 남위례역 에듀포레(본청약)' 은 같고, '…2차'·'…2단지'처럼 뒤에 더 붙은 이름은 다르다.
+    a 는 부동산원 행의 이름이다 — 임대 몫으로 나눠 적은 행('…(행복주택)')에는 분양 공고를 붙이지 않는다.
+    """
+    (x, p), (y, q) = bare(a), bare(b)
+    if not x or not y or (p and q and p != q) or _RENT.search(a):
+        return False
+    if x == y:
+        return len(x) >= NAME_CORE_MIN
+    short, long_ = sorted((x, y), key=len)
+    return len(short) >= NAME_TAIL_MIN and long_.endswith(short)
+
+
+def same_newlywed(a, b, city):
+    """신혼희망타운 한 단지인가 — 부동산원은 분양과 행복주택을 합친 이름('공릉군관사신혼희망타운' 214), 청약홈은 분양분만('서울공릉
+    신혼희망타운(공공분양)' 139)을 준다. 종류를 나눠 적은 부동산원 행('…(행복주택)')에는 쓰지 않는다(그 행은 임대 몫이다)."""
+    key = '신혼희망타운'
+    if key not in a or key not in b or _KIND.search(a):
+        return False
+    x, y = (re.sub('^' + city, '', bare(n)[0].replace(key, '')) for n in (a, b))
+    short, long_ = sorted((x, y), key=len)
+    return len(short) >= 2 and long_.startswith(short)
+
+
 def _superseded(g, groups, city):
     """같은 블록의 다른 공고 묶음이 이 묶음을 대신하는가 — 두 경우만 본다(2026-11-30 시흥 하중 A4·A1 실측).
       · 재공고뿐인 묶음(추가입주자·잔여 등): 같은 블록 본 공고가 입주 월 여섯 달 안에 있으면 그 세대를 다시 내놓은 것이다.
@@ -295,30 +338,38 @@ def merge(raw, city, start):
         akey = addr_key(c.get('HSSPLY_ADRES'))
         # ② 짝짓기(부동산원 행만): 이름이 정확히 같은 행을 먼저 고르고, 없으면 (이름 일부 + 같은 주소 열쇠 또는 같은 달) 행.
         #    예전의 '이름 앞 6글자 같음'만으로는 광역시에서 다른 단지끼리 붙었다(F23).
-        best = None
+        #    이름이 정확히 같지 않아도 블록 번호·공고 종류·앞에 붙은 지구 이름만 다르면 같은 단지다(same_name) — 이름 일부·같은 세대수 규칙보다
+        #    앞선다. 2026-12-01 실측: 안성 '아양지구 B-3-1BL 영무예다음' 288 ↔ '안성아양지구영무예다음(B-3-1)' 288(핵심이 다섯 글자라 빗나갔다), 부산
+        #    장안지구 중흥S-클래스 488 ↔ 514(세대수가 다르다), 성남 엘리프 남위례역 에듀포레 367 ↔ 510(석 달 밀렸다)이 두 번 셌다.
+        best, strong = None, None
+        gc = ch_gu(c.get('HSSPLY_ADRES'))
         for i, r in enumerate(rows):
             a = norm(r['name'])
             gap = abs(_months(r['ym']) - _months(ym))
             if a == b and gap <= 6:      # 이름이 똑같으면 입주 월이 몇 달 밀려도 같은 단지다(10-17 전주 '에코시티 더 클래스' 5월↔8월)
-                best = i
+                best, strong = i, None
                 break
+            clash = bool(r['gu'] and gc and r['gu'] != gc)      # 두 쪽 구가 모두 적혀 있는데 다르다
+            if strong is None and gap <= 6 and not clash and same_name(r['name'], c.get('HOUSE_NM')):
+                strong = i
             if gap > 2:
                 continue
+            if strong is None and r['ym'] == ym and r['gu'] and r['gu'] == gc and same_newlywed(r['name'], c.get('HOUSE_NM') or '', city):
+                strong = i
             part = bool(a and b and (a in b or b in a))
             if best is None and part and (addr_key(r['addr']) == akey or r['ym'] == ym):
                 best = i
             # 이름이 전혀 달라도(부동산원 '본리동자이' ↔ 청약홈 '달서자이 제니크', 10-16 대구) 같은 구·같은 달·같은 세대수면 같은 단지다.
-            if best is None and r['ym'] == ym and r['n'] == n and r['gu'] and r['gu'] == ch_gu(c.get('HSSPLY_ADRES')):
+            if best is None and r['ym'] == ym and r['n'] == n and r['gu'] and r['gu'] == gc:
                 best = i
             # 이름 꼴이 달라도(블록 꼬리·지구 이름이 붙고 빠짐) 세대수가 정확히 같고 입주 월이 두 달 안이며 정규화한 이름에 같은 핵심
             # 글자(NAME_CORE_MIN 자 이상 이어진 부분)가 있으면 같은 단지다. 두 쪽 구가 모두 적혀 있는데 다르면 짝짓지 않는다.
             # 11-20 원천: 남양주(구 없는 시) 부동산원 '왕숙푸르지오더퍼스트1단지(B1)' 560 ↔ 청약홈 '왕숙 푸르지오 더 퍼스트 1단지
             # 공공분양주택(본청약)' 560(2단지 587 도 같은 꼴), 화성 '금성백조 예미지2차M(B-1BL)' 530(9월) ↔ '화성 비봉지구 B1블록 금성백조
             # 예미지2차' 530(10월)이 두 번 셌다. 이름 앞 여섯 글자만 보던 옛 규칙(F23 ②)과 달리 세대수가 정확히 같아야 한다.
-            g2 = ch_gu(c.get('HSSPLY_ADRES'))
-            if (best is None and r['n'] == n and not (r['gu'] and g2 and r['gu'] != g2)
-                    and _common_core(a, b) >= NAME_CORE_MIN):
+            if best is None and r['n'] == n and not clash and _common_core(a, b) >= NAME_CORE_MIN:
                 best = i
+        best = best if strong is None else strong
         if best is not None:
             r = rows[best]
             r['ch_n'] = r.get('ch_n', 0) + (n if add else 0)
@@ -329,7 +380,7 @@ def merge(raw, city, start):
         # ① 청약홈 단독 공고는 같은 단지끼리 묶는다 — 추가·취소분·회차 공고가 따로 세지지 않게(F23).
         g = next((g for g in groups if g['key'] == (b, akey) and abs(_months(g['ym']) - _months(ym)) <= 6), None)
         if g is None:
-            g = dict(key=(b, akey), ym=ym, name=base_name(c.get('HOUSE_NM')), gu=ch_gu(c.get('HSSPLY_ADRES')),
+            g = dict(key=(b, akey), ym=ym, name=base_name(c.get('HOUSE_NM')), gu=gc,
                      addr=c.get('HSSPLY_ADRES'), n=0, re_n=None, kind='분양', src='청약홈', ch_date=c.get('RCRIT_PBLANC_DE'))
             groups.append(g)
         else:
