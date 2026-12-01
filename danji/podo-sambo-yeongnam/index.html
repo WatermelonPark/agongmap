@@ -383,14 +383,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -423,7 +437,6 @@ footer a{color:var(--ink2)}
 <p>세대수는 확정이 아니며 주민 의견 수렴과 심의 과정에서 바뀔 수 있다.</p>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">시점</th><th scope="col" class="tx">단계</th></tr></thead><tbody><tr><th scope="row">26.6.19</th><td class="tx">예비사업시행자(한국토지신탁) 지정 신청</td></tr><tr><th scope="row">26.9.14</th><td class="tx">주민대표단·예비사업시행자의 특별정비구역 지정 제안</td></tr><tr><th scope="row">26.9</th><td class="tx">부천시 제안 수용 통보</td></tr><tr><th scope="row">26.10.6~10.20</th><td class="tx">특별정비계획(안) 주민공람</td></tr><tr><th scope="row">26.11 · 12</th><td class="tx">시의회 의견청취 · 도시계획위원회 심의</td></tr><tr><th scope="row">2027년 1분기</th><td class="tx">특별정비구역 지정(목표)</td></tr><tr><th scope="row">2027년 2분기</th><td class="tx">사업시행자 선정</td></tr><tr><th scope="row">2028년 1분기</th><td class="tx">시공자 선정</td></tr><tr><th scope="row">2029년 2분기 · 4분기</th><td class="tx">사업시행계획인가 · 관리처분계획인가</td></tr><tr><th scope="row">2030년 2분기</th><td class="tx">이주 시작</td></tr><tr><th scope="row">2031년 4분기</th><td class="tx">착공·일반분양</td></tr><tr><th scope="row">2036년 3분기</th><td class="tx">준공·입주</td></tr></tbody></table></div>
 <p>2027년 이후 일정은 계획안의 목표다. 지정 제안 수용 통보와 예비사업시행자 신청일은 입주민 후기에 올라온 부천시 공문을 기준으로 적었다. 추정 분담금과 비례율은 공식 공고로 확인하지 못해 싣지 않는다.</p>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/podo-sambo-yeongnam-map.png" target="_blank" rel="noopener"><img src="/content/danji/img/podo-sambo-yeongnam-map.png" alt="위치" loading="lazy"></a><figcaption>위치 · <a href="/content/danji/img/podo-sambo-yeongnam-map.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <h2>평형별 대지지분과 시세</h2>
 <figure class="cfig"><a class="cimg" href="/content/danji/img/podo-sambo-yeongnam-table-type.png" target="_blank" rel="noopener"><img src="/content/danji/img/podo-sambo-yeongnam-table-type.png" alt="평형별 시세" loading="lazy"></a><figcaption>평형별 시세 · <a href="/content/danji/img/podo-sambo-yeongnam-table-type.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">평형</th><th scope="col">대지지분(추정)</th><th scope="col">2025년 상반기 건수(제외)·범위·중위값</th><th scope="col">2026년 7~10월 건수(제외)·범위·중위값</th><th scope="col">대지지분 1평당(2026)</th></tr></thead><tbody><tr><th scope="row">23평형(전용 59.95㎡)</th><td>10.6평</td><td class="tx">7건(1) 5억 5,000만~6억, 5억 6,500만</td><td class="tx">3건(0) 6억 9,000만~7억 4,000만, 7억 4,000만</td><td>7,000만</td></tr><tr><th scope="row">28평형(전용 75.19㎡)</th><td>12.9평</td><td class="tx">14건(0) 6억~6억 6,700만, 6억 3,000만</td><td class="tx">10건(1) 6억 7,500만~8억 2,300만, 7억 5,300만</td><td>5,800만</td></tr><tr><th scope="row">31평형(전용 84.85㎡, 국평)</th><td>14.3평</td><td class="tx">4건(0) 6억 2,300만~7억 200만, 6억 6,700만</td><td class="tx">8건(1) 7억 3,000만~8억 3,700만, 7억 9,900만</td><td>5,600만</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 5열 모두 보기</p>
@@ -432,7 +445,6 @@ footer a{color:var(--ink2)}
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">평형</th><th scope="col">세 낀 매물 호가</th><th scope="col">세 낀 매물 갭(그 집 보증금 기준)</th><th scope="col">실거주 매물 호가</th><th scope="col">전세 실거래 건수(제외)·중위값(2026년 5~10월)</th><th scope="col">전세가율</th></tr></thead><tbody><tr><th scope="row">23평형</th><td class="tx">1건, 7억 4,000만</td><td>4억 500만</td><td class="tx">1건, 7억 7,000만</td><td class="tx">6건(0), 3억 7,000만</td><td>50%</td></tr><tr><th scope="row">28평형</th><td class="tx">3건, 8억 3,000만~8억 5,000만</td><td>4억~4억 8,000만</td><td>없음</td><td class="tx">21건(1), 4억 2,000만</td><td>56%</td></tr><tr><th scope="row">국평</th><td class="tx">2건, 8억 1,000만~9억 2,000만</td><td class="tx">4억 3,000만(보증금이 적힌 1건)</td><td class="tx">2건, 8억 3,000만~9억 5,000만</td><td class="tx">13건(0), 4억 8,000만</td><td>60%</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 6열 모두 보기</p>
 <p>호가는 네이버 부동산 매매 매물(2026년 10월 27일 조회, 중복 등록 3건은 하나로 셈)이고, 세 낀 매물(전세를 안고 사는 매물)과 실거주 매물(즉시·협의 입주)로 나눴다. 갭은 세 낀 매물 호가에서 그 집 전세 보증금을 뺀 값이다. 세 낀 매물의 보증금(3억 3,500만~4억 9,000만)이 지금 나온 전세 매물(4억 1,000만~5억)보다 대체로 낮아 갭이 4억 원대다. 전세가율은 2026년 7~10월 매매 중위값 대비 전세 중위값이다. 부천은 토지거래허가구역이 아니다.</p>
 <h2>학군과 생활 인프라</h2>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/podo-sambo-yeongnam-academy.png" target="_blank" rel="noopener"><img src="/content/danji/img/podo-sambo-yeongnam-academy.png" alt="학원가" loading="lazy"></a><figcaption>학원가 · <a href="/content/danji/img/podo-sambo-yeongnam-academy.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">항목</th><th scope="col" class="tx">이름</th><th scope="col" class="tx">거리</th></tr></thead><tbody><tr><th scope="row">가까운 학원가</th><td class="tx">부천시청역 남쪽 중동 학원가(22개)</td><td class="tx">도보 6~10분</td></tr><tr><th scope="row">부천 최대 학원가</th><td class="tx">상동역 일대 상동 학원가(104개)</td><td class="tx">도보 18~23분</td></tr><tr><th scope="row">백화점</th><td class="tx">현대백화점 중동점</td><td class="tx">도보 5~10분</td></tr><tr><th scope="row">대형마트</th><td class="tx">이마트 중동점, 뉴코아아울렛 부천점</td><td class="tx">도보 6~13분</td></tr><tr><th scope="row">공원</th><td class="tx">부천중앙공원</td><td class="tx">도보 9~13분</td></tr><tr><th scope="row">대형 병원</th><td class="tx">순천향대학교 부천병원</td><td class="tx">도보 7~11분</td></tr></tbody></table></div>
 <p>백화점·마트·대형 병원·중앙공원이 모두 도보권이다. 입주민 후기에서는 평지라는 점과 생활 인프라가 장점으로, 주차 부족과 녹물·배관 동파 같은 구축 노후가 단점으로 꼽힌다.</p>
 <h2>부천 입주 물량</h2>
@@ -442,7 +454,39 @@ footer a{color:var(--ink2)}
 <figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="부천 원미구 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.34%, 전세 최신 +0.15%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="150.0" x2="632" y2="150.0" class="cl-zero"/><path d="M8.0 96.8 L33.0 101.7 L57.9 121.0 L82.9 117.7 L107.8 109.5 L132.8 108.6 L157.8 106.2 L182.7 106.8 L207.7 128.7 L232.6 120.7 L257.6 117.5 L282.6 104.5 L307.5 79.1 L332.5 73.4 L357.4 68.7 L382.4 95.7 L407.4 67.8 L432.3 78.7 L457.3 76.9 L482.2 34.0 L507.2 45.3 L532.2 73.6 L557.1 60.8 L582.1 59.2 L607.0 59.0 L632.0 72.7" class="cl cl-ma"/><circle cx="632.0" cy="72.7" r="2.5" class="cl-dot"/><path d="M8.0 117.7 L33.0 126.9 L57.9 119.6 L82.9 117.0 L107.8 112.7 L132.8 122.3 L157.8 112.2 L182.7 108.7 L207.7 131.6 L232.6 126.4 L257.6 136.4 L282.6 127.0 L307.5 100.5 L332.5 129.6 L357.4 131.5 L382.4 92.2 L407.4 111.1 L432.3 106.6 L457.3 118.1 L482.2 80.0 L507.2 106.6 L532.2 111.5 L557.1 133.0 L582.1 120.9 L607.0 107.9 L632.0 115.4" class="cl cl-je"/><circle cx="632.0" cy="115.4" r="2.5" class="cl-dot"/><text x="10" y="145.0" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+0.52%</text><text x="626.0" y="64.7" class="cb-v cb-k cx-e cl-t">+0.34%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>부천 원미구 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">부천 소사구</th><td>+0.21%</td><td>+0.17%</td></tr><tr><th scope="row">부천 오정구</th><td>+0.06%</td><td>+0.05%</td></tr><tr><th scope="row">부천 원미구</th><td>+0.34%</td><td>+0.15%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
 <p>부천은 2027년 이후 입주 물량이 적정물량에 못 미치는 해가 이어진다. 포도마을 이주는 계획안 기준 2030년 2분기로, 중동에서 함께 정비계획을 낸 반달A·금강·중흥·사랑꿈동산 구역의 이주와 시기가 겹칠 수 있다. 아공맵은 중동 정비구역 이주가 본격화하는 시기에 부천 전세 수요가 늘어날 것으로 본다. 이 단지의 다음 변수는 12월 도시계획위원회 심의와 2027년 사업시행자 선정 뒤 나올 추정 분담금이다.</p>
-<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 10월 26일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 10월 27일 조회, 세 낀 매물·실거주 매물 구분)</li><li>부천시 중동 1기 신도시 특별정비계획(안) 주민공람(2026년 10월, 위클리한국주택경제신문·머니투데이 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>포도마을 재건축은 몇 세대로 바뀌나요</dt><dd>특별정비계획(안) 기준으로 삼보영남과 뉴서울 2,146세대가 최고 49층, 3,000세대로 바뀝니다. 세대수는 주민 의견과 심의로 달라질 수 있습니다.</dd><dt>포도마을 특별정비구역 지정은 언제인가요</dt><dd>2026년 11월 시의회 의견청취, 12월 도시계획위원회 심의를 거쳐 2027년 1분기 지정이 목표입니다. 사업시행예정자는 한국토지신탁입니다.</dd><dt>포도마을 삼보영남 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 77,690㎡를 공급면적 비율로 나누면 23평형 10.6평, 28평형 12.9평, 31평형 14.3평으로 추정됩니다.</dd><dt>포도마을 삼보영남 국평 시세는 얼마인가요</dt><dd>2026년 7~10월 실거래 8건의 중위값이 7억 9,900만 원이고, 전세 중위값은 4억 8,000만 원으로 전세가율은 60%입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a803011"><span>시세 지도</span>부천 원미구 주간 시세</a><a href="/city/bucheon-2027-moveins/"><span>도시 입주물량</span>부천 2027년 입주는 적정물량의 66%, 원미구는 거의 없습니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/byeokjeokgol8-yeongtong/"><span>이전 글</span>영통 벽적골8단지 리모델링, 이주 시작 뒤 9월 매매 96건으로 거래가 몰립니다</a><a class="cnav-n" href="/danji/yeongtong-forest-parkone/"><span>다음 글</span>수원 영통포레파크원, 정비구역 없이도 25평형이 6억 5,200만 원이 됐습니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section>
+<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 10월 26일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 10월 27일 조회, 세 낀 매물·실거주 매물 구분)</li><li>부천시 중동 1기 신도시 특별정비계획(안) 주민공람(2026년 10월, 위클리한국주택경제신문·머니투데이 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>포도마을 재건축은 몇 세대로 바뀌나요</dt><dd>특별정비계획(안) 기준으로 삼보영남과 뉴서울 2,146세대가 최고 49층, 3,000세대로 바뀝니다. 세대수는 주민 의견과 심의로 달라질 수 있습니다.</dd><dt>포도마을 특별정비구역 지정은 언제인가요</dt><dd>2026년 11월 시의회 의견청취, 12월 도시계획위원회 심의를 거쳐 2027년 1분기 지정이 목표입니다. 사업시행예정자는 한국토지신탁입니다.</dd><dt>포도마을 삼보영남 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 77,690㎡를 공급면적 비율로 나누면 23평형 10.6평, 28평형 12.9평, 31평형 14.3평으로 추정됩니다.</dd><dt>포도마을 삼보영남 국평 시세는 얼마인가요</dt><dd>2026년 7~10월 실거래 8건의 중위값이 7억 9,900만 원이고, 전세 중위값은 4억 8,000만 원으로 전세가율은 60%입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a803011"><span>시세 지도</span>부천 원미구 주간 시세</a><a href="/city/bucheon-2027-moveins/"><span>도시 입주물량</span>부천 2027년 입주는 적정물량의 66%, 원미구는 거의 없습니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/byeokjeokgol8-yeongtong/"><span>이전 글</span>영통 벽적골8단지 리모델링, 이주 시작 뒤 9월 매매 96건으로 거래가 몰립니다</a><a class="cnav-n" href="/danji/yeongtong-forest-parkone/"><span>다음 글</span>수원 영통포레파크원, 정비구역 없이도 25평형이 6억 5,200만 원이 됐습니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section><script>(function(){
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal) return;
+var D,W,I,C,Z,FROM,HIST=false;
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; return e; }
+function fit(){ Z.hidden=!D.classList.contains('z')&&I.naturalWidth<=I.clientWidth+1; I.style.cursor=Z.hidden?'default':''; }
+function zoom(on,x,y){ if(on&&Z.hidden) return; D.classList.toggle('z',on); Z.textContent=on?'화면에 맞춤':'크게';
+  if(on){ W.scrollLeft=I.offsetWidth*x-W.clientWidth/2; W.scrollTop=I.offsetHeight*y-W.clientHeight/2; } }
+function shut(){ if(D.open) D.close(); }
+function make(){
+  var b=el('div','cview-b'), X=el('button','cview-x','닫기');
+  D=el('dialog','cview'); C=el('p','cview-c'); Z=el('button','cview-z','크게'); W=el('div','cview-w'); I=el('img');
+  X.type=Z.type='button'; b.appendChild(C); b.appendChild(Z); b.appendChild(X); W.appendChild(I); D.appendChild(b); D.appendChild(W);
+  document.body.appendChild(D);
+  X.addEventListener('click',shut);
+  Z.addEventListener('click',function(){ zoom(!D.classList.contains('z'),.5,0); });
+  I.addEventListener('load',fit);
+  I.addEventListener('click',function(e){ var r=I.getBoundingClientRect(); zoom(!D.classList.contains('z'),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height); });
+  W.addEventListener('click',function(e){ if(e.target===W) shut(); });
+  D.addEventListener('close',function(){ document.documentElement.classList.remove('cview-on'); if(HIST){ HIST=false; history.back(); } if(FROM) FROM.focus({preventScroll:true}); });
+}
+function show(a,img){
+  if(!D) make();
+  FROM=a; I.alt=img?img.alt:''; C.textContent=I.alt; D.setAttribute('aria-label',(I.alt||'그림')+' 크게 보기'); I.src=a.href;
+  D.classList.remove('z'); Z.textContent='크게'; Z.hidden=true; D.showModal(); document.documentElement.classList.add('cview-on');   // 초점은 닫기에 — '크게'는 그림을 받은 뒤(fit)
+  if(I.complete&&I.naturalWidth) fit(); history.pushState({cview:1},''); HIST=true;
+}
+window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
+});
+})();</script>
 </main>
 <footer class="sitefoot"><div class="wrap">
   <b>아공맵</b> — 아파트 공급 지도<br>

@@ -375,14 +375,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}

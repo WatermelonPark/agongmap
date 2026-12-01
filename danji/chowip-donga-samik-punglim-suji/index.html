@@ -383,14 +383,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -423,7 +437,6 @@ footer a{color:var(--ink2)}
 <p><b>지금은 이주를 끝내고 착공을 앞둔 단계다.</b> 1,620세대가 4개월 이주 기간 안에 모두 나갔고, 6월부터 석면 해체와 철거 공사가 이어지고 있다. 용인시 리모델링 단지 가운데 이주까지 마친 곳은 이 단지가 처음이다.</p>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">시점</th><th scope="col" class="tx">단계</th></tr></thead><tbody><tr><th scope="row">19.9.16</th><td class="tx">리모델링주택조합 설립인가</td></tr><tr><th scope="row">22.8.9</th><td class="tx">용인시 도시계획위원회 심의</td></tr><tr><th scope="row">23.6.20</th><td class="tx">용인시 공동(건축·경관)위원회 심의</td></tr><tr><th scope="row">24.8.28</th><td class="tx">용인시, 주택건설사업계획 승인(용인 첫 리모델링 승인)</td></tr><tr><th scope="row">2025-08</th><td class="tx">분담금 확정 총회 가결(보도)</td></tr><tr><th scope="row">26.2.2 ~ 06-01</th><td class="tx">이주(1,620세대 전원 이주 완료)</td></tr><tr><th scope="row">26.8.28</th><td class="tx">용인시, 사업계획 변경승인(1,713 → 1,715세대)</td></tr><tr><th scope="row">26.9.8</th><td class="tx">용인시, 조합 변경인가 공고(조합원 1,626명)</td></tr><tr><th scope="row">2026-10</th><td class="tx">철거 공사 중, 용인시 건축감리 입찰</td></tr><tr><th scope="row">다음</th><td class="tx">착공(연내 목표) → 일반분양 → 입주(2030년 말 목표)</td></tr></tbody></table></div>
 <p>2025년 8월 분담금 확정 총회 때 보도된 조합원 분담금은 3억 5,000만 원 수준이고, 공사비는 3.3㎡당 715만 원이다. 사업계획승인 당시 배정안은 1,713세대 가운데 1,618세대가 전용 77㎡여서, 지금의 전용 59.76㎡ 조합원 대부분이 전용 77㎡(30평형)로 넓혀 들어간다. 평형별 확정 분담금은 공식 자료로 확인하지 못했다. 후기에 올라온 글에는 같은 평형 배정 1억 8,000만~2억 원, 30평형 배정 3억 3,000만~3억 6,000만 원이라는 비교표가 돈다.</p>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/chowip-donga-samik-punglim-suji-map.png" target="_blank" rel="noopener"><img src="/content/danji/img/chowip-donga-samik-punglim-suji-map.png" alt="위치" loading="lazy"></a><figcaption>위치 · <a href="/content/danji/img/chowip-donga-samik-punglim-suji-map.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <h2>블록별 대지지분과 시세</h2>
 <figure class="cfig"><a class="cimg" href="/content/danji/img/chowip-donga-samik-punglim-suji-table-type.png" target="_blank" rel="noopener"><img src="/content/danji/img/chowip-donga-samik-punglim-suji-table-type.png" alt="블록별 시세" loading="lazy"></a><figcaption>블록별 시세 · <a href="/content/danji/img/chowip-donga-samik-punglim-suji-table-type.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">블록</th><th scope="col">대지지분(추정)</th><th scope="col">2025년 상반기 건수(제외)·범위·중위값</th><th scope="col">2026년 2~6월(이주 기간)</th><th scope="col">2026년 7~10월 건수(제외)·범위·중위값</th><th scope="col">네이버 호가</th></tr></thead><tbody><tr><th scope="row">삼익(101~104동, 540세대)</th><td>11.2평</td><td class="tx">25건(3) 4억 2,000만~5억 5,500만, 4억 7,700만</td><td class="tx">50건(1), 6억 8,000만</td><td class="tx">16건(1) 6억 1,000만~8억 5,000만, 7억 9,000만</td><td class="tx">19건, 8억~9억 2,000만</td></tr><tr><th scope="row">풍림(105~108동, 540세대)</th><td>11.2평</td><td class="tx">25건(4) 4억 1,500만~5억, 4억 7,700만</td><td>43건(1), 7억</td><td class="tx">12건(1) 7억~8억 5,000만, 8억</td><td class="tx">24건, 7억 7,000만~9억 5,000만</td></tr><tr><th scope="row">동아(109~112동, 540세대)</th><td>11.2평</td><td class="tx">32건(2) 4억 3,000만~5억 5,000만, 4억 7,200만</td><td class="tx">58건(7), 6억 9,500만</td><td class="tx">7건(1) 7억 5,000만~8억 3,500만, 7억 9,600만</td><td class="tx">23건, 7억 7,000만~9억</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 6열 모두 보기</p>
@@ -434,7 +447,6 @@ footer a{color:var(--ink2)}
 <p>호가는 네이버 부동산 매매 매물(2026년 11월 2일 조회, 중복 등록 42건은 하나로 셈) 66건이다. 이주가 끝난 빈집이라 세 낀 매물과 실거주 매물로 나눌 수 없어 한 줄로 셌다. 매물 대부분은 조합원이 받은 이주비 대출을 넘겨받는 조건이라, 매수자가 당장 낼 현금은 호가에서 승계 대출을 뺀 돈이다.</p>
 <p>호가 중위 8억 6,500만 원에 보도된 분담금 3억 5,000만 원을 더하면 2030년 말 전용 77㎡ 새 아파트를 약 12억 원에 사는 셈이다. 그 사이 4년 동안 살 수도, 세를 놓을 수도 없다. 수지구는 2025년 10월 20일부터 토지거래허가구역이라 허가를 받아야 사고, 빈집을 사서 2년 실거주 의무를 언제 채우는지가 입주민 후기의 단골 질문이다. 그런데도 6월 이후 62건이 신고됐다. 4년을 기다려 새 아파트로 들어갈 사람이 계속 들어오고 있다.</p>
 <h2>학군과 생활 인프라</h2>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/chowip-donga-samik-punglim-suji-academy.png" target="_blank" rel="noopener"><img src="/content/danji/img/chowip-donga-samik-punglim-suji-academy.png" alt="학원가" loading="lazy"></a><figcaption>학원가 · <a href="/content/danji/img/chowip-donga-samik-punglim-suji-academy.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">항목</th><th scope="col" class="tx">이름</th><th scope="col" class="tx">거리</th></tr></thead><tbody><tr><th scope="row">배정초</th><td class="tx">풍덕초</td><td class="tx">남쪽 입구 바로 앞, 초품아</td></tr><tr><th scope="row">가까운 학원가</th><td class="tx">동천동 학원가(21개)</td><td class="tx">정문 도보 11분</td></tr><tr><th scope="row">수지 최대 학원가</th><td class="tx">수지구청역 학원가(풍덕천동 142개, 용인 1위)</td><td class="tx">도보 17~25분</td></tr><tr><th scope="row">백화점</th><td class="tx">신세계백화점 경기점(죽전)</td><td class="tx">도보 29~34분</td></tr><tr><th scope="row">대형마트</th><td class="tx">이마트 수지점</td><td class="tx">도보 26~34분</td></tr><tr><th scope="row">대형 병원</th><td class="tx">분당서울대학교병원</td><td class="tx">약 3.3km, 차량 이동</td></tr><tr><th scope="row">공원</th><td class="tx">수지체육공원</td><td class="tx">단지에 붙어 있음, 도보 3~10분</td></tr></tbody></table></div>
 <p>용인 최대 학원가인 수지구청역 학원가가 걸어서 20분 안팎이고, 풍덕초가 단지에 붙어 있다. 역까지는 걸어서 20분 가까이 걸려 역세권은 아니다. 입주민 후기에서는 1,620세대가 기간 안에 모두 이주한 조합의 속도와 이웃 리모델링 단지보다 낮은 분담금이 장점으로, 역과의 거리가 단점으로 꼽힌다.</p>
 <h2>용인 입주 물량</h2>
@@ -444,7 +456,39 @@ footer a{color:var(--ink2)}
 <figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="용인 수지구 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.35%, 전세 최신 +0.19%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="150.0" x2="632" y2="150.0" class="cl-zero"/><path d="M8.0 114.5 L33.0 122.0 L57.9 73.3 L82.9 83.6 L107.8 98.7 L132.8 81.3 L157.8 73.6 L182.7 62.3 L207.7 84.5 L232.6 88.3 L257.6 98.6 L282.6 98.2 L307.5 34.0 L332.5 87.6 L357.4 99.6 L382.4 113.0 L407.4 105.4 L432.3 115.8 L457.3 118.1 L482.2 89.9 L507.2 95.9 L532.2 90.7 L557.1 99.3 L582.1 87.1 L607.0 74.1 L632.0 89.0" class="cl cl-ma"/><circle cx="632.0" cy="89.0" r="2.5" class="cl-dot"/><path d="M8.0 127.8 L33.0 117.8 L57.9 107.9 L82.9 118.3 L107.8 120.3 L132.8 113.5 L157.8 119.4 L182.7 137.9 L207.7 140.2 L232.6 123.6 L257.6 130.4 L282.6 130.1 L307.5 123.4 L332.5 127.9 L357.4 126.7 L382.4 128.0 L407.4 138.6 L432.3 140.1 L457.3 142.9 L482.2 127.0 L507.2 131.5 L532.2 98.1 L557.1 115.9 L582.1 110.3 L607.0 123.7 L632.0 117.7" class="cl cl-je"/><circle cx="632.0" cy="117.7" r="2.5" class="cl-dot"/><text x="10" y="145.0" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+0.66%</text><text x="626.0" y="81.0" class="cb-v cb-k cx-e cl-t">+0.35%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>용인 수지구 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">용인 기흥구</th><td>+0.52%</td><td>+0.33%</td></tr><tr><th scope="row">용인 수지구</th><td>+0.35%</td><td>+0.19%</td></tr><tr><th scope="row">용인 처인구</th><td>+0.05%</td><td>+0.11%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
 <p>초입마을 1,620세대가 빠져나간 자리는 2030년 말까지 빈다. 수지에서는 보원이 이어서 이주를 시작했고, 동부·한국도 리모델링 이주를 준비하고 있다. 리모델링으로 늘어나는 세대는 단지마다 수십~백여 세대뿐이라 수지의 새 아파트 공급을 크게 늘리지 못한다. 아공맵은 수지 리모델링 단지의 이주가 이어지는 동안 수지 전세가 받쳐지고, 그 압력이 이주를 마친 단지의 매매가를 끌어올릴 것으로 본다. 이 단지의 다음 변수는 착공 신고와 일반분양 가격이다.</p>
-<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 11월 1일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 11월 2일 조회)</li><li>용인시 리모델링 주택조합 사업현황(수지초입마을아파트, 2026년 11월 2일 열람)</li><li>용인시 고시 제2024-472호 주택건설사업계획 승인(2024년 8월 28일), 고시 제2026-488호 변경승인(2026년 8월 28일), 공고 제2026-2599호 조합 변경인가(2026년 9월 8일)</li><li>이주 공고(경인신문 2025년 12월 5일, 위클리한국주택경제신문 2025년 12월 9일 보도), 분담금 확정 총회(조선비즈 2025년 8월 15일 보도), 이주 완료(대한경제 2026-06 보도), 철거 공사(위클리한국주택경제신문 2026년 10월 26일 보도), 건축감리 입찰(대한경제 2026-10 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>수지 초입마을 리모델링은 어느 단계인가요</dt><dd>2024년 8월 28일 용인시가 주택건설사업계획을 승인했고, 2026년 2월 2일부터 6월 1일까지 1,620세대가 모두 이주했습니다. 지금은 석면 해체와 철거 공사 중이고, 연내 착공을 앞두고 있습니다. 용인시 사업현황에는 2026년 11월 2일 기준 착공 항목이 아직 없습니다.</dd><dt>수지 초입마을은 몇 세대로 리모델링하나요</dt><dd>2026년 8월 28일 변경승인 기준으로 1,620세대가 12개 동, 지하 3층~지상 20층, 1,715세대로 바뀝니다. 늘어나는 95세대는 일반분양 몫이고, 시공은 포스코이앤씨입니다.</dd><dt>수지 초입마을 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 59,968㎡를 1,620세대로 나누면 세대당 37.0㎡, 약 11.2평입니다. 전 세대가 전용 59.76㎡ 한 평형이라 세대마다 거의 같습니다.</dd><dt>이주가 끝난 수지 초입마을도 사고팔 수 있나요</dt><dd>됩니다. 2026년 6~10월에도 국토교통부 실거래가 62건 신고됐고(해제 포함), 네이버 부동산에는 매매 매물 66건이 올라와 있습니다. 빈집이라 전세·월세 거래는 없고, 매물 대부분은 조합원 이주비 대출을 넘겨받는 조건입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a802023"><span>시세 지도</span>용인 수지구 주간 시세</a><a href="/city/yongin-2027-moveins/"><span>도시 입주물량</span>용인 2027년 입주는 적정물량의 60%, 그마저 처인구에 몰립니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/maehwa2-yatap-bundang/"><span>이전 글</span>분당 매화마을2단지 리모델링, 이주 앞두고 25평형이 56% 올랐습니다</a><a class="cnav-n" href="/danji/geumgang-jungdong-bucheon/"><span>다음 글</span>부천 금강마을 재건축, 공람 뒤 17평형이 3억 9,500만 원까지 올랐습니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section>
+<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 11월 1일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 11월 2일 조회)</li><li>용인시 리모델링 주택조합 사업현황(수지초입마을아파트, 2026년 11월 2일 열람)</li><li>용인시 고시 제2024-472호 주택건설사업계획 승인(2024년 8월 28일), 고시 제2026-488호 변경승인(2026년 8월 28일), 공고 제2026-2599호 조합 변경인가(2026년 9월 8일)</li><li>이주 공고(경인신문 2025년 12월 5일, 위클리한국주택경제신문 2025년 12월 9일 보도), 분담금 확정 총회(조선비즈 2025년 8월 15일 보도), 이주 완료(대한경제 2026-06 보도), 철거 공사(위클리한국주택경제신문 2026년 10월 26일 보도), 건축감리 입찰(대한경제 2026-10 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>수지 초입마을 리모델링은 어느 단계인가요</dt><dd>2024년 8월 28일 용인시가 주택건설사업계획을 승인했고, 2026년 2월 2일부터 6월 1일까지 1,620세대가 모두 이주했습니다. 지금은 석면 해체와 철거 공사 중이고, 연내 착공을 앞두고 있습니다. 용인시 사업현황에는 2026년 11월 2일 기준 착공 항목이 아직 없습니다.</dd><dt>수지 초입마을은 몇 세대로 리모델링하나요</dt><dd>2026년 8월 28일 변경승인 기준으로 1,620세대가 12개 동, 지하 3층~지상 20층, 1,715세대로 바뀝니다. 늘어나는 95세대는 일반분양 몫이고, 시공은 포스코이앤씨입니다.</dd><dt>수지 초입마을 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 59,968㎡를 1,620세대로 나누면 세대당 37.0㎡, 약 11.2평입니다. 전 세대가 전용 59.76㎡ 한 평형이라 세대마다 거의 같습니다.</dd><dt>이주가 끝난 수지 초입마을도 사고팔 수 있나요</dt><dd>됩니다. 2026년 6~10월에도 국토교통부 실거래가 62건 신고됐고(해제 포함), 네이버 부동산에는 매매 매물 66건이 올라와 있습니다. 빈집이라 전세·월세 거래는 없고, 매물 대부분은 조합원 이주비 대출을 넘겨받는 조건입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a802023"><span>시세 지도</span>용인 수지구 주간 시세</a><a href="/city/yongin-2027-moveins/"><span>도시 입주물량</span>용인 2027년 입주는 적정물량의 60%, 그마저 처인구에 몰립니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/maehwa2-yatap-bundang/"><span>이전 글</span>분당 매화마을2단지 리모델링, 이주 앞두고 25평형이 56% 올랐습니다</a><a class="cnav-n" href="/danji/geumgang-jungdong-bucheon/"><span>다음 글</span>부천 금강마을 재건축, 공람 뒤 17평형이 3억 9,500만 원까지 올랐습니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section><script>(function(){
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal) return;
+var D,W,I,C,Z,FROM,HIST=false;
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; return e; }
+function fit(){ Z.hidden=!D.classList.contains('z')&&I.naturalWidth<=I.clientWidth+1; I.style.cursor=Z.hidden?'default':''; }
+function zoom(on,x,y){ if(on&&Z.hidden) return; D.classList.toggle('z',on); Z.textContent=on?'화면에 맞춤':'크게';
+  if(on){ W.scrollLeft=I.offsetWidth*x-W.clientWidth/2; W.scrollTop=I.offsetHeight*y-W.clientHeight/2; } }
+function shut(){ if(D.open) D.close(); }
+function make(){
+  var b=el('div','cview-b'), X=el('button','cview-x','닫기');
+  D=el('dialog','cview'); C=el('p','cview-c'); Z=el('button','cview-z','크게'); W=el('div','cview-w'); I=el('img');
+  X.type=Z.type='button'; b.appendChild(C); b.appendChild(Z); b.appendChild(X); W.appendChild(I); D.appendChild(b); D.appendChild(W);
+  document.body.appendChild(D);
+  X.addEventListener('click',shut);
+  Z.addEventListener('click',function(){ zoom(!D.classList.contains('z'),.5,0); });
+  I.addEventListener('load',fit);
+  I.addEventListener('click',function(e){ var r=I.getBoundingClientRect(); zoom(!D.classList.contains('z'),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height); });
+  W.addEventListener('click',function(e){ if(e.target===W) shut(); });
+  D.addEventListener('close',function(){ document.documentElement.classList.remove('cview-on'); if(HIST){ HIST=false; history.back(); } if(FROM) FROM.focus({preventScroll:true}); });
+}
+function show(a,img){
+  if(!D) make();
+  FROM=a; I.alt=img?img.alt:''; C.textContent=I.alt; D.setAttribute('aria-label',(I.alt||'그림')+' 크게 보기'); I.src=a.href;
+  D.classList.remove('z'); Z.textContent='크게'; Z.hidden=true; D.showModal(); document.documentElement.classList.add('cview-on');   // 초점은 닫기에 — '크게'는 그림을 받은 뒤(fit)
+  if(I.complete&&I.naturalWidth) fit(); history.pushState({cview:1},''); HIST=true;
+}
+window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
+});
+})();</script>
 </main>
 <footer class="sitefoot"><div class="wrap">
   <b>아공맵</b> — 아파트 공급 지도<br>

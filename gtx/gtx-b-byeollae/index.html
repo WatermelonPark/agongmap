@@ -375,14 +375,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -416,7 +430,6 @@ footer a{color:var(--ink2)}
 <p>8호선 덕분에 삼성이 38분, 광화문이 52분으로 우수입니다. 판교 64분, 여의도 65분은 양호입니다.</p>
 <p>개통 뒤 시간은 별내역만 따로 밝힌 공공 자료가 없습니다. 노선 끝 마석역 기준으로 국토교통부는 서울역 27분을 예상했고, 별내역은 마석에서 서울 쪽으로 세 정거장 안쪽입니다.</p>
 <h2>도보 15분 이내 아파트 4곳</h2>
-<figure class="cfig"><a class="cimg" href="/content/gtx/img/gtx-b-byeollae-map.png" target="_blank" rel="noopener"><img src="/content/gtx/img/gtx-b-byeollae-map.png" alt="별내역 반경 1km와 도보 15분 이내 단지 위치" loading="lazy"></a><figcaption>별내역 반경 1km와 도보 15분 이내 단지 위치 · <a href="/content/gtx/img/gtx-b-byeollae-map.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">단지</th><th scope="col" class="tx">평형</th><th scope="col">역 도보</th><th scope="col">세대수(등급)</th><th scope="col">입주</th><th scope="col">용적률</th><th scope="col">매매 실거래(5~10월)</th><th scope="col">1년 변동</th><th scope="col">세 낀 매물 호가</th><th scope="col">실거주 매물 호가</th><th scope="col" class="tx">전세(8~10월)</th><th scope="col">갭(세 낀 매물)</th></tr></thead><tbody><tr><th scope="row">별내자이더스타</th><td class="tx">국평</td><td>6분</td><td>740(안정)</td><td>2023</td><td>299%</td><td class="tx">34건(제외 2건) 10.5억~12.5억, 중위 11억 6,250</td><td>-</td><td>13건 12억~14억</td><td>9건 12.2억~13억</td><td class="tx">중위 7억 (9건)</td><td>6.2억~7.5억</td></tr><tr><th scope="row">별내역우미린더퍼스트</th><td class="tx">전용 102㎡</td><td>13분</td><td>396(비추)</td><td>2012</td><td>206%</td><td class="tx">5건 8.1억~8.5억, 중위 8억 3,000</td><td>-</td><td>-</td><td>1건 9억</td><td class="tx">중위 6억 3,000 (3건)</td><td>-</td></tr><tr><th scope="row">별내쌍용예가</th><td class="tx">전용 102㎡</td><td>14분</td><td>652(최소선)</td><td>2012</td><td>204%</td><td class="tx">14건(제외 1건) 8.35억~9억, 중위 8억 7,250</td><td>+4.2%</td><td>1건 10억</td><td>4건 8.9억~9.9억</td><td class="tx">중위 5억 7,500 (2건)</td><td>-</td></tr><tr><th scope="row">한라비발디(구리 갈매동)</th><td class="tx">국평</td><td>15분</td><td>1,075(훌륭)</td><td>2016</td><td>216%</td><td class="tx">31건(제외 1건) 7.4억~8.47억, 중위 7억 7,500</td><td>+7.0%</td><td class="tx">13건 7.5억~8.5억</td><td>7건 7.9억~9억</td><td class="tx">중위 4억 7,300 (7건)</td><td>2.5억~4.35억</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 12열 모두 보기</p>
 <p>실거래는 2026년 5~10월 대표 평형 신고분이고, 해제·직거래와 시세보다 크게 낮은 거래(같은 평형, 거래 달 앞뒤 3개월 거래 중위값의 80% 미만)는 뺐습니다. 1년 변동은 같은 평형 2026년 5~10월 중위값을 2025년 5~10월 중위값과 견준 값이고, 1년 전 거래가 3건 이상일 때만 적었습니다. 호가는 같은 집이 여러 중개사로 올라온 것을 하나로 셌고, 세입자가 있어 전세를 안고 사는 세 낀 매물과 바로 들어가 살 수 있는 실거주 매물(즉시·협의 입주)로 나눴습니다. 갭은 세 낀 매물의 호가에서 그 집의 전세 보증금을 뺀 값입니다(월세 낀 매물은 뺐습니다). 실거주 매물 수에는 설명 없이 입주가능일만 즉시입주로 적힌 매물이 들어 있습니다.</p>
 <p>LH 임대 단지인 별빛마을3-6단지(787세대, 11분)와 별사랑마을2-9단지(483세대, 15분)는 표에서 뺐습니다. 역 바로 앞 별내역아이파크스위트(1,100실)·힐스테이트별내역(578실) 같은 오피스텔도 넣지 않았습니다.</p>
@@ -424,10 +437,8 @@ footer a{color:var(--ink2)}
 <h2>역 앞 신축과 갈매 대단지, 국평 값이 4억 원 차이 납니다</h2>
 <p><b>별내자이더스타</b>는 740세대(안정), 2023년 12월 입주, 역 도보 6분입니다. 국평 5~10월 실거래 34건의 중위값이 11억 6,250만 원이고, 10월 22일 12억 5,000만 원이 마지막 거래입니다. 세 낀 매물 13건 가운데 보증금이 확인된 6건의 갭은 6억 2,000만~7억 5,000만 원입니다. 입주 2년 차라 1년 전 같은 기간 거래가 1건뿐이어서 1년 변동은 적지 않았습니다.</p>
 <p>입주민 후기에는 경춘선·8호선 역이 바로 앞이라는 점과 고층 불암산 조망을 꼽는 글이 많습니다. 배정초(한별초)까지 도보 16분으로, 4곳 가운데 학교가 가장 멉니다.</p>
-<figure class="cfig"><a class="cimg" href="/content/gtx/img/gtx-b-byeollae-price-xi.png" target="_blank" rel="noopener"><img src="/content/gtx/img/gtx-b-byeollae-price-xi.png" alt="별내자이더스타 시세 화면" loading="lazy"></a><figcaption>별내자이더스타 시세 화면 · <a href="/content/gtx/img/gtx-b-byeollae-price-xi.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <p><b>한라비발디</b>는 1,075세대 대단지(훌륭), 2016년 입주로 행정구역은 구리 갈매동입니다. 역까지 도보 15분이고 갈매역도 걸어서 갑니다. 국평 5~10월 실거래 31건의 중위값이 7억 7,500만 원으로 1년 전(13건) 7억 2,400만 원보다 7.0% 올랐습니다. 세 낀 매물 13건 가운데 9건의 갭은 2억 5,000만~4억 3,500만 원입니다.</p>
 <p>갈매천 산책로와 단지 관리가 좋다는 후기가 많고, 별내역 가는 길에 육교를 건너 돌아간다는 지적이 있습니다.</p>
-<figure class="cfig"><a class="cimg" href="/content/gtx/img/gtx-b-byeollae-price-hanla.png" target="_blank" rel="noopener"><img src="/content/gtx/img/gtx-b-byeollae-price-hanla.png" alt="한라비발디 시세 화면" loading="lazy"></a><figcaption>한라비발디 시세 화면 · <a href="/content/gtx/img/gtx-b-byeollae-price-hanla.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <p><b>별내쌍용예가</b>(652세대, 2012년, 14분)와 <b>별내역우미린더퍼스트</b>(396세대, 2012년, 13분)는 가장 작은 평형이 전용 102㎡입니다. 쌍용예가는 8억 7,250만 원으로 1년 전(4건)보다 4.2% 올랐고, 별내중앙공원 옆이라 조용하다는 후기가 많습니다. 배정초(한별초)까지 쌍용예가 도보 5분, 우미린 7분입니다.</p>
 <p>우미린더퍼스트는 500세대가 안 되어 거래가 드물고, 그만큼 환금성이 떨어집니다.</p>
 <h2>남양주 별내와 구리 갈매, 같은 역인데 오른 폭이 다릅니다</h2>
@@ -437,7 +448,6 @@ footer a{color:var(--ink2)}
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">남양주</th><td>+0.14%</td><td>+0.10%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
 <h2>학군과 학원가</h2>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">단지</th><th scope="col" class="tx">배정초(도보)</th><th scope="col" class="tx">경사</th><th scope="col">용적률</th><th scope="col" class="tx">세대수 등급</th></tr></thead><tbody><tr><th scope="row">별내자이더스타</th><td class="tx">한별초 16분</td><td class="tx">평지</td><td>299%</td><td class="tx">안정</td></tr><tr><th scope="row">별내역우미린더퍼스트</th><td class="tx">한별초 7분</td><td class="tx">평지</td><td>206%</td><td class="tx">비추</td></tr><tr><th scope="row">별내쌍용예가</th><td class="tx">한별초 5분</td><td class="tx">평지</td><td>204%</td><td class="tx">최소선</td></tr><tr><th scope="row">한라비발디</th><td class="tx">산마루초 11분</td><td class="tx">평지</td><td>216%</td><td class="tx">훌륭</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 5열 모두 보기</p>
-<figure class="cfig"><a class="cimg" href="/content/gtx/img/gtx-b-byeollae-academy.png" target="_blank" rel="noopener"><img src="/content/gtx/img/gtx-b-byeollae-academy.png" alt="별내역 주변 학원가 지도" loading="lazy"></a><figcaption>별내역 주변 학원가 지도 · <a href="/content/gtx/img/gtx-b-byeollae-academy.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <p>역 반경 1km 안에는 학원가가 없습니다. 가까운 곳은 갈매동 학원가(9개, 1.3km)이고, 별내에서 가장 큰 별내동 학원가(49개, 남양주 3위)가 차로 6분입니다. 구리 2위 갈매동 학원가(32개)는 걸어서 31분, 남양주에서 가장 큰 다산동(80개)은 차로 11분, 노원 중계동 학원가(232개)는 차로 18분입니다.</p>
 <h2>생활 인프라: 마트·공원·병원</h2>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">구분</th><th scope="col" class="tx">시설</th><th scope="col" class="tx">거리</th></tr></thead><tbody><tr><th scope="row">대형마트</th><td class="tx">이마트 별내점</td><td class="tx">도보 1분</td></tr><tr><th scope="row">공원</th><td class="tx">어울림공원</td><td class="tx">도보 3분</td></tr><tr><th scope="row">공연장</th><td class="tx">별빛극장</td><td class="tx">도보 8분</td></tr><tr><th scope="row">도서관</th><td class="tx">별빛도서관</td><td class="tx">도보 21분</td></tr><tr><th scope="row">큰 공원</th><td class="tx">별내중앙공원</td><td class="tx">도보 28분</td></tr><tr><th scope="row">아울렛</th><td class="tx">모다아울렛 구리남양주점</td><td class="tx">차로 6분</td></tr><tr><th scope="row">대형 병원</th><td class="tx">서울의료원</td><td class="tx">차로 12분</td></tr><tr><th scope="row">백화점</th><td class="tx">롯데백화점 구리점</td><td class="tx">차로 13분</td></tr></tbody></table></div>

@@ -383,14 +383,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -423,7 +437,6 @@ footer a{color:var(--ink2)}
 <p><b>지금은 '지정 제안 수용' 단계다.</b> 군포시가 주민 과반 동의와 구비 서류를 확인하고 제안을 받아들인 것이고, 특별정비구역 지정은 공람과 주민 의견 수렴, 관계기관 협의를 거친 뒤에 나온다. 세대수는 이 과정에서 바뀔 수 있다.</p>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">시점</th><th scope="col" class="tx">단계</th></tr></thead><tbody><tr><th scope="row">20.12</th><td class="tx">리모델링주택조합 설립인가</td></tr><tr><th scope="row">22.4</th><td class="tx">리모델링 안전진단 통과(수평증축 가능 C등급)</td></tr><tr><th scope="row">23.7</th><td class="tx">리모델링 도시계획·경관 통합심의 조건부 통과</td></tr><tr><th scope="row">24.8</th><td class="tx">리모델링 추정분담금 4억 500만~4억 7,000만 원 공개, 조합이 '리모델링 지속·선도지구 참여·해산' 설문</td></tr><tr><th scope="row">24.11</th><td class="tx">1기 신도시 선도지구 선정에서 빠짐</td></tr><tr><th scope="row">26.8</th><td class="tx">주민대표단이 특별정비계획안 사전자문 요청</td></tr><tr><th scope="row">26.9</th><td class="tx">노후계획도시 자문위원회 자문, 보완안 제출</td></tr><tr><th scope="row">26.10.26</th><td class="tx">군포시, 3-1구역 특별정비구역 지정 제안 수용</td></tr><tr><th scope="row">26.10.27~11.13</th><td class="tx">특별정비계획(안) 주민공람</td></tr><tr><th scope="row">다음</th><td class="tx">주민 의견·관계기관 협의 → 특별정비구역 지정</td></tr></tbody></table></div>
 <p>2024년 리모델링 추정분담금은 당시 실거래가(3억 원대 중반)를 넘었고, 이때부터 재건축 전환 요구가 커졌다. 입주민 후기에 올라온 글로는 2026년 2월 통합재건축 주민대표단 동의가 50%를 넘었고, 10월 21일 리모델링 조합 해산 동의가 75%를 넘었다. 해산총회는 아직 열리지 않았고 날짜도 나오지 않았다. 재건축 추정분담금은 이번 공람 자료에 들어 있지만 숫자는 공개 보도로 확인하지 못해 싣지 않는다.</p>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/yulgok3-sanbon-map.png" target="_blank" rel="noopener"><img src="/content/danji/img/yulgok3-sanbon-map.png" alt="위치" loading="lazy"></a><figcaption>위치 · <a href="/content/danji/img/yulgok3-sanbon-map.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <h2>평형별 대지지분과 시세</h2>
 <figure class="cfig"><a class="cimg" href="/content/danji/img/yulgok3-sanbon-table-type.png" target="_blank" rel="noopener"><img src="/content/danji/img/yulgok3-sanbon-table-type.png" alt="평형별 시세" loading="lazy"></a><figcaption>평형별 시세 · <a href="/content/danji/img/yulgok3-sanbon-table-type.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">평형</th><th scope="col">대지지분(추정)</th><th scope="col">2025년 상반기 건수(제외)·범위·중위값</th><th scope="col">2026년 7~10월 건수(제외)·범위·중위값</th><th scope="col">대지지분 1평당(2026)</th></tr></thead><tbody><tr><th scope="row">22평형(전용 51.66㎡)</th><td>9.8평</td><td class="tx">46건(1) 3억 1,000만~3억 7,000만, 3억 4,400만</td><td class="tx">38건(1) 4억~5억 8,000만, 5억 1,500만</td><td>5,200만</td></tr><tr><th scope="row">24평형(전용 58.46㎡)</th><td>10.5평</td><td class="tx">16건(1) 3억 4,200만~3억 9,800만, 3억 7,000만</td><td class="tx">16건(1) 4억 3,500만~5억 9,500만, 5억 3,900만</td><td>5,100만</td></tr><tr><th scope="row">26평형(전용 58.65㎡)</th><td>11.1평</td><td class="tx">2건(0) 3억 7,000만~3억 8,500만, 3억 7,800만</td><td class="tx">5건(0) 5억 2,000만~5억 9,000만, 5억 5,000만</td><td>5,000만</td></tr><tr><th scope="row">27평형(전용 59.97㎡)</th><td>11.3평</td><td class="tx">8건(0) 4억 1,600만~4억 4,800만, 4억 2,500만</td><td class="tx">5건(0) 5억~6억, 5억 9,800만</td><td>5,300만</td></tr></tbody></table></div><p class="ctab-hint">옆으로 밀어 5열 모두 보기</p>
@@ -433,7 +446,6 @@ footer a{color:var(--ink2)}
 <p>호가는 네이버 부동산 매매 매물(2026년 10월 27일 조회, 중복 등록 73건은 하나로 셈)이고, 세 낀 매물(전세를 안고 사는 매물)과 실거주 매물(즉시·협의 입주)로 나눴다. 갭은 세 낀 매물 호가에서 그 집 전세 보증금을 뺀 값이고, 보증금이 적히지 않았거나 월세인 매물은 갭에서 뺐다. 전세가율은 2026년 7~10월 매매 중위값 대비 전세 중위값이다. 27평형 칸에는 같은 전용 59.97㎡인 25B평 타입을 합쳤다.</p>
 <p>같은 평형에서 세 낀 매물이 실거주 매물보다 싸다. 22평형 중위 호가는 세 낀 매물 5억 5,000만 원, 실거주 매물 5억 8,000만 원이고, 24평형은 5억 4,000만 원과 5억 9,500만 원이다. 세 낀 매물의 보증금은 대부분 2억 2,000만~2억 8,000만 원으로, 지금 나온 전세 매물(2억 9,000만~3억 5,000만 원)보다 낮다. 그래서 22평형은 3억 원 안팎을 들고 들어가야 한다. 군포는 토지거래허가구역이 아니어서 세 낀 매수가 가능하다.</p>
 <h2>학군과 생활 인프라</h2>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/yulgok3-sanbon-academy.png" target="_blank" rel="noopener"><img src="/content/danji/img/yulgok3-sanbon-academy.png" alt="학원가" loading="lazy"></a><figcaption>학원가 · <a href="/content/danji/img/yulgok3-sanbon-academy.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">항목</th><th scope="col" class="tx">이름</th><th scope="col" class="tx">거리</th></tr></thead><tbody><tr><th scope="row">학교</th><td class="tx">흥진초·흥진중·흥진고</td><td class="tx">단지 옆, 초품아</td></tr><tr><th scope="row">가까운 학원가</th><td class="tx">산본역 앞 산본동 학원가(65개, 군포 최대)</td><td class="tx">도보 10~13분</td></tr><tr><th scope="row">다음 학원가</th><td class="tx">산본동 북쪽 광정동 쪽 학원가(50개)</td><td class="tx">도보 24~31분</td></tr><tr><th scope="row">쇼핑몰</th><td class="tx">롯데피트인 산본점, 뉴코아아울렛 산본점</td><td class="tx">도보 7~12분</td></tr><tr><th scope="row">대형마트</th><td class="tx">이마트 산본점</td><td class="tx">도보 14~19분</td></tr><tr><th scope="row">대형 병원</th><td class="tx">원광대학교 산본병원</td><td class="tx">도보 11~16분</td></tr><tr><th scope="row">공원</th><td class="tx">오금공원, 산본 중앙공원</td><td class="tx">도보 4~10분, 19~24분</td></tr></tbody></table></div>
 <p>산본역 역세권과 중심상가, 초·중·고가 모두 걸어서 닿는다. 입주민 후기에서는 이 생활권이 가장 큰 장점으로, 세대당 0.41대인 주차와 복도식 구조의 단열·층간소음이 단점으로 꼽힌다.</p>
 <h2>군포 입주 물량</h2>
@@ -443,7 +455,39 @@ footer a{color:var(--ink2)}
 <figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="군포 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.52%, 전세 최신 +0.33%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="150.0" x2="632" y2="150.0" class="cl-zero"/><path d="M8.0 118.2 L33.0 120.9 L57.9 116.3 L82.9 112.4 L107.8 109.8 L132.8 108.2 L157.8 104.8 L182.7 112.0 L207.7 105.9 L232.6 103.0 L257.6 106.1 L282.6 81.6 L307.5 77.3 L332.5 87.3 L357.4 94.4 L382.4 91.2 L407.4 89.6 L432.3 102.5 L457.3 106.3 L482.2 34.0 L507.2 64.5 L532.2 55.8 L557.1 58.7 L582.1 59.3 L607.0 62.2 L632.0 65.5" class="cl cl-ma"/><circle cx="632.0" cy="65.5" r="2.5" class="cl-dot"/><path d="M8.0 120.8 L33.0 110.4 L57.9 102.7 L82.9 117.9 L107.8 113.0 L132.8 123.2 L157.8 120.4 L182.7 131.4 L207.7 127.6 L232.6 118.0 L257.6 122.3 L282.6 119.0 L307.5 128.4 L332.5 111.6 L357.4 118.5 L382.4 122.2 L407.4 120.2 L432.3 127.8 L457.3 128.3 L482.2 103.5 L507.2 109.8 L532.2 119.2 L557.1 119.2 L582.1 122.1 L607.0 106.9 L632.0 97.3" class="cl cl-je"/><circle cx="632.0" cy="97.3" r="2.5" class="cl-dot"/><text x="10" y="145.0" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+0.72%</text><text x="626.0" y="57.5" class="cb-v cb-k cx-e cl-t">+0.52%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>군포 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">군포</th><td>+0.52%</td><td>+0.33%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
 <p>군포는 2027년부터 2029년까지 해마다 입주 물량이 적정물량에 못 미친다. 이번에 지정 제안이 수용된 산본 4개 구역만 기존 8,364세대이고, 이 구역들의 이주가 비슷한 시기에 몰리면 신축이 모자란 군포에서 전세 수요가 늘어난다. 아공맵은 4개 구역 가운데 가장 큰 3-1구역의 이주가 산본 전세 수요를 끌어올리는 첫 물량이 될 것으로 본다. 이 단지의 다음 변수는 공람 자료의 분담금 추산액과 리모델링 해산총회, 특별정비구역 지정 시점이다.</p>
-<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 10월 27일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 10월 27일 조회, 세 낀 매물·실거주 매물 구분)</li><li>군포시 산본신도시 4개 구역 특별정비구역 지정 제안 수용·주민공람(공고 제2026-1579호, 머니투데이·위클리한국주택경제신문 2026년 10월 26일 보도)</li><li>율곡주공3단지 리모델링 추정분담금·조합 설문(헤럴드경제 2024년 8월 14일 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>율곡주공3단지 재건축은 어느 단계인가요</dt><dd>2026년 10월 26일 군포시가 율곡·퇴계를 묶은 산본 3-1구역의 특별정비구역 지정 제안을 수용했고, 10월 27일부터 11월 13일까지 주민공람을 합니다. 구역 지정은 아직 나지 않았습니다.</dd><dt>산본 3-1구역은 몇 세대로 바뀌나요</dt><dd>주민이 낸 계획안 기준으로 율곡주공3단지 2,042세대와 퇴계주공3단지 1·2차 1,992세대, 합계 4,034세대가 5,183세대로 바뀝니다. 규모는 심의와 사업계획 확정 과정에서 달라질 수 있습니다.</dd><dt>율곡주공3단지 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 69,278㎡를 공급면적 비율로 나누면 22평형 9.8평, 24평형 10.5평, 26평형 11.1평, 27평형 11.3평으로 추정됩니다.</dd><dt>율곡주공3단지 22평형 시세는 얼마인가요</dt><dd>2026년 7~10월 실거래 38건의 중위값이 5억 1,500만 원이고, 월 중위값은 1월 3억 7,500만 원에서 10월 5억 5,300만 원으로 올랐습니다. 전세 중위값은 2억 6,300만 원입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a80104"><span>시세 지도</span>군포 주간 시세</a><a href="/city/gunpo-2027-moveins/"><span>도시 입주물량</span>군포 아파트 입주물량, 2027년 적정물량의 32% 뒤 3년 합쳐도 60%입니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/yeongtong-forest-parkone/"><span>이전 글</span>수원 영통포레파크원, 정비구역 없이도 25평형이 6억 5,200만 원이 됐습니다</a><a class="cnav-n" href="/danji/chowon-bueong-pyeongchon/"><span>다음 글</span>평촌 초원부영 재건축, 올해 구역 지정은 6개 구역 2.9배 경합입니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section>
+<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매·전월세 실거래가(2025년 1월~2026년 10월, 2026년 10월 27일 조회)</li><li>국토교통부 건축물대장(총괄표제부 대지면적·용적률)</li><li>네이버 부동산 매물 호가(2026년 10월 27일 조회, 세 낀 매물·실거주 매물 구분)</li><li>군포시 산본신도시 4개 구역 특별정비구역 지정 제안 수용·주민공람(공고 제2026-1579호, 머니투데이·위클리한국주택경제신문 2026년 10월 26일 보도)</li><li>율곡주공3단지 리모델링 추정분담금·조합 설문(헤럴드경제 2024년 8월 14일 보도)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>율곡주공3단지 재건축은 어느 단계인가요</dt><dd>2026년 10월 26일 군포시가 율곡·퇴계를 묶은 산본 3-1구역의 특별정비구역 지정 제안을 수용했고, 10월 27일부터 11월 13일까지 주민공람을 합니다. 구역 지정은 아직 나지 않았습니다.</dd><dt>산본 3-1구역은 몇 세대로 바뀌나요</dt><dd>주민이 낸 계획안 기준으로 율곡주공3단지 2,042세대와 퇴계주공3단지 1·2차 1,992세대, 합계 4,034세대가 5,183세대로 바뀝니다. 규모는 심의와 사업계획 확정 과정에서 달라질 수 있습니다.</dd><dt>율곡주공3단지 대지지분은 얼마인가요</dt><dd>건축물대장 대지면적 69,278㎡를 공급면적 비율로 나누면 22평형 9.8평, 24평형 10.5평, 26평형 11.1평, 27평형 11.3평으로 추정됩니다.</dd><dt>율곡주공3단지 22평형 시세는 얼마인가요</dt><dd>2026년 7~10월 실거래 38건의 중위값이 5억 1,500만 원이고, 월 중위값은 1월 3억 7,500만 원에서 10월 5억 5,300만 원으로 올랐습니다. 전세 중위값은 2억 6,300만 원입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a80104"><span>시세 지도</span>군포 주간 시세</a><a href="/city/gunpo-2027-moveins/"><span>도시 입주물량</span>군포 아파트 입주물량, 2027년 적정물량의 32% 뒤 3년 합쳐도 60%입니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/yeongtong-forest-parkone/"><span>이전 글</span>수원 영통포레파크원, 정비구역 없이도 25평형이 6억 5,200만 원이 됐습니다</a><a class="cnav-n" href="/danji/chowon-bueong-pyeongchon/"><span>다음 글</span>평촌 초원부영 재건축, 올해 구역 지정은 6개 구역 2.9배 경합입니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section><script>(function(){
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal) return;
+var D,W,I,C,Z,FROM,HIST=false;
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; return e; }
+function fit(){ Z.hidden=!D.classList.contains('z')&&I.naturalWidth<=I.clientWidth+1; I.style.cursor=Z.hidden?'default':''; }
+function zoom(on,x,y){ if(on&&Z.hidden) return; D.classList.toggle('z',on); Z.textContent=on?'화면에 맞춤':'크게';
+  if(on){ W.scrollLeft=I.offsetWidth*x-W.clientWidth/2; W.scrollTop=I.offsetHeight*y-W.clientHeight/2; } }
+function shut(){ if(D.open) D.close(); }
+function make(){
+  var b=el('div','cview-b'), X=el('button','cview-x','닫기');
+  D=el('dialog','cview'); C=el('p','cview-c'); Z=el('button','cview-z','크게'); W=el('div','cview-w'); I=el('img');
+  X.type=Z.type='button'; b.appendChild(C); b.appendChild(Z); b.appendChild(X); W.appendChild(I); D.appendChild(b); D.appendChild(W);
+  document.body.appendChild(D);
+  X.addEventListener('click',shut);
+  Z.addEventListener('click',function(){ zoom(!D.classList.contains('z'),.5,0); });
+  I.addEventListener('load',fit);
+  I.addEventListener('click',function(e){ var r=I.getBoundingClientRect(); zoom(!D.classList.contains('z'),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height); });
+  W.addEventListener('click',function(e){ if(e.target===W) shut(); });
+  D.addEventListener('close',function(){ document.documentElement.classList.remove('cview-on'); if(HIST){ HIST=false; history.back(); } if(FROM) FROM.focus({preventScroll:true}); });
+}
+function show(a,img){
+  if(!D) make();
+  FROM=a; I.alt=img?img.alt:''; C.textContent=I.alt; D.setAttribute('aria-label',(I.alt||'그림')+' 크게 보기'); I.src=a.href;
+  D.classList.remove('z'); Z.textContent='크게'; Z.hidden=true; D.showModal(); document.documentElement.classList.add('cview-on');   // 초점은 닫기에 — '크게'는 그림을 받은 뒤(fit)
+  if(I.complete&&I.naturalWidth) fit(); history.pushState({cview:1},''); HIST=true;
+}
+window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
+});
+})();</script>
 </main>
 <footer class="sitefoot"><div class="wrap">
   <b>아공맵</b> — 아파트 공급 지도<br>

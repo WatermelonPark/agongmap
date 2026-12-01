@@ -383,14 +383,28 @@ footer a{color:var(--ink2)}
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
 /* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 원본으로 열린다 — 표·지도 캡처가 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은 figure 로
-   굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
+/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
+   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
+/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
+.cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
+ padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
+.cview[open]{display:flex;flex-direction:column}
+.cview-b{display:flex;align-items:center;gap:6px;flex:none;padding:6px 8px 6px 16px}
+.cview-c{flex:1 1 0;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cview-b button{flex:none;min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--paper);border-radius:3px;background:none;color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.cview-b .cview-x{background:var(--paper);color:var(--ink);font-weight:600}
+.cview-b button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.cview-w{flex:1 1 0;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.cview-w img{display:block;margin:auto;max-width:100%;max-height:100%;background:var(--paper);cursor:zoom-in}
+.cview.z .cview-w img{max-width:none;max-height:none;cursor:zoom-out}
+html.cview-on{overflow:hidden}
+@media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
 /* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
@@ -434,9 +448,7 @@ footer a{color:var(--ink2)}
 <h2>이름이 비슷한 단지</h2>
 <p>바로 옆 벽적골주공8단지(휴먼시아, 1,548세대)도 리모델링을 추진한다. 이 단지는 2022년 7월 포스코건설(현 포스코이앤씨)을 시공사로 선정한 별개 사업이다. 이 글의 두산·우성·한신은 '벽적골 민영8단지'로도 부른다.</p>
 <h2>학군과 생활 인프라</h2>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/byeokjeokgol8-yeongtong-academy.png" target="_blank" rel="noopener"><img src="/content/danji/img/byeokjeokgol8-yeongtong-academy.png" alt="학원가" loading="lazy"></a><figcaption>학원가 · <a href="/content/danji/img/byeokjeokgol8-yeongtong-academy.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">항목</th><th scope="col" class="tx">이름</th><th scope="col" class="tx">거리</th></tr></thead><tbody><tr><th scope="row">배정초</th><td class="tx">신영초</td><td class="tx">도보 8분(초품아 아님)</td></tr><tr><th scope="row">가까운 학원가</th><td class="tx">망포역 앞 학원가(18개)</td><td class="tx">도보 2~4분</td></tr><tr><th scope="row">영통구 최대 학원가</th><td class="tx">망포동 학원가(76개)</td><td class="tx">도보 18~20분</td></tr><tr><th scope="row">대형마트</th><td class="tx">트레이더스 수원점</td><td class="tx">도보 16~21분</td></tr><tr><th scope="row">공원</th><td class="tx">망포공원</td><td class="tx">도보 12~16분</td></tr><tr><th scope="row">대형 병원</th><td class="tx">아주대학교병원</td><td class="tx">차로 18분</td></tr></tbody></table></div>
-<figure class="cfig"><a class="cimg" href="/content/danji/img/byeokjeokgol8-yeongtong-map.png" target="_blank" rel="noopener"><img src="/content/danji/img/byeokjeokgol8-yeongtong-map.png" alt="위치" loading="lazy"></a><figcaption>위치 · <a href="/content/danji/img/byeokjeokgol8-yeongtong-map.png" target="_blank" rel="noopener">눌러서 크게 보기</a></figcaption></figure>
 <p>세대당 주차대수는 0.81대다. 입주민 후기에서는 망포역 초역세권과 삼성전자 직주근접이 장점으로, 주차와 커뮤니티 시설 부족, 리모델링의 2베이 평면 한계가 단점으로 꼽힌다.</p>
 <h2>수원 입주 물량과 이주 수요</h2>
 <figure class="cchart"><div class="ccards"><div class="ccard"><b>3,189세대</b><span>수원 2027년 입주</span></div><div class="ccard"><b>34%</b><span>적정물량 대비</span></div></div><svg viewBox="0 0 640 210" role="img" aria-label="수원 연도별 입주 물량 막대그래프. 2026년 978세대, 2027년 3,189세대, 2028년 3,342세대, 2029년 1,076세대, 2030년 615세대. 한 해 적정물량은 9,491세대. 3년 합계(2027~2029년) 7,607세대 · 적정물량 대비 27%." class="cchart-svg"><rect x="120.0" y="155.6" width="72.0" height="14.4" class="cb"/><text x="156.0" y="151.6" class="cb-v">978</text><text x="156.0" y="202" class="cb-x">2026</text><rect x="202.0" y="123.0" width="72.0" height="47.0" class="cb"/><text x="238.0" y="119.0" class="cb-v">3,189</text><text x="238.0" y="202" class="cb-x">2027</text><rect x="284.0" y="120.7" width="72.0" height="49.3" class="cb"/><text x="320.0" y="116.7" class="cb-v cb-k">3,342</text><text x="320.0" y="202" class="cb-x">2028</text><rect x="366.0" y="154.1" width="72.0" height="15.9" class="cb"/><text x="402.0" y="150.1" class="cb-v">1,076</text><text x="402.0" y="202" class="cb-x">2029</text><rect x="448.0" y="160.9" width="72.0" height="9.1" class="cb"/><text x="484.0" y="156.9" class="cb-v cb-k">615</text><text x="484.0" y="202" class="cb-x">2030</text><line x1="6" y1="30.0" x2="634" y2="30.0" class="cb-rule"/><text x="632" y="26.0" class="cb-rl cx-e">적정 9,491세대</text></svg><figcaption>수원 해마다 입주 물량 · 한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 2028년 6월 입주분까지 공개된 목록(12/1 조사)</figcaption><p class="cfoot3">3년 합계(2027~2029년) 7,607세대 · 적정물량 대비 27%</p></figure>
@@ -445,7 +457,39 @@ footer a{color:var(--ink2)}
 <figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="수원 영통구 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.42%, 전세 최신 +0.35%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="139.3" x2="632" y2="139.3" class="cl-zero"/><path d="M8.0 116.6 L33.0 109.1 L57.9 108.8 L82.9 102.7 L107.8 103.0 L132.8 34.0 L157.8 82.6 L182.7 109.0 L207.7 111.3 L232.6 111.3 L257.6 112.4 L282.6 112.4 L307.5 72.4 L332.5 81.7 L357.4 97.5 L382.4 85.4 L407.4 43.1 L432.3 106.5 L457.3 84.2 L482.2 78.4 L507.2 92.8 L532.2 88.0 L557.1 101.6 L582.1 86.4 L607.0 93.7 L632.0 102.5" class="cl cl-ma"/><circle cx="632.0" cy="102.5" r="2.5" class="cl-dot"/><path d="M8.0 119.4 L33.0 115.1 L57.9 119.6 L82.9 113.2 L107.8 120.1 L132.8 95.9 L157.8 119.8 L182.7 122.4 L207.7 121.4 L232.6 126.5 L257.6 131.5 L282.6 123.5 L307.5 106.1 L332.5 124.3 L357.4 114.8 L382.4 117.0 L407.4 98.9 L432.3 112.5 L457.3 108.8 L482.2 100.2 L507.2 105.1 L532.2 108.7 L557.1 150.0 L582.1 115.8 L607.0 133.4 L632.0 108.1" class="cl cl-je"/><circle cx="632.0" cy="108.1" r="2.5" class="cl-dot"/><text x="10" y="134.3" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+1.19%</text><text x="626.0" y="94.5" class="cb-v cb-k cx-e cl-t">+0.42%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>수원 영통구 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
 <div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">수원 권선구</th><td>+0.28%</td><td>+0.20%</td></tr><tr><th scope="row">수원 영통구</th><td>+0.42%</td><td>+0.35%</td></tr><tr><th scope="row">수원 장안구</th><td>+0.28%</td><td>+0.21%</td></tr><tr><th scope="row">수원 팔달구</th><td>+0.39%</td><td>+0.31%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
 <p>1,842세대가 넉 달 동안 이주하는 시기와 수원 입주 물량이 적정물량에 크게 못 미치는 시기가 겹친다. 이주 공고 직후인 7월 초 영통구 전월세 매물은 400건으로 1년 전 965건의 절반에 못 미쳤다(경인일보 2026년 7월 11일). 아공맵은 2031년 재입주 전까지 수원에서 신축 희소성이 커지고 전셋값이 버틸 것으로 본다. 이 단지의 다음 변수는 착공 전 동·호수 배정과 최종 분담금이다.</p>
-<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매 실거래가(2025년 1월~2026년 10월, 2026년 10월 26일 조회)</li><li>국토교통부 건축물대장(표제부 대지면적)</li><li>네이버 부동산 매물 호가(2026년 10월 24일 조회)</li><li>경인일보 보도(2026년 2월 13일 정기총회, 2026년 7월 11일·12일 이주 공고)</li><li>조선비즈 보도(2025년 8월 6일 공사비 협상)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향(11/23 조사)</li><li>행정안전부 주민등록 인구(2026년 9월)</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>벽적골8단지 두산우성한신 리모델링 이주는 언제인가요</dt><dd>2026년 8월 28일부터 12월 27일까지 4개월입니다. 조합은 7월 2일 이주 공고를 냈습니다.</dd><dt>리모델링 뒤 세대수와 입주 목표는 어떻게 되나요</dt><dd>1,842세대가 지하 4층~최고 21층, 2,035세대로 바뀌고 입주 목표는 2031년 12월입니다.</dd><dt>벽적골8단지 24평형 시세는 얼마인가요</dt><dd>2026년 10월 신고분 20건의 중위값이 5억 9,000만 원으로, 2025년 상반기 중위값 4억 5,300만 원보다 30% 높습니다(해제·직거래·이상치 제외).</dd><dt>벽적골주공8단지와 같은 단지인가요</dt><dd>아닙니다. 벽적골주공8단지(휴먼시아, 1,548세대)는 포스코이앤씨가 시공사인 별개 리모델링 사업입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a802034"><span>시세 지도</span>수원 영통구 주간 시세</a><a href="/city/suwon-2027-moveins/"><span>도시 입주물량</span>수원 2027년 입주는 적정물량의 34%, 오름세가 이어집니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/areum4-imae/"><span>이전 글</span>분당 아름마을4단지, 2차 정비구역에 빠졌어도 국평이 35% 올랐습니다</a><a class="cnav-n" href="/danji/podo-sambo-yeongnam/"><span>다음 글</span>부천 포도마을 재건축, 3,000세대 계획안으로 2027년 1분기 지정 목표입니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section>
+<p>관련 리포트: <a href="/zone/경기/#weekly-sgg">경기 시군구 주간·월간 시세</a></p></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>국토교통부 아파트 매매 실거래가(2025년 1월~2026년 10월, 2026년 10월 26일 조회)</li><li>국토교통부 건축물대장(표제부 대지면적)</li><li>네이버 부동산 매물 호가(2026년 10월 24일 조회)</li><li>경인일보 보도(2026년 2월 13일 정기총회, 2026년 7월 11일·12일 이주 공고)</li><li>조선비즈 보도(2025년 8월 6일 공사비 협상)</li><li>한국부동산원 입주예정물량, 청약홈 분양 공고</li><li>한국부동산원 주간 아파트가격동향(11/23 조사)</li><li>행정안전부 주민등록 인구(2026년 9월)</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>벽적골8단지 두산우성한신 리모델링 이주는 언제인가요</dt><dd>2026년 8월 28일부터 12월 27일까지 4개월입니다. 조합은 7월 2일 이주 공고를 냈습니다.</dd><dt>리모델링 뒤 세대수와 입주 목표는 어떻게 되나요</dt><dd>1,842세대가 지하 4층~최고 21층, 2,035세대로 바뀌고 입주 목표는 2031년 12월입니다.</dd><dt>벽적골8단지 24평형 시세는 얼마인가요</dt><dd>2026년 10월 신고분 20건의 중위값이 5억 9,000만 원으로, 2025년 상반기 중위값 4억 5,300만 원보다 30% 높습니다(해제·직거래·이상치 제외).</dd><dt>벽적골주공8단지와 같은 단지인가요</dt><dd>아닙니다. 벽적골주공8단지(휴먼시아, 1,548세대)는 포스코이앤씨가 시공사인 별개 리모델링 사업입니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week~a802034"><span>시세 지도</span>수원 영통구 주간 시세</a><a href="/city/suwon-2027-moveins/"><span>도시 입주물량</span>수원 2027년 입주는 적정물량의 34%, 오름세가 이어집니다</a></div></section><div class="cnav"><a class="cnav-p" href="/danji/areum4-imae/"><span>이전 글</span>분당 아름마을4단지, 2차 정비구역에 빠졌어도 국평이 35% 올랐습니다</a><a class="cnav-n" href="/danji/podo-sambo-yeongnam/"><span>다음 글</span>부천 포도마을 재건축, 3,000세대 계획안으로 2027년 1분기 지정 목표입니다</a><a class="cnav-hub" href="/danji/"><span>이 질문의 글 모두</span>재건축·리모델링, 어디까지 왔나?</a></div></div></section><script>(function(){
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal) return;
+var D,W,I,C,Z,FROM,HIST=false;
+function el(t,c,x){ var e=document.createElement(t); if(c) e.className=c; if(x) e.textContent=x; return e; }
+function fit(){ Z.hidden=!D.classList.contains('z')&&I.naturalWidth<=I.clientWidth+1; I.style.cursor=Z.hidden?'default':''; }
+function zoom(on,x,y){ if(on&&Z.hidden) return; D.classList.toggle('z',on); Z.textContent=on?'화면에 맞춤':'크게';
+  if(on){ W.scrollLeft=I.offsetWidth*x-W.clientWidth/2; W.scrollTop=I.offsetHeight*y-W.clientHeight/2; } }
+function shut(){ if(D.open) D.close(); }
+function make(){
+  var b=el('div','cview-b'), X=el('button','cview-x','닫기');
+  D=el('dialog','cview'); C=el('p','cview-c'); Z=el('button','cview-z','크게'); W=el('div','cview-w'); I=el('img');
+  X.type=Z.type='button'; b.appendChild(C); b.appendChild(Z); b.appendChild(X); W.appendChild(I); D.appendChild(b); D.appendChild(W);
+  document.body.appendChild(D);
+  X.addEventListener('click',shut);
+  Z.addEventListener('click',function(){ zoom(!D.classList.contains('z'),.5,0); });
+  I.addEventListener('load',fit);
+  I.addEventListener('click',function(e){ var r=I.getBoundingClientRect(); zoom(!D.classList.contains('z'),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height); });
+  W.addEventListener('click',function(e){ if(e.target===W) shut(); });
+  D.addEventListener('close',function(){ document.documentElement.classList.remove('cview-on'); if(HIST){ HIST=false; history.back(); } if(FROM) FROM.focus({preventScroll:true}); });
+}
+function show(a,img){
+  if(!D) make();
+  FROM=a; I.alt=img?img.alt:''; C.textContent=I.alt; D.setAttribute('aria-label',(I.alt||'그림')+' 크게 보기'); I.src=a.href;
+  D.classList.remove('z'); Z.textContent='크게'; Z.hidden=true; D.showModal(); document.documentElement.classList.add('cview-on');   // 초점은 닫기에 — '크게'는 그림을 받은 뒤(fit)
+  if(I.complete&&I.naturalWidth) fit(); history.pushState({cview:1},''); HIST=true;
+}
+window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
+document.addEventListener('click',function(e){
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
+});
+})();</script>
 </main>
 <footer class="sitefoot"><div class="wrap">
   <b>아공맵</b> — 아파트 공급 지도<br>
