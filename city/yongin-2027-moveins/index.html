@@ -178,17 +178,10 @@ footer a{color:var(--ink2)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .skip{position:absolute;left:8px;top:-60px;z-index:100;padding:10px 14px;background:var(--ink);color:#fff;font-weight:600;font-size:14px;text-decoration:none;border-radius:3px}
 .skip:focus{top:8px;outline:2px solid #fff;outline-offset:2px}
-/* 콘텐츠 카드 부품(2026-11-05 콘텐츠 구조 개편) — 허브·섹션 목록·홈 "최근 리포트"·시도 리포트 '이 지역 글'이 카드 하나를 쓴다.
-   카드 = 칩(지역·질문) → 결론 제목(두 줄) → 핵심 숫자(큰 값 + 작은 이름) → 날짜. 그림 썸네일은 없다(112×63 안 글자가 4~6px 라
-   읽히지 않았고, 제목이 글 내용을 말하지 못해 '무엇이 내 관심사인지' 알 수 없었다 — 대표 지적 11-05). 모바일은 한 단, 768px
-   이상은 3열 같은 높이. 간격은 4의 배수(2026-11-07 디자인 검수 — 5·6·10·14·22px 가 섞여 있었다). */
-/* 칩 줄은 휴대폰에서도 접어 내린다 — 가로 밀기였을 때 다섯째 질문 칩과 경기 지역 칩 대부분이 화면 밖에 단서 없이 숨었다
-   (2026-11-07 디자인 검수). 칩 높이 35px(손가락 목표에 가깝게). */
 .rchips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .rchip{display:inline-block;text-decoration:none;font:inherit;font-size:13px;line-height:1;padding:10px 12px;
  border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink2);cursor:pointer}
 .rchip.on{background:var(--brand);border-color:var(--brand);color:var(--paper)}
-/* 지금 보는 섹션은 테두리로만 — 지역 칩의 '켜짐'(먹색 채움)과 다른 꼴이라야 어느 쪽이 페이지이고 어느 쪽이 거름인지 갈린다. */
 .rchip[aria-current=page]{border-color:var(--brand);color:var(--brand);background:var(--brand-bg);font-weight:600}
 .rchip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .kgrid{display:grid;gap:12px}
@@ -197,21 +190,17 @@ footer a{color:var(--ink2)}
 .kcard:hover{border-color:var(--ink2)}
 .kcard:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .kcard[hidden]{display:none}
-/* 허브 '최근 글'은 첫 묶음만 보이고 '더 보기'로 편다(.kfold — 허브 JS 가 거를 때·펼 때 푼다, JS 가 없으면 noscript 가 푼다). */
 .kfold .kcard:nth-child(n+13){display:none}
 .kmore{display:block;width:100%;margin:12px 0 0;padding:14px 12px;text-align:center}
 .kc-chips{display:flex;gap:4px;flex-wrap:wrap}
 .kc-chip{font-size:13px;line-height:1;padding:4px 8px;border-radius:3px;background:var(--paper2);color:var(--ink2)}
 .kc-chip.kc-t{background:var(--mark-bg);color:var(--mark-ink);font-weight:600}
-/* 결론 제목은 세 줄까지 — 두 줄에서 자르니 3열 칸(약 300px)에서 결론 동사('…올랐습니다')가 잘렸다(2026-11-07 디자인 검수). */
 .kc-hook{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
  font-size:16px;font-weight:600;line-height:1.45}
 .kc-key{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:auto}
 .kc-key strong{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em;background:linear-gradient(transparent 58%,var(--mark) 58%);padding:0 2px}
 .kc-key small{font-size:13px;color:var(--muted)}
 .kc-date{font-style:normal;font-size:13px;color:var(--muted)}
-/* 질문 카드 — 허브 '질문으로 찾기'. 질문 오른쪽에 글 수, 아래에 최신 결론(휴대폰 한 줄, 768px 이상 두 줄). 결론은 읽는 글이라
-   14px(2026-11-06 하한 — 13px 였다). */
 .qgrid{display:grid;gap:8px;margin:0 0 24px}
 .qcard{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;padding:12px 16px;
  border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);text-decoration:none}
@@ -221,22 +210,17 @@ footer a{color:var(--ink2)}
 .qcard ul{grid-column:1/-1;list-style:none;margin:2px 0 0;padding:0;font-size:14px;line-height:1.55;color:var(--ink2)}
 .qcard li{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .qcard li+li{display:none}
-/* 지역 칩 — 시도별 한 줄(넘치면 접는다). 허브 JS 가 data-city 로 카드를 거른다. JS 가 없으면 전부 보인다. */
 .cityf{margin:0 0 24px}
 .cf-g{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
 .cf-g em{flex:none;font-style:normal;font-size:13px;line-height:35px;font-weight:600;color:var(--ink2);min-width:3.2em}
 .cf-c{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
 .cf-n{font-size:13px;color:var(--muted);margin:0 0 12px}
-/* 절 제목은 뼈대 h2 와 같은 급(20px/700) — 16px/600 이라 카드 제목과 같은 급이었다(2026-11-07 디자인 검수). */
 .rh2{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.35;margin:0 0 12px}
 @media (min-width:768px){
   .kgrid{grid-template-columns:repeat(3,1fr);gap:16px}
   .qgrid{grid-template-columns:repeat(2,1fr)}
   .qcard li+li{display:-webkit-box}
 }
-/* 지역 거르기 두 단(2026-11-19 대표 결정 '시도 한 줄 + 도시 둘째 줄'): 첫 줄 '전체'·시도 단추, 시도를 누르면 그 시도의 도시 칩
-   줄만 열린다(FILTER_JS 가 .cityf 에 js 를 단다 — JS 가 없으면 시도 단추를 숨기고 도시 칩 줄을 모두 보인다). 휴대폰은 시도 줄을
-   옆으로 밀고 오른쪽 끝을 흐리게 해 더 있다는 단서를 둔다. LIST_CSS(홈 app.css 와 같은 글자) 밖에 둔다 — 칩은 콘텐츠 페이지에만 있다. */
 .cf-s{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .cf-sd small{font-size:13px;margin-left:4px;color:var(--muted)}
 .cf-sd.on small{color:inherit}
@@ -244,8 +228,6 @@ footer a{color:var(--ink2)}
 .cityf.js .cf-g{display:none}
 .cityf.js .cf-g.open{display:flex}
 .cityf.js .cf-g em{display:none}
-/* 휴대폰 목록형 카드(.klist, 같은 날 대표 결정 '촘촘한 목록형'): 칩·날짜 한 줄 → 결론 제목 → 핵심 숫자. 카드 높이가 절반 아래로 줄어
-   한 화면에 5편 안팎이 보인다. 섹션 목록(.ksec)은 질문 칩이 모두 같아 감춘다. 768px 이상은 3열 카드 그대로. */
 @media (max-width:767px){
   .cf-s{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;
    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
@@ -258,10 +240,7 @@ footer a{color:var(--ink2)}
   .klist .kc-key{grid-column:1/-1;margin-top:0;gap:6px}
   .klist .kc-key strong{font-size:17px}
   .klist.ksec .kc-t{display:none}
-  .klist .kcard[hidden]{display:none}   /* 위 grid 가 LIST_CSS 의 .kcard[hidden] 과 같은 급이라 뒤에서 이겼다 — 거른 카드가 그대로 보였다 */
-}
-/* 본문 그림은 단 폭을 넘지 않는다 — 그림 주소를 고친 뒤(2026-10-30) 지도·표 그림이 원본 폭(1,900~2,500px)으로 그려져
-   375px·1280px 모두 페이지가 옆으로 넘쳤다. */
+  .klist .kcard[hidden]{display:none}   }
 .cbody img{display:block;max-width:100%;height:auto;margin:0 0 16px}
 .cchart{margin:0 0 20px;padding:0}
 .cchart-svg{display:block;width:100%;max-width:640px;height:auto;margin:2px 0 0;overflow:visible}
@@ -269,7 +248,6 @@ footer a{color:var(--ink2)}
 .ccard{flex:1 1 30%;min-width:96px;background:var(--paper2);border:1px solid var(--line);
  border-radius:3px;padding:8px 10px}
 .ccard b{display:block;font-size:18px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
-/* 회색 종이(paper2) 위 라벨은 ink2 — muted 는 4.44:1 로 4.5 에 못 미쳤다(2026-11-07 디자인 검수). */
 .ccard span{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
 .cchart figcaption,.clegend{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.55}
 .cfoot3{font-size:14px;font-weight:600;color:var(--ink);margin:4px 0 0;line-height:1.55}
@@ -280,17 +258,11 @@ footer a{color:var(--ink2)}
 .cb{fill:var(--stock);opacity:.5}
 .cb-over{opacity:.85}
 .cb-v{fill:var(--ink);font-size:11px;text-anchor:middle}
-.cb-none{fill:var(--muted)}   /* 입주 예정이 없는 해(CT.NO_MOVEIN) — 막대 없이 자리만 */
-.cb-x{fill:var(--muted);font-size:11px;text-anchor:middle}
+.cb-none{fill:var(--muted)}   .cb-x{fill:var(--muted);font-size:11px;text-anchor:middle}
 .cx-s{text-anchor:start}
 .cx-e{text-anchor:end}
 .cb-rule{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;opacity:.65}
 .cb-rl{fill:var(--muted);font-size:11px}
-/* 그림 글자는 viewBox(640) 단위라 단이 좁아지면 함께 줄어든다 — 375px 에서 11 단위가 5.7px 로 그려졌다(2026-10-31 디자인
-   리뷰 2차). 글 단(.wrap 560 - 좌우 22)은 600px 이상 화면에서 516px 이라 13 단위는 10.5px 였다(2026-11-07 디자인 검수) —
-   기본을 17 단위(516px 에서 13.7px)로 두고 단이 좁아지면 단위를 올린다. 커진 글자가 겹치지 않게 휴대폰은 값을 대표 둘(cb-k)만,
-   막대가 많으면 x 축 이름은 하나 걸러(cb-x2) 적는다. 17 단위 값이 막대 간격에 안 들어가는 그림(cb-dense)은 화면 폭과
-   상관없이 대표 둘만 적는다. 크기 계산은 test_content_review2.test_chart_labels_hold_13px_on_a_phone 이 본다. */
 .cb-v,.cb-x,.cb-rl{font-size:17px}
 @media (max-width:687px){.cb-v:not(.cb-k),.cb-x2{display:none}}
 @media (max-width:580px){.cb-v,.cb-x,.cb-rl{font-size:19px}}
@@ -300,9 +272,7 @@ footer a{color:var(--ink2)}
 @media (max-width:368px){.cb-v,.cb-x,.cb-rl{font-size:29px}}
 @media (max-width:335px){.cb-v,.cb-x,.cb-rl{font-size:32px}}
 .cb-dense .cb-v:not(.cb-k){display:none}
-/* 끝 맞춤한 값이 옆 막대에 걸쳐도 읽히게 종이색 테두리(마지막 막대 값이 한 칸 왼쪽으로 들어온다). */
 .cb-v{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
-/* 꺾은선 눈금(최고·0·최저)과 마지막 값 — 선 위에 놓여도 읽히게 종이색 테두리를 두른다. */
 .cl-t{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
 .cl-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
 .cl{fill:none;stroke:var(--maemae);stroke-width:1.8;stroke-linejoin:round}
@@ -311,15 +281,11 @@ footer a{color:var(--ink2)}
 .cl-dot{fill:var(--maemae)}
 .cmeta{font-size:13px;color:var(--muted);margin:0 0 14px}
 .cmeta a{white-space:nowrap}
-/* 허브·섹션 목록·글의 머리는 왼쪽 정렬 — 뼈대 header 는 가운데라 머리만 가운데, 그 아래 칩·카드·본문은 왼쪽이라 정렬선이
-   두 개였다(2026-11-07 디자인 검수). 허브 제목은 리포트 급(--h1-report), 글 제목은 데스크톱에서 38px(본문 15px 의 2.5배). */
-.hub-head,.post-head{text-align:left;padding:32px 0 8px}
+.hub-head,.post-head{text-align:left}
+.hub-head{padding:32px 0 8px}
 .hub-q .qgrid,.hub-city .cityf{margin-bottom:0}
 .hub-head h1{font-size:var(--h1-report);line-height:1.2}
 @media (min-width:1024px){.post-head h1{font-size:38px}}
-/* 글 머리(2026-11-05 콘텐츠 구조 개편): 질문·지역 눈썹 → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 핵심 숫자 띠 → 본문. */
-.eyebrow{font-size:13px;color:var(--ink2);margin:0 0 8px}
-.eyebrow a{color:var(--ink2);font-weight:600;text-decoration-color:var(--line)}
 .ctldr{background:var(--mark-soft);border-left:3px solid var(--brand);padding:12px 16px;margin:0 0 14px}
 .ctldr b{display:block;font-size:13px;color:var(--brand);margin:0 0 6px}
 .ctldr ol{margin:0;padding:0 0 0 1.3em}
@@ -334,56 +300,41 @@ footer a{color:var(--ink2)}
 .cmore-l{display:flex;gap:8px;flex-wrap:wrap}
 .cmore-l a{flex:1;min-width:200px;border:1px solid var(--line);border-radius:3px;padding:12px 14px;text-decoration:none;color:var(--ink);font-size:14px}
 .cmore-l a span{display:block;font-size:13px;color:var(--muted);margin-bottom:2px}
-/* 글 끝의 첫 행동은 하나만 채운다(.cgo) — 꼬리 상자 넷이 같은 테두리라 무엇을 먼저 누를지 신호가 없었다(2026-11-07 디자인 검수). */
 .cmore-l a.cgo{background:var(--brand);border-color:var(--brand);color:var(--paper);font-size:15px;font-weight:600}
 .cmore-l a.cgo span{color:var(--paper);opacity:.85;font-weight:400}
 .cbody h2{font-size:22px;letter-spacing:-.01em;margin:28px 0 10px}
 .cbody h3{font-size:18px;margin:22px 0 8px}
-/* 본문 링크가 브라우저 기본 파랑이었다(도시 편 '더 보기' 목록 — 뼈대 규칙은 p 안 링크만 잡는다). */
 .cbody a:not([class]){color:var(--ink);text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:3px}
 .cbody a:not([class]):hover{text-decoration-color:var(--ink)}
-/* '※' 로 여는 문단은 표 밑 기준·읽는 법이다. 짧으면 한 줄 각주(14px — 문장이다), 길면 접는다(.cfold): 표 바로 밑에
-   방법론 15줄이 본문 크기로 서서 결과 절을 막았다(2026-11-07 디자인 검수). 원고 글자는 그대로다. */
 .cbody p.cnotep{font-size:14px;line-height:1.7;color:var(--ink2)}
 .cfold{margin:0 0 14px;border-left:2px solid var(--line);padding:0 0 0 12px}
-.cfold summary{font-size:13px;color:var(--ink2);cursor:pointer;padding:6px 0}
+.cfold summary{font-size:13px;color:var(--ink2);cursor:pointer;padding:9px 0;min-height:40px;box-sizing:border-box}
 .cfold summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cbody .cfold p{font-size:14px;line-height:1.7;color:var(--ink2);margin:4px 0 8px}
 .cbody p{font-size:15px;line-height:1.8;margin:0 0 14px}
 .cbody li{font-size:15px;line-height:1.8}
 .cbody blockquote{margin:0 0 14px;padding:10px 14px;background:var(--paper2);border-radius:3px}
 .ctab{overflow-x:auto;margin:0 0 16px;background:linear-gradient(to right,var(--paper) 30%,rgba(255,255,255,0)) left center/24px 100% no-repeat local,linear-gradient(to left,var(--paper) 30%,rgba(255,255,255,0)) right center/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.28),transparent) left center/16px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.28),transparent) right center/16px 100% no-repeat scroll}
-/* ↑ 넘침 표시 — 가로로 밀 것이 남은 쪽 가장자리에 그림자(지표 페이지 .tbl-wrap 과 같은 규칙, 2026-10-30 디자인 리뷰). 2026-11-07 디자인
-   검수: 10px 그림자가 눈에 안 띄어 16px 로 키우고, 첫 열(단지·항목 이름)은 데스크톱에서도 붙여 둔다 — 열이 많은 표(GTX 11열)는
-   960px 로 펴도 넘쳐, 밀면 어느 행인지 놓쳤다. 열이 많은 표(.ctab-wide)는 휴대폰에서 표 밑에 '옆으로 밀기' 한 줄을 단다. */
 .ctab th[scope=row]{position:sticky;left:0;background:var(--paper);z-index:1}
 .ctab-hint{display:none;font-size:13px;color:var(--muted);margin:-10px 0 16px}
-@media (max-width:600px){.ctab-hint{display:block}}
+@media (max-width:600px){html:not(.js) .ctab-hint{display:block}}
 .ctab table{width:100%;border-collapse:collapse;font-size:14px}
 .ctab th,.ctab td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .ctab th[scope=row]{text-align:left;font-weight:500}
 .ctab .tx{text-align:left;white-space:normal;min-width:6em}
-/* 데스크톱은 글을 읽는 단(read, 516px)에 두되 표만 단 밖으로 넓힌다 — 단에 갇혀 11열 표가 한 화면에 안 들어오고 행이
-   88px 로 접혔다(2026-10-31 디자인 리뷰 2차). 표가 좁으면 단 폭 그대로다(min-width:100%), 넓으면 960px 까지 가운데로 편다. */
 @media (min-width:1024px){
   .ctab{width:fit-content;min-width:100%;max-width:min(960px,calc(100vw - 96px));position:relative;left:50%;transform:translateX(-50%)}
 }
 .ctab thead th{border-bottom:1.5px solid var(--ink);font-size:13px;color:var(--muted)}
-.cnote{font-size:13px;color:var(--muted);margin:6px 0 0}
 .csrc{font-size:14px;color:var(--ink2);line-height:1.7}
-/* 목록 글머리표가 단 여백 밖(화면 끝)에 걸렸다 — 뼈대가 padding 을 0 으로 지운다(2026-10-31 디자인 리뷰 2차). */
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
-/* 빵부스러기 링크가 브라우저 기본 파랑이었다(사이트에서 남은 유일한 자리). */
 .crumb a{color:var(--ink2);text-decoration-color:var(--line)}
-/* 본문 그림은 글 위 확대 창(VIEW_JS)으로 열린다 — 표 그림이 휴대폰 단 폭으로 줄어 그림 속 글자가 3~4px 가 됐다. 혼자 선 그림은
-   figure 로 굽고 밑에 그림 이름과 '눌러서 크게 보기'를 단다 — 눌러지는 줄 아무 표시가 없었다(2026-11-07 디자인 검수). */
 .cimg{display:block;margin:0 0 16px}
 .cimg img{margin:0}
 .cfig{margin:0 0 16px}
 .cfig .cimg{margin:0;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .cfig figcaption{font-size:13px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .cbody .cfig figcaption a{color:var(--ink2);text-decoration-color:var(--line);white-space:nowrap}
-/* 그림 확대 창(VIEW_JS) — 어두운 바탕에 그림만. 닫기는 오른쪽 위 44px 단추이고 휴대폰 노치 밑으로 들어가지 않는다. */
 .cview{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;
  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);border:0;background:var(--ink);color:var(--paper)}
 .cview[open]{display:flex;flex-direction:column}
@@ -398,12 +349,10 @@ footer a{color:var(--ink2)}
 html.cview-on{overflow:hidden}
 @media print{.cview{display:none}}
 .csrc li{margin-bottom:3px}
-/* 꼬리 절 사이 간격은 뼈대 section 여백 하나만 — 출처 절과 FAQ 사이가 80px 비어 글이 끝난 것처럼 보였다(2026-11-07 디자인 검수). */
 .csrc-s{padding-bottom:0}
 .cfaq{margin-top:0}
 .cfaq dt{font-weight:600;font-size:15px;margin-top:14px}
 .cfaq dd{margin:6px 0 0;font-size:14.5px;line-height:1.75;color:var(--ink2)}
-/* 이전·다음 글과 섹션 목록은 2급 — 테두리 없이 위아래 선만. 휴대폰은 이전·다음을 한 줄에. */
 .cnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:24px}
 .cnav a{min-width:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 2px;
  text-decoration:none;color:var(--ink2);font-size:14px;line-height:1.5}
@@ -415,34 +364,246 @@ html.cview-on{overflow:hidden}
 .clist b{display:block;font-size:15.5px;font-weight:600;margin-bottom:4px}
 .clist span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.6}
 .clist i{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:5px}
-</style>
-<link rel="stylesheet" href="/desk.css?v=6ea590ec" media="(min-width:1024px)">
+
+:root{--lo:#ff5a4f;--ok:#ffc233;--hi:#3ecf7a;--card:#fff}
+.nb,.nm{white-space:nowrap}
+.post-head{padding:24px 0 6px}
+.post-head .crumb{font-size:13px;line-height:1.6;color:var(--ink2);margin:0 0 8px;padding-right:44px}
+.post-head h1{text-wrap:balance;margin:0}
+.post-head .cmeta{margin:8px 0 0}
+.phead .ctldr,.phead .caud{margin-bottom:12px}
+.pside{margin:0 0 18px}
+.pside .ckey{margin:0}
+.ptoc{display:none}
+.cbody p{text-wrap:pretty}
+.cbody h2{text-wrap:balance;line-height:1.35}
+.cbody h2,.csrc-s h2,.cfaq h2,.place h2{scroll-margin-top:8px}
+.pjump{position:sticky;top:0;z-index:10;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--paper);
+ border-bottom:1px solid var(--line);margin:0 -22px 18px;padding:0 13px}
+.pjump::-webkit-scrollbar{display:none}
+.pjump a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 9px;font-size:14px;color:var(--ink2);text-decoration:none;
+ border-bottom:2px solid transparent;margin-bottom:-1px}
+.pjump a:hover{color:var(--ink)}
+.pjump a[aria-current]{color:var(--brand);font-weight:600;border-bottom-color:var(--brand)}
+.pjump a:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.pjump+.cbody>:first-child{margin-top:0}
+html:has(.pjump){scroll-padding-top:56px}
+.cbody p.cnote,.cnote{font-size:13px;line-height:1.55;color:var(--muted);margin:8px 0 0}
+.cbody .ctab+p.cnote{margin:-8px 0 18px}
+.one{position:relative;border:1px solid var(--line);border-radius:3px;background:var(--card);padding:14px 16px 12px;margin:0}
+.cbody .one{margin:0 0 18px}
+.one figcaption{font-size:15px;font-weight:600;line-height:1.45;margin:0 0 4px}
+.one table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.one .oc-y{width:50px}.one .oc-n{width:78px}.one .oc-p{width:54px}
+.one thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   .one tbody th,.one tbody td{border:0;padding:8px 0;white-space:nowrap;vertical-align:middle;line-height:1.25}
+.one tbody th{font-size:14px;font-weight:600;text-align:left}
+.one tbody th small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
+.one tbody td{font-size:14px;text-align:right}
+.one .ot{position:relative;display:block;height:14px;margin-right:12px;background:var(--paper2)}
+.one .ot i{position:absolute;left:0;top:0;bottom:0}
+.one .ot u{position:absolute;top:-5px;bottom:-5px;border-left:2px solid var(--ink);margin-left:-2px}
+.one .op{font-size:16px;font-weight:700}
+.one .oe{color:var(--ink2)}
+.one p{margin:0}
+.one .ototal{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;border-top:1px solid var(--line);margin:6px 0 0;padding:9px 0 0;font-size:14px;line-height:1.5}
+.one .ototal strong{font-size:20px;font-weight:700;background:linear-gradient(transparent 58%,var(--mark) 58%);padding:0 2px}
+.one .oext{font-size:13px;line-height:1.55;color:var(--ink2);margin:6px 0 0}
+.one .oleg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:1.55;color:var(--ink2);margin:8px 0 0}
+.oleg i,.cleg i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+.oleg .ok-l{flex-basis:100%}
+.one .cnote{margin:4px 0 0}
+.lo{background:var(--lo)}.ok{background:var(--ok)}.hi{background:var(--hi)}
+.price{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:3px;background:var(--card);margin:0 0 14px}
+.price div{padding:10px 12px;border-left:1px solid var(--line);min-width:0}
+.price div:first-child{border-left:0}
+.price dt{font-size:13px;line-height:1.5;color:var(--ink2)}
+.price dd{margin:0}
+.price dd b{display:block;font-size:20px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.price dd span{display:block;font-size:13px;line-height:1.4;color:var(--ink2)}
+@media (max-width:359px){.price div{padding:9px 8px}.price dd b{font-size:18px}}
+.kv-h{font-size:14px;font-weight:600;margin:0 0 6px}
+.cbody p.kv-h{font-size:14px;margin:0 0 6px}
+.kv{margin:0 0 18px;border-top:1.5px solid var(--ink)}
+.kv div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:0 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv dt{font-size:14px;line-height:1.6;color:var(--ink2)}
+.kv dd{margin:0;font-size:15px;font-weight:600;line-height:1.5}
+.kv.kv-t dd{font-weight:400}
+.kv dd small{display:block;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink2)}
+@media (min-width:600px){.kv div{grid-template-columns:150px minmax(0,1fr)}}
+.cbody .step{list-style:none;margin:0 0 18px;padding:0}
+.cbody .step li{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 14px;padding:0 0 14px 22px;font-size:15px;line-height:1.5}
+.step li::before{content:"";position:absolute;left:3px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--brand)}
+.step li::after{content:"";position:absolute;left:8px;top:19px;bottom:-4px;border-left:2px solid var(--brand)}
+.cbody .step li:last-child{padding-bottom:2px}
+.step li:last-child::after{display:none}
+.step li.next::before{background:var(--paper);border:2px solid var(--muted);box-sizing:border-box}
+.step .st{color:var(--ink2);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+.step .sb{font-weight:600;min-width:0}
+.step li.next .sb{font-weight:400}
+@media (min-width:600px){.cbody .step li{grid-template-columns:132px minmax(0,1fr)}}
+.step em{font-style:normal;font-size:13px;font-weight:600;line-height:1.4;color:var(--brand);border:1px solid var(--brand);border-radius:3px;padding:0 6px;margin-left:8px;white-space:nowrap}
+.ctab thead th{white-space:normal;line-height:1.4}
+@media (max-width:374px){.ctab:not(.rt) td,.ctab:not(.rt) .nm{white-space:normal}}
+.ctab.rt th,.ctab.rt td{white-space:normal;line-height:1.45;padding:8px 7px}
+.ctab.rt thead th{vertical-align:bottom}
+.ctab.rt thead th:first-child{text-align:left}
+.ctab.rt td em{display:block;font-style:normal;font-size:13px;color:var(--ink2)}
+.ctab.rt th small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
+.ctab.rt .hs,.ctab.rt .dup{display:none}
+@media (min-width:601px){
+  .ctab.rt th[scope=row]{min-width:6.5em}
+  .ctab.rt td{min-width:3.2em}
+  .ctab.cards td{min-width:5.2em}
+  .ctab.many .k1 .nw,.ctab.many .k2 .nw,.ctab.tight.many th[scope=row]{white-space:nowrap}
+  .ctab.many .k1 em,.ctab.many .k2 em{white-space:normal}
+  .ctab.tight.many th,.ctab.tight.many td{padding:8px 5px}
+}
+@media (min-width:601px) and (max-width:1023px){.ctab.rt{position:relative;left:50%;transform:translateX(-50%);width:calc(100vw - 44px);max-width:960px}}
+@media (min-width:1024px){.ctab.tight.many{width:min(960px,calc(100vw - 96px))}}
+.rt-b{display:none}
+@media (max-width:600px){
+  .ctab th[scope=row]{white-space:normal;overflow-wrap:anywhere;min-width:4.5em}
+  .ctab .tx{overflow-wrap:anywhere;min-width:5em}
+  .ctab .nb{white-space:normal}
+  .ctab.cards,.js .ctab.tight{overflow:visible;background:none}
+  .ctab.cards table,.ctab.cards tbody,.js .ctab.tight table,.js .ctab.tight thead,.js .ctab.tight tbody{display:block}
+  .ctab.cards thead{display:none}
+  .ctab.cards tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;border:1px solid var(--line);border-radius:3px;background:var(--card);padding:12px 14px;margin:0 0 10px}
+  .ctab.cards th[scope=row],.js .ctab.tight th[scope=row]{position:static;background:none;border:0;padding:0;text-align:left;white-space:normal;min-width:0}
+  .ctab.cards th[scope=row]{grid-column:1/-1;display:block;font-size:16px;font-weight:600}
+  .ctab.cards td{display:block;border:0;padding:0;text-align:left;white-space:normal;min-width:0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ctab.cards td::before{content:attr(data-th);display:block;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink2)}
+  .ctab.rt td em{font-weight:400;white-space:normal}
+  .js .ctab.tight thead tr,.js .ctab.tight tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 100px 100px 14px;gap:0 6px}
+  .js .ctab.tight.cash thead tr,.js .ctab.tight.cash tbody tr{grid-template-columns:minmax(0,1fr) 98px 84px 14px}
+  .ctab.rt th .nb{white-space:normal}
+  .js .ctab.tight thead tr{border-bottom:1.5px solid var(--ink);padding:0 0 6px;align-items:end}
+  .js .ctab.tight thead th{border:0;padding:0;text-align:right;white-space:normal;line-height:1.35}
+  .js .ctab.tight thead th.kn{text-align:left}
+  .js .ctab.tight thead th.kx,.js .ctab.tight tbody td.kx,.js .ctab.tight .hl{display:none}
+  .js .ctab.tight .hs{display:inline}
+  .js .ctab.tight .dup{display:block}
+  .js .ctab.tight .k1{grid-column:2;grid-row:1}
+  .js .ctab.tight .k2{grid-column:3;grid-row:1}
+  .js .ctab.tight tbody tr{position:relative;align-items:center;border-bottom:1px solid var(--line);padding:9px 0;min-height:48px}
+  .js .ctab.tight tbody tr::after{content:"";grid-column:4;grid-row:1;justify-self:end;margin-right:3px;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px)}
+  .js .ctab.tight th[scope=row]{grid-column:1;grid-row:1;display:block;font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;z-index:auto}
+  .js .ctab.tight td{display:block;border:0;padding:0;text-align:right;white-space:normal;min-width:0;font-size:15px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums}
+  .js .ctab.tight td em{font-size:13px;letter-spacing:-.01em}
+  .js .ctab.tight .k1 .md,.js .ctab.tight .k2 .md,.js .ctab.tight tr:not(.open) .cnt{display:none}
+  .js .ctab.tight tr.open{gap:8px 6px;background:var(--card);margin:0 -10px;padding:9px 10px 12px;border:1px solid var(--line);border-radius:3px}
+  .js .ctab.tight tr.open::after{transform:rotate(225deg) translate(-2px,-2px)}
+  .js .ctab.tight tr.open td.kx{display:grid;grid-column:1/-1;grid-template-columns:132px minmax(0,1fr);gap:0 10px;text-align:left;font-size:14px;line-height:1.5}
+  .js .ctab.tight tr.open td.kx::before{content:attr(data-th);font-size:13px;font-weight:400;line-height:1.6;color:var(--ink2)}
+  .js .ctab.tight tr.open td.kx em{display:inline;margin-left:4px}
+  .js .ctab.tight .rt-b{display:block;position:absolute;inset:0;width:100%;min-height:44px;border:0;padding:0;background:none;cursor:pointer}
+  .js .ctab.tight .rt-b:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+}
+.place{border-top:1px solid var(--line);margin:32px 0 0;padding:20px 0 0}
+.place h2{font-size:20px;margin:0 0 2px;line-height:1.35}
+.place h3{font-size:15px;font-weight:600;margin:18px 0 0}
+.place .pl-s{font-size:13px;line-height:1.6;color:var(--ink2);margin:0}
+.pl-x{position:relative;height:72px;margin:8px 4px 0}
+.pl-b{position:absolute;left:0;right:0;top:34px;height:8px;background:linear-gradient(90deg,var(--lo) 0 var(--a),var(--ok) var(--a) var(--b),var(--hi) var(--b))}
+.pl-x>i{position:absolute;top:30px;width:2px;height:16px;margin-left:-1px;background:rgba(19,30,36,.45)}
+.pl-m{position:absolute;top:26px;width:6px;height:24px;margin-left:-3px;background:var(--ink);box-shadow:0 0 0 2px var(--paper)}
+.pl-l{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:600;line-height:1.4}
+.pl-l.pl-a{transform:none;margin-left:-3px}.pl-l.pl-z{transform:translateX(-100%);margin-left:3px}
+.pl-x small{position:absolute;top:52px;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.4;color:var(--ink2)}
+.pl-x small.pl-0{transform:none}.pl-x small.pl-9{left:auto;right:0;transform:none}
+.near{list-style:none;margin:4px 0 0;padding:0}
+.near a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:15px}
+.near li:last-child a{border-bottom:0}
+.near a:hover span{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.near a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.near i{font-style:normal;font-size:13px;color:var(--ink2);margin-left:4px}
+.near b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.near s{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;text-decoration:none}
+.cf-one{margin:0 0 16px}
+.cmp-t{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 8px}
+.cseg{display:inline-flex;border:1px solid var(--line);border-radius:3px;background:var(--card);overflow:hidden}
+.cseg button{border:0;border-left:1px solid var(--line);background:none;min-height:40px;padding:0 14px;font:inherit;font-size:14px;color:var(--ink2);cursor:pointer}
+.cseg button:first-child{border-left:0}
+.cseg .on{background:var(--brand);color:var(--paper);font-weight:600}
+.cseg button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.cleg{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:0}
+table.ct{table-layout:fixed;font-variant-numeric:tabular-nums}
+.ct .cy{width:56px}
+.ct thead th{position:sticky;top:0;z-index:2;background:var(--paper);text-align:center;padding:8px 0;cursor:default}
+.ct thead th:first-child{text-align:left}
+.ct .g th{font-size:15px;font-weight:700;text-align:left;padding:18px 0 6px;border-bottom:1px solid var(--line)}
+.ct .g i{font-style:normal;font-weight:400;font-size:13px;color:var(--ink2);margin-left:6px}
+.ct tbody td,.ct tbody th[scope=row]{padding:9px 0;vertical-align:middle;text-align:center;white-space:normal}
+.ct tbody th[scope=row]{text-align:left}
+.ct a{display:block;min-height:40px;text-decoration:none;color:var(--ink);padding-right:10px}
+.ct a b{display:block;font-size:16px;font-weight:600;line-height:1.35}
+.ct a span{font-size:14px;line-height:1.45;color:var(--ink2)}
+.ct .cs{display:block}
+.ct .ctl{display:none;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ct.ct-new .cs{display:none}
+.ct.ct-new .ctl{display:-webkit-box}
+.ct a:hover b{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.ct a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ct .zn{display:none}
+.ct .flat .zn{display:inline;font-style:normal;font-weight:400;font-size:13px;color:var(--ink2);margin-left:6px}
+.pc{display:inline-block;min-width:48px;padding:6px 0;font-size:14px;font-weight:600;line-height:1.3;color:var(--ink)}
+.pc.lo{background:rgba(255,90,79,.26)}.pc.ok{background:rgba(255,194,51,.34)}.pc.hi{background:rgba(62,207,122,.30)}
+.pc sup{font-size:13px;line-height:0}
+.ct-n{color:var(--muted)}
+.cmp .cnote{margin:10px 0 0}
+@media (min-width:768px){
+  .ct .cy{width:96px}
+  .ct a{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:14px}
+  .ct .cs{display:none}
+  .ct .ctl{display:-webkit-box;-webkit-line-clamp:1;font-size:15px}
+  .ct tbody td,.ct tbody th[scope=row]{padding:6px 0}
+}
+@media (min-width:1024px){.ct thead th{top:52px}.pjump{top:52px}html:has(body[data-desk] .pjump){scroll-padding-top:112px}}
+@media (min-width:1200px){html:has(body[data-desk=post] .pjump){scroll-padding-top:76px}}
+@media print{.pjump,.ptoc,.rt-b,.cseg,.cf-one{display:none!important}}
+</style><script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="/desk.css?v=13bc0122" media="(min-width:1024px)">
 </head>
-<body data-desk="read">
+<body data-desk="post">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
-<header class="post-head"><div class="wrap"><nav class="crumb"><a href="/">아공맵</a> › <a href="/reports/">콘텐츠</a> › <a href="/city/">도시 입주물량</a></nav><p class="eyebrow"><a href="/city/">내 동네, 앞으로 입주 얼마나?</a> · 용인</p><h1>용인 2027년 입주는 적정물량의 60%, 그마저 처인구에 몰립니다</h1><p class="cmeta">2026년 10월 27일 작성 · 2026년 12월 2일 갱신 · <a href="/about/">아공맵 운영팀</a></p></div></header>
-<main id="main"><section><div class="wrap"><div class="ctldr"><b>3줄 요약</b><ol><li>2027년 용인 입주는 5,229세대로 적정물량의 60%입니다</li><li>2028년도 적정물량의 60%이고 반도체 클러스터 단지들은 모두 처인구입니다</li><li>수지·기흥 신축 부족은 그대로라 용인 오름세는 2029년까지 이어집니다</li></ol></div><p class="caud"><b>이 글이 맞는 분</b>2027~2029년 용인 수지·기흥 매매·전세 시점을 재는 실수요자</p><div class="ckey"><strong>5,229세대</strong><span>2027년 입주</span></div><div class="cbody"><p>용인 수지구 아파트 매매가는 95주 연속 상승(11월 23일 조사), 기흥구는 63주 연속 상승(11월 23일 조사)입니다. 2027년 용인 입주 물량은 5,229세대로, 한 해 적정물량의 60%입니다.</p>
-<figure class="cchart"><div class="ccards"><div class="ccard"><b>60%</b><span>적정물량 대비</span></div></div><svg viewBox="0 0 640 210" role="img" aria-label="용인 연도별 입주 물량 막대그래프. 2026년 820세대, 2027년 5,229세대, 2028년 5,252세대, 2029년 1,730세대, 2030년 595세대. 한 해 적정물량은 8,715세대. 3년 합계(2027~2029년) 12,211세대 · 적정물량 대비 47%." class="cchart-svg"><rect x="120.0" y="156.8" width="72.0" height="13.2" class="cb"/><text x="156.0" y="152.8" class="cb-v">820</text><text x="156.0" y="202" class="cb-x">2026</text><rect x="202.0" y="86.0" width="72.0" height="84.0" class="cb"/><text x="238.0" y="82.0" class="cb-v">5,229</text><text x="238.0" y="202" class="cb-x">2027</text><rect x="284.0" y="85.6" width="72.0" height="84.4" class="cb"/><text x="320.0" y="81.6" class="cb-v cb-k">5,252</text><text x="320.0" y="202" class="cb-x">2028</text><rect x="366.0" y="142.2" width="72.0" height="27.8" class="cb"/><text x="402.0" y="138.2" class="cb-v">1,730</text><text x="402.0" y="202" class="cb-x">2029</text><rect x="448.0" y="160.4" width="72.0" height="9.6" class="cb"/><text x="484.0" y="156.4" class="cb-v cb-k">595</text><text x="484.0" y="202" class="cb-x">2030</text><line x1="6" y1="30.0" x2="634" y2="30.0" class="cb-rule"/><text x="632" y="26.0" class="cb-rl cx-e">적정 8,715세대</text></svg><figcaption>용인 해마다 입주 물량 · 한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 2028년 6월 입주분까지 공개된 목록(12/2 조사)</figcaption><p class="cfoot3">3년 합계(2027~2029년) 12,211세대 · 적정물량 대비 47%</p></figure>
-<div class="ctab"><table><thead><tr><th scope="col" class="tx">연도</th><th scope="col">세대</th><th scope="col">적정물량 대비</th></tr></thead><tbody><tr><th scope="row">2026</th><td>820</td><td>9%</td></tr><tr><th scope="row">2027</th><td>5,229</td><td>60%</td></tr><tr><th scope="row">2028</th><td>5,252</td><td>60%</td></tr><tr><th scope="row">2029</th><td>1,730</td><td>20%</td></tr><tr><th scope="row">2030</th><td>595</td><td>7%</td></tr></tbody></table><p class="cnote">한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 적정물량 8,715세대(인구 ÷ 2.5 × 2%, 인구 2026년 10월)</p></div>
-<h2>용인 2027년에는 어느 구에 입주하나요</h2>
-<div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">처인구</th><td>5,164</td></tr><tr><th scope="row">수지구</th><td>65</td></tr><tr><th scope="row">합계</th><td>5,229</td></tr></tbody></table><p class="cnote">한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 2028년 6월 입주분까지 공개된 목록(12/2 조사)</p></div>
-<div class="ctab"><table><thead><tr><th scope="col" class="tx">입주 예정</th><th scope="col" class="tx">단지(구)</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">27.3</th><td class="tx">두산위브더제니스 센트럴 용인 (처인구)</td><td>568</td></tr><tr><th scope="row">27.3</th><td class="tx">역북 서희스타힐스 프라임시티 (처인구)</td><td>912</td></tr><tr><th scope="row">27.7</th><td class="tx">용인 둔전역 에피트 (처인구)</td><td>1,275</td></tr><tr><th scope="row">27.8</th><td class="tx">마평동 734-1번지 일원 공동주택{LH매입임대] (처인구)</td><td>68</td></tr><tr><th scope="row">27.8</th><td class="tx">용인 푸르지오 원클러스터 1단지 (처인구)</td><td>1,681</td></tr><tr><th scope="row">27.12</th><td class="tx">동천동 462-4번지 공동주택 신축공사[LH매입임대] (수지구)</td><td>65</td></tr><tr><th scope="row">27.12</th><td class="tx">힐스테이트 용인마크밸리 (처인구)</td><td>660</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
+<header class="post-head"><div class="wrap"><nav class="crumb" aria-label="위치"><a href="/reports/">콘텐츠</a> › <a href="/city/">도시 입주물량</a> › 용인</nav><h1>용인 2027년 입주는 적정물량의 60%, 그마저 처인구에 몰립니다</h1><p class="cmeta">2026년 10월 27일 작성 · 2026년 12월 2일 갱신 · <a href="/about/">아공맵 운영팀</a></p></div></header>
+<main id="main"><section class="post"><div class="wrap pgrid"><div class="phead"><div class="ctldr"><b>3줄 요약</b><ol><li>2027년 용인 입주는 5,229세대로 적정물량의 <span class="nb">60%입니다</span></li><li>2028년도 적정물량의 <span class="nb">60%이고</span> 반도체 클러스터 단지들은 모두 처인구입니다</li><li><span class="nb">수지·기흥</span> 신축 부족은 그대로라 용인 오름세는 2029년까지 이어집니다</li></ol></div><p class="caud"><b>이 글이 맞는 분</b><span class="nb">2027~2029년</span> 용인 <span class="nb">수지·기흥</span> <span class="nb">매매·전세</span> 시점을 재는 실수요자</p></div><aside class="pside" aria-label="한눈에"><figure class="one"><figcaption>용인 해마다 입주, 한 해 적정물량 대비</figcaption><table><colgroup><col class="oc-y"><col><col class="oc-n"><col class="oc-p"></colgroup><thead><tr><th scope="col">연도</th><td></td><th scope="col">입주</th><th scope="col">적정물량 대비</th></tr></thead><tbody><tr><th scope="row">2027</th><td class="ob" aria-hidden="true"><span class="ot"><i class="lo" style="width:60.0%"></i><u style="left:100.0%"></u></span></td><td>5,229세대</td><td class="op">60%</td></tr><tr><th scope="row">2028</th><td class="ob" aria-hidden="true"><span class="ot"><i class="lo" style="width:60.0%"></i><u style="left:100.0%"></u></span></td><td>5,252세대</td><td class="op">60%</td></tr><tr><th scope="row">2029</th><td class="ob" aria-hidden="true"><span class="ot"><i class="lo" style="width:20.0%"></i><u style="left:100.0%"></u></span></td><td>1,730세대</td><td class="op">20%</td></tr></tbody></table><p class="ototal"><span>3년 합계 <span class="nb">12,211세대</span></span><span>적정물량의 <strong>47%</strong></span></p><p class="oext">그 밖에 공개된 입주: <span class="nb">2026년 12월 820세대</span> · <span class="nb">2030년 595세대</span></p><p class="oleg"><span class="ok-l">세로선은 한 해 적정물량 8,715세대</span><span><i class="lo"></i>70% 미만</span><span><i class="ok"></i>70~130%</span><span><i class="hi"></i>130% 초과</span></p><p class="cnote">적정물량은 인구 ÷ 2.5 × 2%(인구 2026년 10월)<br>한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 2028년 6월 입주분까지 공개된 목록(12/2 조사)</p></figure><nav class="ptoc" aria-label="목차"><ol><li><a href="#s1">용인 2027년에는 어느 구에 입주하나요</a></li><li><a href="#s2">용인 2028년에는 어느 단지가 입주하나요</a></li><li><a href="#s3">최근 청약한 용인 아파트는 어디인가요</a></li><li><a href="#s4">용인 아파트값은 오르고 있나요</a></li><li><a href="#s5">용인 집값은 앞으로 어떻게 될까요</a></li><li><a href="#s6">고른 기준</a></li><li><a href="#src">숫자의 출처</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#place">경기 27곳 가운데 용인</a></li></ol></nav></aside><div class="pbody"><nav class="pjump" aria-label="이 글의 절"><a href="#s1">2027년 구별</a><a href="#s2">2028년 입주</a><a href="#s3">청약</a><a href="#s4">시세</a><a href="#s5">전망</a><a href="#s6">기준</a><a href="#src">출처</a><a href="#faq">질문</a><a href="#place">비교</a></nav><div class="cbody"><p>용인 수지구 아파트 매매가는 95주 연속 상승(11월 23일 조사), 기흥구는 63주 연속 상승(11월 23일 <span class="nb">조사)입니다</span>. 2027년 용인 입주 물량은 5,229세대로, 한 해 적정물량의 <span class="nb">60%입니다</span>.</p>
+<h2 id="s1">용인 2027년에는 어느 구에 입주하나요</h2>
+<div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">처인구</th><td>5,164</td></tr><tr><th scope="row">수지구</th><td>65</td></tr><tr><th scope="row">합계</th><td>5,229</td></tr></tbody></table></div><p class="cnote">한국부동산원 입주예정물량정보 · 청약홈 분양정보 · 2028년 6월 입주분까지 공개된 목록(12/2 조사)</p>
+<div class="ctab"><table><thead><tr><th scope="col" class="tx">입주 예정</th><th scope="col" class="tx">단지(구)</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">27.3</th><td class="tx">두산위브더제니스 센트럴 용인 (처인구)</td><td>568</td></tr><tr><th scope="row">27.3</th><td class="tx">역북 서희스타힐스 프라임시티 (처인구)</td><td>912</td></tr><tr><th scope="row">27.7</th><td class="tx">용인 둔전역 에피트 (처인구)</td><td>1,275</td></tr><tr><th scope="row">27.8</th><td class="tx">마평동 734-1번지 일원 공동주택{LH매입임대] (처인구)</td><td>68</td></tr><tr><th scope="row">27.8</th><td class="tx">용인 푸르지오 원클러스터 1단지 (처인구)</td><td>1,681</td></tr><tr><th scope="row">27.12</th><td class="tx">동천동 462-4번지 공동주택 신축공사[LH매입임대] (수지구)</td><td>65</td></tr><tr><th scope="row">27.12</th><td class="tx">힐스테이트 용인마크밸리 (처인구)</td><td>660</td></tr></tbody></table></div>
 <p>가장 많이 들어오는 달은 2027년 8월 1,749세대이고, 분양 단지는 모두 처인구입니다.</p>
-<h2>용인 2028년에는 어느 단지가 입주하나요</h2>
-<div class="ctab"><table><thead><tr><th scope="col" class="tx">입주 예정</th><th scope="col" class="tx">단지(구)</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">28.2</th><td class="tx">용인 푸르지오 원클러스터 2단지 (처인구)</td><td>1,804</td></tr><tr><th scope="row">28.2</th><td class="tx">용인 푸르지오 원클러스터 3단지 (처인구)</td><td>239</td></tr><tr><th scope="row">28.3</th><td class="tx">용인 플랫폼시티 라온프라이빗 아르디에 (기흥구)</td><td>238</td></tr><tr><th scope="row">28.6</th><td class="tx">중앙하이츠구성플랫폼시티 (기흥구)</td><td>130</td></tr><tr><th scope="row">28.10</th><td class="tx">용인 고림 동문 디 이스트 (처인구)</td><td>350</td></tr><tr><th scope="row">28.12</th><td class="tx">용인 푸르지오 원클러스터파크 (처인구)</td><td>710</td></tr><tr><th scope="row">28.12</th><td class="tx">용인 푸르지오 클루센트 (처인구)</td><td>784</td></tr><tr><th scope="row">28.12</th><td class="tx">클러스터용인 경남아너스빌 (처인구)</td><td>997</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
-<h2>최근 청약한 용인 아파트는 어디인가요</h2>
+<h2 id="s2">용인 2028년에는 어느 단지가 입주하나요</h2>
+<div class="ctab"><table><thead><tr><th scope="col" class="tx">입주 예정</th><th scope="col" class="tx">단지(구)</th><th scope="col">세대</th></tr></thead><tbody><tr><th scope="row">28.2</th><td class="tx">용인 푸르지오 원클러스터 2단지 (처인구)</td><td>1,804</td></tr><tr><th scope="row">28.2</th><td class="tx">용인 푸르지오 원클러스터 3단지 (처인구)</td><td>239</td></tr><tr><th scope="row">28.3</th><td class="tx">용인 플랫폼시티 라온프라이빗 아르디에 (기흥구)</td><td>238</td></tr><tr><th scope="row">28.6</th><td class="tx">중앙하이츠구성플랫폼시티 (기흥구)</td><td>130</td></tr><tr><th scope="row">28.10</th><td class="tx">용인 고림 동문 디 이스트 (처인구)</td><td>350</td></tr><tr><th scope="row">28.12</th><td class="tx">용인 푸르지오 원클러스터파크 (처인구)</td><td>710</td></tr><tr><th scope="row">28.12</th><td class="tx">용인 푸르지오 클루센트 (처인구)</td><td>784</td></tr><tr><th scope="row">28.12</th><td class="tx">클러스터용인 경남아너스빌 (처인구)</td><td>997</td></tr></tbody></table></div>
+<h2 id="s3">최근 청약한 용인 아파트는 어디인가요</h2>
 <p>2026년 7월부터 10월까지 청약을 마친 단지는 세 곳입니다.</p>
 <ul><li>용인 양지 서희스타힐스 하이뷰 조합원 취소분(처인구 48세대) · 1순위 10월 13일 · 입주 2030년 9월</li><li>용인반도체클러스터 동일하이빌 파크밸리 D1-1블록(처인구 589세대) · 1순위 8월 20일 · 입주 2029년 1월</li><li>역북 서희스타힐스 프라임시티 조합원 취소분(처인구 5세대) · 1순위 7월 27일 · 입주 2027년 3월</li></ul>
-<p>세 곳 모두 처인구이고, 이 기간 수지·기흥에서는 공고가 없었습니다.</p>
-<h2>용인 아파트값은 오르고 있나요</h2>
-<figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="용인 수지구 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.35%, 전세 최신 +0.19%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="150.0" x2="632" y2="150.0" class="cl-zero"/><path d="M8.0 114.5 L33.0 122.0 L57.9 73.3 L82.9 83.6 L107.8 98.7 L132.8 81.3 L157.8 73.6 L182.7 62.3 L207.7 84.5 L232.6 88.3 L257.6 98.6 L282.6 98.2 L307.5 34.0 L332.5 87.6 L357.4 99.6 L382.4 113.0 L407.4 105.4 L432.3 115.8 L457.3 118.1 L482.2 89.9 L507.2 95.9 L532.2 90.7 L557.1 99.3 L582.1 87.1 L607.0 74.1 L632.0 89.0" class="cl cl-ma"/><circle cx="632.0" cy="89.0" r="2.5" class="cl-dot"/><path d="M8.0 127.8 L33.0 117.8 L57.9 107.9 L82.9 118.3 L107.8 120.3 L132.8 113.5 L157.8 119.4 L182.7 137.9 L207.7 140.2 L232.6 123.6 L257.6 130.4 L282.6 130.1 L307.5 123.4 L332.5 127.9 L357.4 126.7 L382.4 128.0 L407.4 138.6 L432.3 140.1 L457.3 142.9 L482.2 127.0 L507.2 131.5 L532.2 98.1 L557.1 115.9 L582.1 110.3 L607.0 123.7 L632.0 117.7" class="cl cl-je"/><circle cx="632.0" cy="117.7" r="2.5" class="cl-dot"/><text x="10" y="145.0" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+0.66%</text><text x="626.0" y="81.0" class="cb-v cb-k cx-e cl-t">+0.35%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>용인 수지구 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
-<div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">용인 기흥구</th><td>+0.52%</td><td>+0.33%</td></tr><tr><th scope="row">용인 수지구</th><td>+0.35%</td><td>+0.19%</td></tr><tr><th scope="row">용인 처인구</th><td>+0.05%</td><td>+0.11%</td></tr></tbody></table><p class="cnote">출처는 위와 같습니다</p></div>
-<h2>용인 집값은 앞으로 어떻게 될까요</h2>
-<p>용인은 처인구와 수지·기흥을 나눠 봐야 합니다. 2027~2028년에 들어오는 아파트는 거의 다 처인구이고, 두 해 동안 수지구에 잡힌 것은 매입임대 한 곳입니다. 수지구의 다음 새 아파트는 2029년 2월 수지자이 에디시온입니다.</p>
-<p>저는 처인구가 2027년 8월 원클러스터 1단지와 2028년 12월 세 단지가 들어올 때 쉬어 간다고 봅니다. 수지와 기흥은 그 물량과 거리가 멉니다. 수지구 전세는 64주 연속 상승(11월 23일 조사), 기흥구 전세는 81주 연속 상승(11월 23일 조사)입니다.</p>
-<p>2029년은 용인 전체로도 적정물량의 20%입니다. 저는 수지·기흥의 오름세가 2029년까지 이어진다고 봅니다. 처인구의 새 아파트로 옮겨 가는 사람이 얼마나 되는지에 따라 두 지역 전세의 속도는 달라질 수 있습니다.</p>
-<h2>고른 기준</h2>
-<ul><li>입주 물량: 한국부동산원 입주예정물량정보와 청약홈 입주자 모집 공고의 공급 세대를 더했습니다. 청약 공고로 채운 단지는 일반·특별공급 세대만 셉니다.</li></ul></div><section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc"><li>한국부동산원 입주예정물량정보</li><li>청약홈 분양정보(입주자 모집 공고)</li><li>KOSIS 주민등록인구</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2>자주 묻는 질문</h2><dl><dt>2027년 용인 아파트 입주 물량은 얼마나 되나요</dt><dd>5,229세대로, 용인 인구로 잡은 한 해 적정물량(8,715세대)의 60%입니다.</dd><dt>용인에서 입주가 가장 몰리는 달은 언제인가요</dt><dd>2028년 12월 2,491세대입니다.</dd><dt>용인 아파트 주간 시세는 어디서 보나요</dt><dd>아공맵 경기 리포트의 시군구 주간·월간 시세 표에서 한국부동산원 주간 아파트가격동향을 매주 확인할 수 있습니다.</dd></dl></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week"><span>시세 지도</span>용인 주간 시세</a></div></section><div class="cnav"><a class="cnav-p" href="/city/uijeongbu-2027-moveins/"><span>이전 글</span>의정부 2028년 입주는 적정물량의 15%, 조정은 2027년 가을 한 번입니다</a><a class="cnav-n" href="/city/cheongju-2027-moveins/"><span>다음 글</span>청주 2027년 입주는 적정물량의 141%, 흥덕구 전세가 먼저 눌립니다</a><a class="cnav-hub" href="/city/"><span>이 질문의 글 모두</span>내 동네, 앞으로 입주 얼마나?</a></div></div></section>
+<p>세 곳 모두 처인구이고, 이 기간 <span class="nb">수지·기흥에서는</span> 공고가 없었습니다.</p>
+<h2 id="s4">용인 아파트값은 오르고 있나요</h2>
+<figure class="cchart"><svg viewBox="0 0 640 190" role="img" aria-label="용인 수지구 최근 26주 주간 변동률 꺾은선. 매매 최신 +0.35%, 전세 최신 +0.19%." class="cchart-svg"><line x1="8" y1="34.0" x2="632" y2="34.0" class="cl-grid"/><line x1="8" y1="150.0" x2="632" y2="150.0" class="cl-zero"/><path d="M8.0 114.5 L33.0 122.0 L57.9 73.3 L82.9 83.6 L107.8 98.7 L132.8 81.3 L157.8 73.6 L182.7 62.3 L207.7 84.5 L232.6 88.3 L257.6 98.6 L282.6 98.2 L307.5 34.0 L332.5 87.6 L357.4 99.6 L382.4 113.0 L407.4 105.4 L432.3 115.8 L457.3 118.1 L482.2 89.9 L507.2 95.9 L532.2 90.7 L557.1 99.3 L582.1 87.1 L607.0 74.1 L632.0 89.0" class="cl cl-ma"/><circle cx="632.0" cy="89.0" r="2.5" class="cl-dot"/><path d="M8.0 127.8 L33.0 117.8 L57.9 107.9 L82.9 118.3 L107.8 120.3 L132.8 113.5 L157.8 119.4 L182.7 137.9 L207.7 140.2 L232.6 123.6 L257.6 130.4 L282.6 130.1 L307.5 123.4 L332.5 127.9 L357.4 126.7 L382.4 128.0 L407.4 138.6 L432.3 140.1 L457.3 142.9 L482.2 127.0 L507.2 131.5 L532.2 98.1 L557.1 115.9 L582.1 110.3 L607.0 123.7 L632.0 117.7" class="cl cl-je"/><circle cx="632.0" cy="117.7" r="2.5" class="cl-dot"/><text x="10" y="145.0" class="cb-x cx-s cl-t">0</text><text x="10" y="29.0" class="cb-x cx-s cl-t">+0.66%</text><text x="626.0" y="81.0" class="cb-v cb-k cx-e cl-t">+0.35%</text><text x="10" y="183" class="cb-x cx-s">6/1</text><text x="630" y="183" class="cb-x cx-e">11/23</text></svg><p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p><figcaption>용인 수지구 최근 26주 변동률 · 한국부동산원 주간 아파트가격동향 · 11/23 조사 · 전주 대비 변동률</figcaption></figure>
+<div class="ctab"><table><thead><tr><th scope="col" class="tx">지역</th><th scope="col">매매</th><th scope="col">전세</th></tr></thead><tbody><tr><th scope="row">용인 기흥구</th><td>+0.52%</td><td>+0.33%</td></tr><tr><th scope="row">용인 수지구</th><td>+0.35%</td><td>+0.19%</td></tr><tr><th scope="row">용인 처인구</th><td>+0.05%</td><td>+0.11%</td></tr></tbody></table></div>
+<h2 id="s5">용인 집값은 앞으로 어떻게 될까요</h2>
+<p>용인은 처인구와 <span class="nb">수지·기흥을</span> 나눠 봐야 합니다. <span class="nb">2027~2028년에</span> 들어오는 아파트는 거의 다 처인구이고, 두 해 동안 수지구에 잡힌 것은 매입임대 한 곳입니다. 수지구의 다음 새 아파트는 2029년 2월 수지자이 에디시온입니다.</p>
+<p>저는 처인구가 2027년 8월 원클러스터 1단지와 2028년 12월 세 단지가 들어올 때 쉬어 간다고 봅니다. 수지와 기흥은 그 물량과 거리가 멉니다. 수지구 전세는 64주 연속 상승(11월 23일 조사), 기흥구 전세는 81주 연속 상승(11월 23일 <span class="nb">조사)입니다</span>.</p>
+<p>2029년은 용인 전체로도 적정물량의 <span class="nb">20%입니다</span>. 저는 <span class="nb">수지·기흥의</span> 오름세가 2029년까지 이어진다고 봅니다. 처인구의 새 아파트로 옮겨 가는 사람이 얼마나 되는지에 따라 두 지역 전세의 속도는 달라질 수 있습니다.</p>
+<h2 id="s6">고른 기준</h2>
+<ul><li>입주 물량: 한국부동산원 입주예정물량정보와 청약홈 입주자 모집 공고의 공급 세대를 더했습니다. 청약 공고로 채운 단지는 <span class="nb">일반·특별공급</span> 세대만 셉니다.</li></ul></div><section class="csrc-s"><h2 id="src">숫자의 출처</h2><ul class="csrc"><li>한국부동산원 입주예정물량정보</li><li>청약홈 분양정보(입주자 모집 공고)</li><li>KOSIS 주민등록인구</li><li>한국부동산원 주간 아파트가격동향</li></ul></section><section class="cfaq"><h2 id="faq">자주 묻는 질문</h2><dl><dt>2027년 용인 아파트 입주 물량은 얼마나 되나요</dt><dd>5,229세대로, 용인 인구로 잡은 한 해 적정물량(<span class="nb">8,715세대)의</span> <span class="nb">60%입니다</span>.</dd><dt>용인에서 입주가 가장 몰리는 달은 언제인가요</dt><dd>2028년 12월 2,491세대입니다.</dd><dt>용인 아파트 주간 시세는 어디서 보나요</dt><dd>아공맵 경기 리포트의 시군구 <span class="nb">주간·월간</span> 시세 표에서 한국부동산원 주간 아파트가격동향을 매주 확인할 수 있습니다.</dd></dl></section><section class="place" id="place"><h2>경기 27곳 가운데 용인</h2><p class="pl-s">2027년 입주, 한 해 적정물량 대비(글이 있는 곳)</p><div class="pl-x" role="img" aria-label="경기 27곳 가운데 용인의 자리: 2027년 입주 적정물량의 60%. 70% 미만 15곳, 70~130% 5곳, 130% 초과 7곳"><span class="pl-b" style="--a:28.0%;--b:52.0%"></span><i style="left:8.8%"></i><i style="left:24.4%"></i><i style="left:25.6%"></i><i style="left:26.4%"></i><i style="left:13.6%"></i><i style="left:12.4%"></i><i style="left:14.4%"></i><i style="left:12.8%"></i><i style="left:14.8%"></i><i style="left:100.0%"></i><i style="left:82.0%"></i><i style="left:0.0%"></i><i style="left:17.2%"></i><i style="left:52.0%"></i><i style="left:5.2%"></i><i style="left:94.4%"></i><i style="left:42.8%"></i><i style="left:0.0%"></i><i style="left:89.6%"></i><i style="left:62.0%"></i><i style="left:28.8%"></i><i style="left:13.6%"></i><i style="left:30.4%"></i><i style="left:52.4%"></i><i style="left:60.4%"></i><i style="left:34.0%"></i><b class="pl-m" style="left:24.0%"></b><span class="pl-l" style="left:24.0%">용인 60%</span><small style="left:0" class="pl-0">0%</small><small style="left:28.0%">70%</small><small style="left:52.0%">130%</small><small class="pl-9">250% 이상</small></div><h3>가까운 도시</h3><ul class="near"><li><a href="/city/suwon-2027-moveins/"><span>수원 <i>2027년 3,189세대</i></span><b><s class="lo"></s>34%</b></a></li><li><a href="/city/osan-2027-moveins/"><span>오산 <i>2027년 4,840세대</i></span><b><s class="hi"></s>236%</b></a></li><li><a href="/city/seongnam-2027-moveins/"><span>성남 <i>2027년 11,105세대</i></span><b><s class="hi"></s>155%</b></a></li><li><a href="/city/uiwang-2027-moveins/"><span>의왕 <i>2027년 1,758세대</i></span><b><s class="hi"></s>131%</b></a></li><li><a href="/city/icheon-2027-moveins/"><span>이천 <i>2027년 2,366세대</i></span><b><s class="ok"></s>130%</b></a></li></ul></section><section class="cmore"><h2>이 지역 더 보기</h2><div class="cmore-l"><a class="cgo" href="/zone/%EA%B2%BD%EA%B8%B0/"><span>지역 공급 리포트</span>경기 아파트 공급 분석</a><a href="/#stats-market-week"><span>시세 지도</span>용인 주간 시세</a></div></section><div class="cnav"><a class="cnav-hub" href="/city/"><span>이 질문의 글 모두</span>내 동네, 앞으로 입주 얼마나?</a></div></div></div></section><script>(function(){
+var J=document.querySelector('.pjump'),A=[].slice.call(document.querySelectorAll('.pjump a,.ptoc a')),M={},T=[],cur=null,wait=false;
+A.forEach(function(a){var i=a.getAttribute('href').slice(1),t=document.getElementById(i);if(!t)return;if(!M[i]){M[i]=[];T.push(t);}M[i].push(a);});
+function mark(){wait=false;if(!T.length)return;
+  var wide=window.matchMedia('(min-width:1024px)').matches,y=(wide?52:0)+(J&&J.offsetHeight?J.offsetHeight:0)+40,b=T[0];
+  T.forEach(function(t){if(t.getBoundingClientRect().top<=y)b=t;});
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)b=T[T.length-1];
+  if(b===cur)return;cur=b;
+  A.forEach(function(a){a.removeAttribute('aria-current');});
+  M[b.id].forEach(function(a){a.setAttribute('aria-current','true');
+    if(J&&J.contains(a)&&J.scrollWidth>J.clientWidth)J.scrollLeft=a.offsetLeft-(J.clientWidth-a.offsetWidth)/2;});}
+function ask(){if(!wait){wait=true;window.requestAnimationFrame(mark);}}
+window.addEventListener('scroll',ask,{passive:true});window.addEventListener('resize',ask);mark();
+[].forEach.call(document.querySelectorAll('.ctab.tight tbody tr'),function(r){
+  var h=r.querySelector('th'),b=document.createElement('button'),n=h.firstChild?h.firstChild.textContent:'';
+  b.type='button';b.className='rt-b';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',n+' 자세히');h.appendChild(b);
+  b.addEventListener('click',function(){b.setAttribute('aria-expanded',r.classList.toggle('open')?'true':'false');});});
+})();</script>
 </main>
 <footer class="sitefoot"><div class="wrap">
   <b>아공맵</b> — 아파트 공급 지도<br>
