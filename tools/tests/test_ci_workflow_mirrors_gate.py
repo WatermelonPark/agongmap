@@ -105,6 +105,19 @@ def test_ci_gate_runs_like_the_batch_gate():
     assert not diff, 'ci-tests.yml 이 배치 게이트와 다르다:\n  ' + '\n  '.join(diff)
 
 
+def test_ci_gate_draws_the_post_cards_before_pytest():
+    """게이트 잡도 배치처럼 pytest 앞에서 글 카드를 굽는다(test_batch_parity 가 배치 쪽을 본다).
+
+    왜: test_card_text_matches_the_manuscript_title 은 카드에 박힌 글자와 원고 제목을 맞댄다. 제목 속 자리표 값이 바뀌는 PR 은
+    커밋된 옛 카드와 어긋나 빨개지는데, 카드는 CI 만 그리므로(CLAUDE.md) 병합하기 전에는 고칠 길이 없었다(2026-12-01 덜 찬 해 수정).
+    변이(실제로 확인): ci-tests.yml 의 make_content_cards 줄을 지우거나 pytest 뒤로 옮기면 빨강.
+    """
+    run = [ln for st in _steps(CI) if st['job'] == 'gate' for ln in st['run'] if not ln.lstrip().startswith('#')]
+    card = [i for i, ln in enumerate(run) if 'tools/make_content_cards.py' in ln]
+    gate = [i for i, ln in enumerate(run) if '-m pytest' in ln]
+    assert len(card) == 1 and gate and card[0] < gate[0], (card, gate)
+
+
 def test_bare_runtime_job_installs_nothing_and_runs_every_generator():
     pre, mods, _, ver, _ = _gate_sequence(CI, 'bare-runtime')
     batch_pre = _gate_sequence(BATCH, 'commit')[0]

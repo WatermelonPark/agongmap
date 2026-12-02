@@ -81,6 +81,9 @@ jobs:
       - name: 검증 게이트 (배치와 같은 설치·같은 명령)
         run: |
           python3 -m pip install --quiet pytest pillow
+          # 글 카드도 배치처럼 게이트 앞에서 굽는다(2026-12-01). 제목 속 자리표 값이 바뀌는 PR('33%' → '43%')은 커밋된 옛 카드와 새 제목이
+          # 어긋나 빨개지는데, 카드는 CI 만 그리므로(CLAUDE.md) 병합하기 전에는 고칠 길이 없었다. 여기서 그린 것은 커밋하지 않는다.
+          python3 tools/make_content_cards.py || echo "::warning::글 카드 생성 실패 — 제목이 바뀐 글이 있으면 카드 글자 시험이 빨개진다"
           python3 -m pytest tools/tests/ -q
 
       - name: 커밋된 산출물이 묵었는지 (알려 주기만 한다 — 커밋하지 않는다)
