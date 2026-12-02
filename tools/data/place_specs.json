@@ -1,0 +1,22 @@
+{"source": "OpenStreetMap(© OpenStreetMap 기여자, ODbL). own 은 지도 자료의 단지 이름, stations·schools 의 osm 은 지도 자료의 이름, t 는 화면에 적는 이름, no 는 호선 번호(번호가 없는 노선은 비운다)",
+"places": {
+"eunma-daechi": {"sec": "danji", "name": "은마아파트", "at": [37.4973, 127.0655], "own": ["한보은마아파트"], "stations": [{"osm": "대치", "t": "대치역", "no": "3"}, {"osm": "학여울", "t": "학여울역", "no": "3"}], "schools": [{"osm": "서울대곡초등학교", "t": "대곡초"}]},
+"guro-jugong": {"sec": "danji", "name": "구로주공 1·2차", "at": [37.494, 126.874], "own": ["구로주공아파트", "구로주공2차아파트"], "stations": [{"osm": "구일", "t": "구일역", "no": "1"}], "schools": [{"osm": "서울구일초등학교", "t": "구일초"}]},
+"seongsan-siyeong-mapo": {"sec": "danji", "name": "성산시영", "at": [37.5692, 126.903], "own": ["성산시영선경아파트", "성산시영유원아파트", "성산시영대우아파트"], "stations": [{"osm": "월드컵경기장", "t": "월드컵경기장역", "no": "6"}], "schools": [{"osm": "서울신북초등학교", "t": "신북초"}]},
+"sanggye6-nowon": {"sec": "danji", "name": "상계주공6단지", "at": [37.6535, 127.0645], "own": ["상계주공6단지아파트"], "stations": [{"osm": "노원", "t": "노원역", "no": "4·7"}], "schools": [{"osm": "서울상수초등학교", "t": "상수초"}]},
+"banghak1-dobong": {"sec": "danji", "name": "방학신동아1단지", "at": [37.6605, 127.0285], "own": ["신동아1단지아파트"], "stations": [{"osm": "방학", "t": "방학역", "no": "1", "at": [37.66734, 127.04435]}], "schools": [{"osm": "서울신학초등학교", "t": "신학초"}]},
+"areum4-imae": {"sec": "danji", "name": "아름마을4단지", "at": [37.4007, 127.1225], "own": ["아름마을4단지두산삼호아파트"], "stations": [{"osm": "이매", "t": "이매역"}, {"osm": "성남", "t": "성남역"}], "schools": [{"osm": "성남매송초등학교", "t": "매송초"}]},
+"imae10-samsung-bundang": {"sec": "danji", "name": "이매촌 삼성", "at": [37.4005, 127.1272], "own": ["이매촌삼성아파트"], "stations": [{"osm": "이매", "t": "이매역"}, {"osm": "성남", "t": "성남역"}]},
+"maehwa2-yatap-bundang": {"sec": "danji", "name": "매화마을2단지", "at": [37.413, 127.135], "own": ["매화마을공무원2단지아파트"], "stations": [{"osm": "야탑", "t": "야탑역"}], "schools": [{"osm": "중탑초등학교", "t": "중탑초"}]},
+"baeksong-1235-ilsan": {"sec": "danji", "name": "백송마을 1·2·3·5단지", "at": [37.649, 126.789], "own": ["백송마을1단지삼부아파트", "백송마을2단지대림아파트", "백송마을3단지한신아파트", "백송마을3단지우성아파트", "백송마을5단지풍림삼호아파트"], "stations": [{"osm": "백석", "t": "백석역", "no": "3"}, {"osm": "백마", "t": "백마역", "at": [37.6583, 126.7944]}], "schools": [{"osm": "고양백석초등학교", "t": "백석초"}]},
+"geumgang-jungdong-bucheon": {"sec": "danji", "name": "금강마을", "at": [37.507, 126.7625], "own": ["주공4단지아파트"], "stations": [{"osm": "부천시청", "t": "부천시청역", "no": "7", "at": [37.50464, 126.76361]}, {"osm": "상동", "t": "상동역", "no": "7"}], "schools": [{"osm": "부광초등학교", "t": "부광초"}]},
+"podo-sambo-yeongnam": {"sec": "danji", "name": "포도마을", "at": [37.501, 126.7595], "own": ["포도삼보영남아파트"], "stations": [{"osm": "부천시청", "t": "부천시청역", "no": "7", "at": [37.50464, 126.76361]}], "schools": [{"osm": "신도초등학교", "t": "신도초"}]},
+"chowon-bueong-pyeongchon": {"sec": "danji", "name": "초원부영", "at": [37.3925, 126.965], "own": ["초원7단지 부영아파트"], "stations": [{"osm": "평촌", "t": "평촌역", "no": "4"}], "schools": [{"osm": "동안초등학교", "t": "동안초"}]},
+"hangaram-sekyung-pyeongchon": {"sec": "danji", "name": "한가람세경", "at": [37.395, 126.9545], "own": ["한가람세경아파트"], "stations": [{"osm": "범계", "t": "범계역", "no": "4"}, {"osm": "평촌", "t": "평촌역", "no": "4"}], "schools": [{"osm": "안양부안초등학교", "t": "부안초"}]},
+"solgeo-daelim-sanbon": {"sec": "danji", "name": "솔거마을 대림", "at": [37.361, 126.926], "own": ["대림솔거아파트"], "stations": [{"osm": "산본", "t": "산본역", "no": "4"}], "schools": [{"osm": "둔전초등학교", "t": "둔전초"}]},
+"yulgok3-sanbon": {"sec": "danji", "name": "율곡주공3단지", "at": [37.3555, 126.9325], "own": ["군포산본 율곡아파트"], "stations": [{"osm": "산본", "t": "산본역", "no": "4"}], "schools": [{"osm": "흥진초등학교", "t": "흥진초"}]},
+"byeokjeokgol8-yeongtong": {"sec": "danji", "name": "벽적골8단지", "at": [37.247, 127.059], "own": ["벽적골두산 8단지아파트", "벽적골우성 8단지아파트", "벽적골한신 8단지아파트"], "stations": [{"osm": "망포", "t": "망포역"}], "schools": [{"osm": "신영초등학교", "t": "신영초"}]},
+"sinnamusil-5-yeongtong": {"sec": "danji", "name": "신나무실5단지", "at": [37.254, 127.066], "own": ["신나무실주공 5단지아파트"], "stations": [{"osm": "영통", "t": "영통역"}, {"osm": "망포", "t": "망포역"}], "schools": [{"osm": "영통초등학교", "t": "영통초"}]},
+"yeongtong-forest-parkone": {"sec": "danji", "name": "영통포레파크원", "at": [37.262, 127.0785], "own": ["영통포레파크원1단지"], "stations": [{"osm": "청명", "t": "청명역"}], "schools": [{"osm": "황곡초등학교", "t": "황곡초"}]},
+"chowip-donga-samik-punglim-suji": {"sec": "danji", "name": "초입마을", "at": [37.331, 127.0955], "own": ["동아삼익풍림아파트"], "stations": [{"osm": "동천", "t": "동천역"}, {"osm": "수지구청", "t": "수지구청역"}], "schools": [{"osm": "풍덕초등학교", "t": "풍덕초"}]}
+}}

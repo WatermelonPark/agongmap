@@ -279,7 +279,8 @@ def build_full(root=ROOT):
                 return CT.value(_d, parts[0], parts[1:])
             head, rows, note = CT.table(_d, parts[0], parts[1:])
             return '\n' + _md_table(head, rows, note) + '\n'
-        text = MC.PLACEHOLDER.sub(sub, body).strip()
+        # 그림만 있는 줄은 뺀다 — 글자 자료에는 쓸모가 없고 원고 안 상대 주소라 어디로도 열리지 않는다
+        text = re.sub(r'(?m)^!\[[^\]]*\]\([^)]*\)[ \t]*\n\n?', '', MC.PLACEHOLDER.sub(sub, body)).strip()
         out += ['## %s' % meta['title'], '',
                 '- 주소: %s/%s/%s/' % (base, sec, meta['slug']),
                 '- 섹션: %s' % MC.SECTION_META[sec][0],

@@ -9,6 +9,7 @@
 표준 라이브러리만 쓴다(생성기는 설치 없이 돈다).
 """
 import html
+import json
 import re
 
 import content_tables as CT
@@ -428,6 +429,58 @@ window.addEventListener('scroll',ask,{passive:true});window.addEventListener('re
 JS_FLAG = '<script>document.documentElement.classList.add("js")</script>'
 
 
+# ── 단지 위치 그림 ──────────────────────────────────────────────────────────
+OSM_URL = 'https://www.openstreetmap.org/copyright'
+
+
+def map_meta(svg):
+    """위치 그림(make_place_maps 가 그린 SVG)의 이름표 자료. 없거나 깨졌으면 None."""
+    m = re.search(r'<metadata>(.*?)</metadata>', svg or '', re.S)
+    try:
+        d = json.loads(html.unescape(m.group(1))) if m else None
+        return d if d and d['labels'] and d['bar'] else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def walk_min(text, name):
+    """글에 적힌 '대치역 도보 4~10분'·'학여울역 동문 도보 7분' → '도보 4~10분'. 없으면 빈 글자 — 시간은 원고가 정본이라 그림에 적어 두지 않는다."""
+    m = re.search(re.escape(name) + r'(?:\s[가-힣]+)?\s+도보\s+(\d+(?:~\d+)?분)', text)
+    return '도보 ' + m.group(1) if m else ''
+
+
+def map_html(svg, src, alt, text):
+    """단지 위치 그림 — 글자 없는 그림 위에 이름표를 HTML 로 얹는다(SVG 글자는 휴대폰 폭에서 7~10px 로 줄었다). text 는 그 글의 본문 글자.
+
+    이름표는 읽는 장치에 들려주지 않고(그림의 대체 글이 같은 이름을 말한다) 확대 창도 달지 않는다(그림이 이미 단 폭이다). 자료가 없으면 None.
+    """
+    d = map_meta(svg)
+    if not d:
+        return None
+    out, names = [], []
+    for x in d['labels']:
+        at = 'left:%.2f%%;top:%.2f%%' % (x['x'] * 100, x['y'] * 100)
+        t = html.escape(x['t'])
+        if x['k'] == 'own':
+            out.append('<b class="mp-own" style="%s">%s</b>' % (at, t))
+            continue
+        names.append(x['t'])
+        if x['k'] == 'sc':
+            out.append('<i class="mp-sc" style="%s"></i>' % at)
+        elif x['k'] == 'out':
+            out.append('<i class="mp-go" style="%s;--deg:%ddeg">→</i>' % (at, x['deg']))
+        else:
+            no = x.get('no') or ''
+            out.append('<i class="mp-st%s" style="%s">%s</i>' % ('' if len(no) == 1 else ' mp-w' if no else ' mp-n', at, html.escape(no)))
+        w = walk_min(text, x['t']) if x['k'] != 'sc' else ''
+        out.append('<span class="mp-tx m%s%s" style="%s">%s%s</span>' % (x['side'], ' mp-far' if len(x.get('no') or '') > 1 else '', at, t,
+                                                                         '<small>%s</small>' % w if w else ''))
+    out.append('<span class="mp-k%s" style="width:%.2f%%">%dm</span>' % (' mp-kl' if 'l' in d['bar'][2:] else '', d['bar'][0] * 100, d['bar'][1]))
+    return ('<figure class="cfig mpf"><div class="mp"><img src="%s" alt="%s" width="640" height="430" loading="lazy"><div class="mp-lab" aria-hidden="true">%s</div></div>'
+            '<figcaption>%s · 지도 자료 <a href="%s" target="_blank" rel="noopener">© OpenStreetMap 기여자</a></figcaption></figure>'
+            % (html.escape(src), html.escape('%s: %s' % (alt, ', '.join(names)) if names else alt), ''.join(out), html.escape(alt), OSM_URL))
+
+
 # ── 위치 축과 가까운 도시 ───────────────────────────────────────────────────
 AXIS_CAP = 250         # 축의 오른쪽 끝(%). 더 큰 값은 끝에 모은다('250% 이상')
 
@@ -697,6 +750,25 @@ html:has(.pjump){scroll-padding-top:56px}
   .js .ctab.tight .rt-b{display:block;position:absolute;inset:0;width:100%;min-height:44px;border:0;padding:0;background:none;cursor:pointer}
   .js .ctab.tight .rt-b:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 }
+/* 단지 위치 그림 — 이름표는 그림 위의 글자라 폭이 좁아져도 13px 밑으로 줄지 않는다 */
+.mp{position:relative;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.mp img{display:block;width:100%;height:auto;margin:0}
+.mp-lab>*{position:absolute;font-style:normal;white-space:nowrap;line-height:1.3;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 3px var(--paper),0 0 4px var(--paper)}
+.mp-own{transform:translate(-50%,-50%);font-size:15px;font-weight:700;color:var(--brand)}
+.mp-lab>.mp-st{transform:translate(-50%,-50%);box-sizing:border-box;min-width:20px;height:20px;border:2px solid var(--ink);border-radius:50%;background:var(--card);font-size:13px;font-weight:700;line-height:16px;text-align:center;text-shadow:none}
+.mp-lab>.mp-w{border-radius:3px;padding:0 3px}
+.mp-lab>.mp-n{min-width:14px;height:14px}
+.mp-sc{transform:translate(-50%,-50%);box-sizing:border-box;width:13px;height:13px;border:2px solid var(--card);border-radius:50%;background:var(--brand)}
+.mp-go{transform:translate(-50%,-50%) rotate(var(--deg));font-size:20px;font-weight:700;color:var(--ink)}
+.mp-tx{font-size:13px;color:var(--ink)}
+.mp-tx small{display:block;font-size:13px;color:var(--ink2)}
+.mp-tx.mr{transform:translate(var(--g,13px),-50%)}
+.mp-tx.ml{transform:translate(calc(-100% - var(--g,13px)),-50%);text-align:right}
+.mp-far{--g:20px}
+.mp-tx.mt{transform:translate(-50%,calc(-100% - 12px));text-align:center}
+.mp-tx.mb{transform:translate(-50%,12px);text-align:center}
+.mp-kl.mp-kl{right:auto;left:10px}
+.mp-k{right:10px;bottom:8px;border-bottom:2px solid var(--ink2);font-size:13px;color:var(--ink2);text-align:center}
 /* 위치 축과 가까운 도시 */
 .place{border-top:1px solid var(--line);margin:32px 0 0;padding:20px 0 0}
 .place h2{font-size:20px;margin:0 0 2px;line-height:1.35}
