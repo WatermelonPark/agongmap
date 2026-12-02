@@ -178,29 +178,22 @@ def test_note_paragraphs_fold_and_wide_tables_get_a_hint():
 
 
 def test_repeated_notes_and_cards_that_repeat_the_key_are_dropped():
-    """같은 각주가 잇따르면 둘째부터 '출처는 위와 같습니다', 그림 숫자 카드 가운데 핵심 숫자 띠와 같은 값은 뺀다.
+    """같은 각주가 잇따르면 둘째부터는 적지 않는다(2026-12-01 — '출처는 위와 같습니다' 줄이 글마다 여러 번 나와 162곳이었다).
+    그림 숫자 카드 가운데 핵심 숫자 띠와 같은 값은 뺀다.
 
-    변이(실제로 확인): fill_placeholders 의 note_of 를 빼면 첫 단정이, _card_in_key 거르기를 빼면 둘째가 빨개진다.
-    픽스처: 실제 데이터의 한 도시(목록에 있는 첫 도시) — 그날 수원 편처럼 그림 하나 + 같은 출처 표 하나, key 는 '적정물량의 N%'.
+    변이(실제로 확인): fill_placeholders 의 note_of 가 늘 n 을 돌려주면 첫 단정이, _card_in_key 거르기를 빼면 둘째가 빨개진다.
+    픽스처: 실제 데이터의 서울(시도 막대 그림)과 같은 출처 표 둘 — 분기 표는 각주가 같다.
     """
     import content_tables as CT
     data = CT.load()
-    cities = sorted((data.get('cities') or {}).get('cities') or {})
-    if not cities:
-        pytest.skip('도시 입주 자료가 없다')
-    name = next((c for c in cities if CT.city(data, c)), None)
-    if not name:
-        pytest.skip('도시 입주 자료가 없다')
-    spec = CT.chart(data, 'moveins', [name])
-    ratio = [v for k, v in spec['cards'] if k == '적정물량 대비']
-    body = '{{chart:moveins:%s}}\n\n{{table:moveins:%s}}\n\n{{table:moveins:%s}}\n' % (name, name, name)
-    key = {'label': 'l', 'value': '적정물량의 %s' % ratio[0]} if ratio else None
-    _filled, blocks = MC.fill_placeholders(body, data, key=key)
-    note = CT.table(data, 'moveins', [name])[2]
-    assert spec['note'] in blocks[0] and (note in blocks[1] or note == spec['note']), '첫 각주가 줄었다'
-    assert MC.SAME_NOTE in blocks[2] and note not in blocks[2], '같은 각주가 잇따라 두 번 나온다'
-    if ratio:
-        assert ('<b>%s</b>' % ratio[0]) not in blocks[0], '핵심 숫자 띠와 같은 카드가 남았다'
+    spec = CT.chart(data, 'moveins', ['서울'])
+    card = spec['cards'][0][1]
+    year = spec['series'][0]['points'][-1][0]
+    body = '{{chart:moveins:서울}}\n\n{{table:moveins:서울:%s}}\n\n{{table:moveins:서울:%s}}\n' % (year, year)
+    _filled, blocks = MC.fill_placeholders(body, data, key={'label': 'l', 'value': card})
+    assert len(re.findall('class="cnote"', ''.join(blocks[1:]))) == 1, '같은 각주가 잇따라 두 번 나온다'
+    assert '출처는 위와 같습니다' not in ''.join(blocks)
+    assert ('<b>%s</b>' % card) not in blocks[0], '핵심 숫자 띠와 같은 카드가 남았다'
     assert MC._card_in_key('34%', {'value': '적정물량의 34%'}) and not MC._card_in_key('4%', {'value': '적정물량의 34%'})
 
 
@@ -245,5 +238,5 @@ def test_content_check_notes_card_numbers_and_wide_tables():
     assert 'd/b.md' not in got, '2.9 안의 9 를 29 로 잘못 잡았다'
     assert all(ln == 3 for notes in got.values() for ln, _w in notes), '알림 줄이 key 줄이 아니다'
     wide = CC.table_notes('a\n| ' + ' | '.join('h%d' % i for i in range(9)) + ' |\n|' + '---|' * 9 + '\n')
-    assert wide and wide[0][0] == 2 and '9열' in wide[0][1]
+    assert wide and wide[0][0] == 2 and '9열' in wide[0][1] and '두 열(h1·h2)' in wide[0][1], wide
     assert not CC.table_notes('| a | b |\n|---|---|\n')

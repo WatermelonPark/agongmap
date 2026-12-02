@@ -164,7 +164,8 @@ def test_page_has_summary_dates_author_sources_and_no_placeholder(tmp_path):
     assert meta['summary'] in page, '요약이 설명 메타·JSON-LD 에서 빠졌다'
     assert 'class="ctldr"' in page and all(x in page for x in meta['tldr']), '3줄 요약이 없다'
     assert meta['audience'] in page and 'class="caud"' in page, "'이 글이 맞는 분' 이 없다"
-    assert 'class="ckey"' in page and '2027년 입주' in page, '핵심 숫자 띠가 없다'
+    # 도시 글은 '한눈에' 그림이 핵심 숫자를 대신한다(그림에 있는 수는 상자로 되풀이하지 않는다 — test_content_blocks).
+    assert 'class="one"' in page and meta['key']['value'].rstrip('세대') in page, '한눈에 그림에 핵심 숫자가 없다'
     assert 'class="csum"' not in page, '옛 결론 상자가 3줄 요약과 함께 두 번 나온다'
     assert meta['date'] in page and meta['updated'] in page, '작성일·갱신일이 없다'
     assert MC.AUTHOR in page and '/about/' in page, '저자 표기가 없다'
@@ -1348,7 +1349,8 @@ def test_post_layout_reads_as_an_article():
     재현한 실제 상태: 글이 넓은 단(wide)이라 1280px 에서 한 줄이 70자를 넘었고, 표의 글자 열('경로')이 오른쪽 정렬, 칩 첫 칸
     '콘텐츠'가 섹션처럼 읽혔으며 허브 입구와 칩 목록이 달랐다(지금은 둘 다 TOPICS 의 질문 넷이다). 단지·GTX 글의 입주 카드
     '2027년 입주 640세대'는 단지 세대수로 읽혔다.
-    변이(각각 실제로 확인): build_page 의 desk='read' 를 빼면, _text_cols 가 빈 집합을 내면, 첫 칩을 '콘텐츠'로 되돌리면,
+    2026-12-01 부터 글은 두 단(post — 1200px 이상에서 본문 + 오른쪽 요약·목차)이고, 열이 많은 표가 있는 글만 한 단(read)이다.
+    변이(각각 실제로 확인): build_page 의 desk= 를 빼면(기본 wide), _text_cols 가 빈 집합을 내면, 첫 칩을 '콘텐츠'로 되돌리면,
     content_tables 카드 이름에서 도시 이름을 빼면 빨개진다.
     픽스처: 숫자·글자 열이 섞인 합성 표와 저장소의 구워진 글·실제 자료.
     """
@@ -1361,9 +1363,10 @@ def test_post_layout_reads_as_an_article():
     chips = MC.section_chips('city')
     assert re.findall(r'class="rchip[^"]*" href="[^"]*">([^<]+)<', chips)[0] == '전체'
     assert re.findall(r'>([^<]+)</a>', chips)[1:] == [short for _k, _q, short, _s in MC.TOPICS]
-    for sec, slug, _ in CM.built(ROOT)[:3]:
+    for sec, slug, _ in CM.built(ROOT):
         page = io.open(os.path.join(ROOT, sec, slug, 'index.html'), encoding='utf-8').read()
-        assert 'data-desk="read"' in page, '%s/%s 가 읽는 단이 아니다' % (sec, slug)
+        wide = any(t.count('scope="col"') >= 8 for t in re.findall(r'<thead.*?</thead>', page, re.S))
+        assert 'data-desk="%s"' % ('read' if wide else 'post') in page, '%s/%s 의 데스크톱 배치가 다르다' % (sec, slug)
     data = CT.load()
     city = sorted((data.get('cities') or {}).get('by_city') or {}) if isinstance(data.get('cities'), dict) else []
     for name in city[:1] or ['수원']:
@@ -1740,7 +1743,7 @@ def test_neighbors_and_region_box_skip_posts_that_did_not_build(tmp_path, monkey
              for i, s in enumerate('abc', 1)]
     calls = []
 
-    def fake_build(meta, body, data, prev=None, nxt=None, others=None):
+    def fake_build(meta, body, data, prev=None, nxt=None, others=None, board=None):
         if meta['slug'] == 'b':
             raise CT.TableError('자리표를 못 채움')
         calls.append((meta['slug'], prev and prev['slug'], nxt and nxt['slug'],
@@ -1753,7 +1756,7 @@ def test_neighbors_and_region_box_skip_posts_that_did_not_build(tmp_path, monkey
     monkeypatch.setattr(MC.CT, 'fill_meta', lambda meta, data: meta)
     monkeypatch.setattr(MC.CT, 'check_lengths', lambda meta: meta)
     monkeypatch.setattr(MC, 'build_page', fake_build)
-    monkeypatch.setattr(MC, 'build_index', lambda sec, metas: ('<html></html>', None))
+    monkeypatch.setattr(MC, 'build_index', lambda sec, metas, data=None: ('<html></html>', None))
     monkeypatch.setattr(MC, 'build_reports', lambda metas, data: ('<html></html>', None))
     monkeypatch.setattr(MC.SP, 'read_old', lambda fp: None)
     monkeypatch.setattr(MC.SP, 'keep_dates', lambda page, old, lm: (page, lm, False))

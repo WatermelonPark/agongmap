@@ -9,6 +9,7 @@
      report 시도 리포트 — 왼쪽에 판정 요약(.zsum)을 따라오게, 오른쪽에 표
      weekly /weekly/ — 왼쪽에 머리(결론+시군구 지도), 오른쪽에 순위·표·링크
      home   홈(app.css 의 body.home-app 2단 규칙이 따로 있다 — 여기서는 탭바 이름표만 더한다)
+     post   콘텐츠 글 — 1200px 부터 왼쪽 본문 640px, 오른쪽 290px 에 요약 그림·핵심 숫자·목차를 따라오게(그보다 좁으면 read 와 같다)
    치수: 위 내비 52px(홈 app.css 와 같다), 데스크톱 단 1260px(홈 .home-duo 와 같다). */
 
 /* ── 공통: 하단 탭바 → 상단 내비 ─────────────────────────────── */
@@ -83,3 +84,26 @@ body[data-desk=weekly]>main{padding-top:22px}
    다시 숨기므로 쓰지 않는다. */
 /* '더 둘러보기' 카드 일곱 장이 오른쪽 단에 한 줄씩 쌓였다(2026-11-07 디자인 검수 reports-13) — 두 열로 묶는다. */
 body[data-desk=weekly] .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+/* ── post: 글 본문 + 오른쪽 요약·목차 ─────────────────────────── */
+/* 1200px 부터 두 단(640 + 60 + 290). 본문이 560px 한 단이라 넓은 화면의 절반이 비었고 요약 그림이 첫 화면 아래로 밀렸다(2026-12-01 대표 승인).
+   오른쪽 칸은 화면에 들어갈 때만 다 보이므로 길면 그 안에서 내려 읽는다(max-height). 휴대폰 절 이동 줄(.pjump)은 목차가 대신한다. */
+@media(min-width:1200px){
+body[data-desk=post] .post-head>.wrap,body[data-desk=post] .pgrid{max-width:1034px}
+body[data-desk=post] .post-head{padding-top:34px}
+body[data-desk=post] .pgrid{display:grid;grid-template-columns:minmax(0,640px) 290px;grid-template-rows:auto 1fr;column-gap:60px;align-items:start}
+body[data-desk=post] .phead{grid-column:1;grid-row:1;min-width:0}
+body[data-desk=post] .pbody{grid-column:1;grid-row:2;min-width:0}
+body[data-desk=post] .pside{grid-column:2;grid-row:1/span 2;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;margin:0}
+body[data-desk=post] .pjump{display:none}
+body[data-desk=post] .ptoc{display:block;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+body[data-desk=post] .pside>.ptoc:first-child{border-top:0;margin-top:0;padding-top:0}
+body[data-desk=post] .ptoc ol{list-style:none;margin:0;padding:0}
+body[data-desk=post] .ptoc a{display:block;padding:7px 0 7px 12px;font-size:14px;line-height:1.45;color:var(--ink2);text-decoration:none;border-left:2px solid transparent}
+body[data-desk=post] .ptoc a:hover{color:var(--ink)}
+body[data-desk=post] .ptoc a[aria-current]{border-left-color:var(--brand);color:var(--brand);font-weight:600}
+body[data-desk=post] .ptoc a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+body[data-desk=post] .pside .ckey{margin-top:12px}
+body[data-desk=post] .pside>.ckey:first-child{margin-top:0}
+body[data-desk=post] .ctab{width:auto;max-width:100%;position:static;left:auto;transform:none}
+}

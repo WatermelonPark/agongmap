@@ -83,6 +83,7 @@ PARTIAL = {
     'AGG_NOTE': '집계 3곳의 설명 문구',
     'SUM_RULES': '집계 3곳의 합 검사 규칙',
     'MERGED_INTO': '광주·전남 → 전남광주 접기(옛 이름 사상)',
+    'OSM_SIDO': '시·군이 있는 도 여덟 곳의 주소 이름(OpenStreetMap 검색) — 광역시·세종·제주는 시도 글뿐이라 좌표를 받지 않는다',
 }
 
 # ⚠️ drafts/ 와 logs/ 는 **gitignore 대상인 로컬 산출물**이다. 초안은 발행 직전마다

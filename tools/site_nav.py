@@ -204,7 +204,7 @@ import hashlib as _hashlib
 import os as _os
 
 DESK_CSS = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'desk.css')
-DESK_KINDS = ('read', 'wide', 'doc', 'report', 'weekly', 'home')
+DESK_KINDS = ('read', 'wide', 'doc', 'report', 'weekly', 'home', 'post')
 
 
 def desk_version():

@@ -111,7 +111,7 @@ def _three_posts(monkeypatch, tmp_path, boom):
                          'section': 'danji', 'title': s}, 'body') for i, s in enumerate('abc', 1)]
     built = []
 
-    def fake_build(meta, body, data, prev=None, nxt=None, others=None):
+    def fake_build(meta, body, data, prev=None, nxt=None, others=None, board=None):
         if meta['slug'] == 'b':
             raise boom
         if others is not None:
@@ -124,7 +124,7 @@ def _three_posts(monkeypatch, tmp_path, boom):
     monkeypatch.setattr(MC.CT, 'fill_meta', lambda meta, data: meta)
     monkeypatch.setattr(MC.CT, 'check_lengths', lambda meta: meta)
     monkeypatch.setattr(MC, 'build_page', fake_build)
-    monkeypatch.setattr(MC, 'build_index', lambda sec, metas: ('<html></html>', None))
+    monkeypatch.setattr(MC, 'build_index', lambda sec, metas, data=None: ('<html></html>', None))
     monkeypatch.setattr(MC, 'build_reports', lambda metas, data: ('<html></html>', None))
     monkeypatch.setattr(MC.SP, 'read_old', lambda fp: None)
     monkeypatch.setattr(MC.SP, 'keep_dates', lambda page, old, lm: (page, lm, False))
@@ -165,3 +165,27 @@ def test_check_runs_the_generators_own_build(tmp_path, monkeypatch):
     monkeypatch.setattr(MC, 'build_page', boom)
     probs, _w, _r = CC.check_post(p, data, root=str(tmp_path))
     assert len(probs) == 1 and 'RuntimeError' in probs[0][1] and '굽다가 탈' in probs[0][1], probs
+
+
+def test_a_crash_in_the_comparison_part_only_drops_that_part(tmp_path, monkeypatch, capsys):
+    """다른 글과 견주는 조각(위치 축·가까운 도시 — board)이 예외를 내도 그 글은 그 조각 없이 구워지고 main() 은 0 으로 끝난다.
+
+    첫 바퀴(자리표 거르기)는 board 없이 돌아 이 탈을 보지 못한다. 끝 바퀴에서 나면 생성기가 멈춰 그날 데이터 커밋이 막힌다.
+    변이(실제로 확인): main() 끝 바퀴의 try/except 를 지우면 main() 이 KeyError 로 끝나 빨개진다.
+    픽스처: 같은 섹션 글 셋에서 board 를 받은 b 만 KeyError 를 낸다.
+    """
+    built = _three_posts(monkeypatch, tmp_path, None)
+
+    def fake(meta, body, data, prev=None, nxt=None, others=None, board=None):
+        if meta['slug'] == 'b' and board is not None:
+            raise KeyError('zone')
+        if others is not None:
+            built.append((meta['slug'], board is not None))
+        return '<html></html>', '2026-11-01'
+    monkeypatch.setattr(MC, 'build_page', fake)
+    assert MC.main() == 0
+    assert built == [('a', True), ('b', False), ('c', True)], built
+    said = capsys.readouterr()
+    assert 'danji/b.md' in said.out + said.err and '가까운 도시' in said.out + said.err
+    with pytest.raises(KeyError):
+        MC.main(strict=True)

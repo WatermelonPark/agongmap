@@ -81,7 +81,7 @@ def test_every_rule_is_scoped_to_flagged_pages():
     assert not loose, '범위 없는 규칙: %s' % loose
     kinds = set(re.findall(r'data-desk=([a-z]+)\]', css))
     assert kinds <= set(N.DESK_KINDS), kinds - set(N.DESK_KINDS)
-    for k in ('wide', 'doc', 'report', 'weekly'):
+    for k in ('wide', 'doc', 'report', 'weekly', 'post'):
         assert k in kinds, '%s 배치 규칙이 없다' % k
 
 

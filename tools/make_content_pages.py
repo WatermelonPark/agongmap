@@ -20,6 +20,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import sys
 
 try:
@@ -30,6 +31,7 @@ except Exception:
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
+import content_blocks as CB        # noqa: E402  (글 화면 조각 — 한눈에 그림·시세 세 칸·표 모양·절 이동·위치 축·도시 비교표)
 import content_md as CM            # noqa: E402  (프런트매터·원고 읽기)
 import content_tables as CT        # noqa: E402  (자리표 → 사이트 데이터)
 import make_indicator_pages as I   # noqa: E402  (뼈대 SHELL·fill·sitemap 갱신)
@@ -270,8 +272,7 @@ def _chart_html(spec):
     out.append(_bars_svg(spec) if spec['kind'] == 'bars' else _lines_svg(spec))
     if spec['kind'] == 'lines' and len(spec['series']) > 1:
         out.append('<p class="clegend"><span class="lg-ma">매매</span><span class="lg-je">전세</span></p>')
-    out.append('<figcaption>%s%s</figcaption>' % (
-        html.escape(spec['title']), ' · ' + html.escape(spec['note']) if spec.get('note') else ''))
+    out.append('<figcaption>%s</figcaption>' % CB.dots(spec['title'] + (' · ' + spec['note'] if spec.get('note') else '')))
     # 3년 합계 한 줄(content_tables 가 짓는다). 각주와 같은 글자 크기로 두되 줄은 따로 — 각주에 이어
     # 붙이면 출처 문장 끝에 숫자가 매달려 읽기 어렵다.
     if spec.get('foot'):
@@ -314,9 +315,9 @@ def _cls(j, tx, text=''):
     return ' class="tx"' if (j in tx or len(plain) > LONG_CELL) else ''
 
 
-# 열이 이만큼 이상인 표는 휴대폰 단(331px)에 다 안 들어온다 — 표 밑에 '옆으로 밀어 N열 모두 보기' 한 줄(휴대폰에서만 보인다)을
-# 단다. 그림자 단서만으로는 몇 열이 숨었는지 몰랐다(2026-11-07 디자인 검수 — GTX 11열 표의 '필요 현금' 열).
-WIDE_COLS = 5
+# 열이 이만큼 이상인 표는 휴대폰 단(331px)에 다 안 들어온다 — 휴대폰에서 카드나 압축표로 바뀌고(content_blocks.rt_table), 스크립트가 없는
+# 화면에는 예전처럼 표 밑에 '옆으로 밀어 N열 모두 보기' 한 줄을 둔다(2026-11-07 디자인 검수 — GTX 11열 표의 '필요 현금' 열).
+WIDE_COLS = CB.TIGHT_COLS
 
 
 def _tab_hint(ncols):
@@ -332,16 +333,36 @@ def _table_html(head, body, note=''):
         cells = ['<th scope="row">%s</th>' % html.escape(str(row[0]))]
         cells += ['<td%s>%s</td>' % (_cls(j, tx, c), html.escape(str(c))) for j, c in enumerate(row[1:], 1)]
         h.append('<tr>%s</tr>' % ''.join(cells))
-    h.append('</tbody></table>')
-    if note:
-        h.append('<p class="cnote">%s</p>' % html.escape(note))
-    h.append('</div>')
+    h.append('</tbody></table></div>')
     h.append(_tab_hint(len(head)))
+    if note:                      # 표 상자(옆으로 미는 칸) 밖에 둔다 — 안에 있으면 밀 때 출처도 같이 밀렸다
+        h.append('<p class="cnote">%s</p>' % CB.dots(note))
     return ''.join(h)
 
 
-def markdown(body, stray=None):
-    """문단·제목·목록·인용·표만 있는 작은 마크다운. 모르는 줄은 문단으로 둔다.
+def _md_table(head, rows, updated=''):
+    """원고 표 하나 — 모양은 열 머리가 정한다(content_blocks.table_kind): 이름·값 목록, 단계 줄, 휴대폰 카드·압축표, 보통 표."""
+    kind = CB.table_kind(head, rows)
+    if kind == 'kv':
+        return CB.kv_html(head, rows, _inline)
+    if kind == 'step':
+        return CB.step_html(head, rows, _inline, updated)
+    if kind in ('cards', 'tight'):
+        return CB.rt_table(head, rows, _inline, kind) + (_tab_hint(len(head)) if kind == 'tight' else '')
+    tx = _text_cols(rows)
+    h = ['<div class="ctab"><table><thead><tr>']
+    h += ['<th scope="col"%s>%s</th>' % (_cls(j, tx | {0}), _inline(c)) for j, c in enumerate(head)]
+    h.append('</tr></thead><tbody>')
+    for r in rows:
+        cells = (['<th scope="row">%s</th>' % _inline(r[0])]
+                 + ['<td%s>%s</td>' % (_cls(j, tx, c), _inline(c)) for j, c in enumerate(r[1:], 1)])
+        h.append('<tr>%s</tr>' % ''.join(cells))
+    h.append('</tbody></table></div>')
+    return ''.join(h)
+
+
+def markdown(body, stray=None, updated=''):
+    """문단·제목·목록·인용·표만 있는 작은 마크다운. 모르는 줄은 문단으로 둔다. updated(글 갱신일)는 단계 줄이 지난·앞 단계를 가를 때 쓴다.
 
     stray 에 목록을 주면 '표 줄(|)인데 표가 되지 못한 줄'의 (줄 번호, 글)을 담는다 — 구분 줄(|---|)이 없거나 끝 파이프가
     빠진 표다. 원고 검사기(content_check)가 이 목록으로 고칠 곳을 알린다(같은 걸음으로 봐야 검사와 굽기가 갈리지 않는다).
@@ -371,17 +392,7 @@ def markdown(body, stray=None):
             while i < len(lines) and lines[i].strip().startswith('|'):
                 rows.append([c.strip() for c in lines[i].strip().strip('|').split('|')])
                 i += 1
-            tx = _text_cols(rows)
-            h = ['<div class="ctab"><table><thead><tr>']
-            h += ['<th scope="col"%s>%s</th>' % (_cls(j, tx | {0}), _inline(c)) for j, c in enumerate(head)]
-            h.append('</tr></thead><tbody>')
-            for r in rows:
-                cells = (['<th scope="row">%s</th>' % _inline(r[0])]
-                         + ['<td%s>%s</td>' % (_cls(j, tx, c), _inline(c)) for j, c in enumerate(r[1:], 1)])
-                h.append('<tr>%s</tr>' % ''.join(cells))
-            h.append('</tbody></table></div>')
-            h.append(_tab_hint(len(head)))
-            out.append(''.join(h))
+            out.append(_md_table(head, rows, updated))
             continue
         if re.match(r'^[-*]\s+', s) or re.match(r'^\d+\.\s+', s):
             ordered = bool(re.match(r'^\d+\.\s+', s))
@@ -432,9 +443,6 @@ def _para(text):
 PLACEHOLDER = CT.PH      # 정규식은 content_tables 가 정본이다 — 종류가 늘면 한 곳만 고친다
 
 
-SAME_NOTE = '출처는 위와 같습니다'
-
-
 def _card_in_key(v, key):
     """카드 값('34%')이 글 머리 핵심 숫자 띠('적정물량의 34%')에 이미 있나 — 숫자 앞뒤가 다른 숫자에 붙지 않은 자리에서만."""
     kv = (key or {}).get('value') or ''
@@ -442,21 +450,47 @@ def _card_in_key(v, key):
     return bool(v and kv and re.search(r'(?<![\d.,])%s(?![\d.,])' % re.escape(v), kv))
 
 
-def fill_placeholders(body, data, key=None):
+FOLD_ROWS = 8        # 그림이 있는 표가 이 줄 수 이상이면 접는다
+FOLD_SUM = {'moveins': '해마다 입주 숫자 표', 'weekly': '최근 8주 숫자 표'}
+
+
+def place_key(data, name):
+    """자리표의 지역 이름 → 견줄 열쇠. 시도는 화면 이름('광주·전남')과 내부 키('전남광주')가 같은 지역이다."""
+    return CT.region_key(data, name) if CT._is_zone(name) else name
+
+
+def fill_placeholders(body, data, key=None, head=None):
     """자리표를 먼저 채운다. 표는 토큰으로 빼 두었다가 마크다운 변환 뒤 되돌린다.
 
     key(글 머리 핵심 숫자 띠)를 주면 그림 숫자 카드 가운데 띠와 같은 값은 뺀다 — 같은 수가 띠·카드에 166px 사이로 두 번
-    섰다(2026-11-07 디자인 검수). 바로 앞 표·그림과 같은 각주는 '출처는 위와 같습니다' 한 줄로 줄인다 — 도시 편에서 같은
-    두 줄 각주가 표 셋·그림 하나 밑에 네 번 나왔다.
+    섰다(2026-11-07 디자인 검수). 바로 앞 표·그림과 같은 각주는 되풀이하지 않는다 — 도시 편에서 같은 두 줄 각주가 표 셋·그림 하나 밑에
+    네 번 나왔다.
+
+    head 는 글 머리에 '한눈에' 그림이 선 지역(place_key)이다. 그 지역의 해마다 입주 그림·연도 표는 머리 그림이 대신하므로 본문에서 뺀다
+    (시도는 지난 해까지 담은 막대 그림과 표를 남기고 겹치는 숫자 카드·합계 줄만 뺀다). 다른 도시의 입주 그림은 같은 '한눈에' 그림으로 그리고
+    바로 그 도시의 연도 표를 뺀다(그림이 곧 표다). 주간 시세는 한 줄짜리 표 대신 세 칸(CB.price_html)을 그림 위에 둔다.
     """
     blocks = []
     last = {'note': None}
+    named = {}                    # (표·그림, 종류) → 본문에 나오는 지역 열쇠들 — 짝이 있는지 본다
+    for m in PLACEHOLDER.finditer(body):
+        p = [x.strip() for x in m.group(2).split(':')]
+        if len(p) >= 2:
+            named.setdefault((m.group(1), p[0]), set()).add(place_key(data, p[1]))
 
     def note_of(n):
         if n and n == last['note']:
-            return SAME_NOTE
+            return None
         last['note'] = n or last['note']
         return n
+
+    def put(block):
+        blocks.append(block)
+        return '\n\n\x00TABLE%d\x00\n\n' % (len(blocks) - 1)
+
+    def prices(name, label):
+        cells = CT.price_cells(data, name)
+        return cells and ((('<p class="price-h">%s 주간 시세</p>' % html.escape(name)) if label else '') + CB.price_html(cells))
 
     def sub(m):
         kind, rest = m.group(1), m.group(2)
@@ -465,15 +499,33 @@ def fill_placeholders(body, data, key=None):
             raise CT.TableError('자리표가 비었다: %s' % m.group(0))
         if kind == 'v':
             return CT.value(data, parts[0], parts[1:])
+        pk = place_key(data, parts[1]) if len(parts) > 1 else None
+        city = bool(pk) and bool(CT.city(data, parts[1]))
         if kind == 'chart':
             spec = dict(CT.chart(data, parts[0], parts[1:]))
+            if parts[0] == 'moveins' and city:
+                return '' if pk == head else put(CB.glance_html(CT.glance(data, parts[1])))
             spec['cards'] = [(k, v) for k, v in (spec.get('cards') or []) if not _card_in_key(v, key)]
+            if parts[0] == 'moveins' and pk == head:
+                spec['cards'], spec['foot'] = [], None
             spec['note'] = note_of(spec.get('note'))
-            blocks.append(_chart_html(spec))
-        else:
-            head, rows, note = CT.table(data, parts[0], parts[1:])
-            blocks.append(_table_html(head, rows, note_of(note)))
-        return '\n\n\x00TABLE%d\x00\n\n' % (len(blocks) - 1)
+            pre = prices(parts[1], pk != head) if parts[0] == 'weekly' and pk in named.get(('table', 'weekly'), ()) else ''
+            return put((pre or '') + _chart_html(spec))
+        head_row, rows, note = CT.table(data, parts[0], parts[1:])
+        if parts[0] == 'moveins' and len(parts) == 2 and city and (pk == head or pk in named.get(('chart', 'moveins'), ())):
+            return ''
+        if parts[0] == 'weekly' and len(rows) == 1:
+            got = prices(parts[1], pk != head)
+            if got:
+                if pk in named.get(('chart', 'weekly'), ()):
+                    return ''                                  # 그림 위에 이미 세 칸이 있다
+                n = note_of(note)
+                return put(got + ('<p class="cnote">%s</p>' % CB.dots(n) if n else ''))
+        tab = _table_html(head_row, rows, note_of(note))
+        # 그림과 같은 숫자를 줄줄이 적은 긴 표(시도의 해마다 입주·최근 8주)는 접는다 — 글자는 그대로 있다
+        if len(rows) >= FOLD_ROWS and parts[0] in FOLD_SUM and len(parts) == 2 and pk in named.get(('chart', parts[0]), ()):
+            tab = '<details class="cfold"><summary>%s</summary>%s</details>' % (FOLD_SUM[parts[0]], tab)
+        return put(tab)
 
     return CT.no_leftover(PLACEHOLDER.sub(sub, body)), blocks      # 꼴이 어긋나 안 채워진 '{{' 는 발행하지 않는다
 
@@ -624,13 +676,12 @@ EXTRA_CSS = LIST_CSS + """
 .cmeta a{white-space:nowrap}
 /* 허브·섹션 목록·글의 머리는 왼쪽 정렬 — 뼈대 header 는 가운데라 머리만 가운데, 그 아래 칩·카드·본문은 왼쪽이라 정렬선이
    두 개였다(2026-11-07 디자인 검수). 허브 제목은 리포트 급(--h1-report), 글 제목은 데스크톱에서 38px(본문 15px 의 2.5배). */
-.hub-head,.post-head{text-align:left;padding:32px 0 8px}
+.hub-head,.post-head{text-align:left}
+.hub-head{padding:32px 0 8px}
 .hub-q .qgrid,.hub-city .cityf{margin-bottom:0}
 .hub-head h1{font-size:var(--h1-report);line-height:1.2}
 @media (min-width:1024px){.post-head h1{font-size:38px}}
-/* 글 머리(2026-11-05 콘텐츠 구조 개편): 질문·지역 눈썹 → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 핵심 숫자 띠 → 본문. */
-.eyebrow{font-size:13px;color:var(--ink2);margin:0 0 8px}
-.eyebrow a{color:var(--ink2);font-weight:600;text-decoration-color:var(--line)}
+/* 글 머리: 빵부스러기(콘텐츠 › 질문 › 지역) → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 한눈에 그림·핵심 숫자 → 본문. */
 .ctldr{background:var(--mark-soft);border-left:3px solid var(--brand);padding:12px 16px;margin:0 0 14px}
 .ctldr b{display:block;font-size:13px;color:var(--brand);margin:0 0 6px}
 .ctldr ol{margin:0;padding:0 0 0 1.3em}
@@ -657,7 +708,7 @@ EXTRA_CSS = LIST_CSS + """
    방법론 15줄이 본문 크기로 서서 결과 절을 막았다(2026-11-07 디자인 검수). 원고 글자는 그대로다. */
 .cbody p.cnotep{font-size:14px;line-height:1.7;color:var(--ink2)}
 .cfold{margin:0 0 14px;border-left:2px solid var(--line);padding:0 0 0 12px}
-.cfold summary{font-size:13px;color:var(--ink2);cursor:pointer;padding:6px 0}
+.cfold summary{font-size:13px;color:var(--ink2);cursor:pointer;padding:9px 0;min-height:40px;box-sizing:border-box}
 .cfold summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cbody .cfold p{font-size:14px;line-height:1.7;color:var(--ink2);margin:4px 0 8px}
 .cbody p{font-size:15px;line-height:1.8;margin:0 0 14px}
@@ -669,7 +720,7 @@ EXTRA_CSS = LIST_CSS + """
    960px 로 펴도 넘쳐, 밀면 어느 행인지 놓쳤다. 열이 많은 표(.ctab-wide)는 휴대폰에서 표 밑에 '옆으로 밀기' 한 줄을 단다. */
 .ctab th[scope=row]{position:sticky;left:0;background:var(--paper);z-index:1}
 .ctab-hint{display:none;font-size:13px;color:var(--muted);margin:-10px 0 16px}
-@media (max-width:600px){.ctab-hint{display:block}}
+@media (max-width:600px){html:not(.js) .ctab-hint{display:block}}
 .ctab table{width:100%;border-collapse:collapse;font-size:14px}
 .ctab th,.ctab td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .ctab th[scope=row]{text-align:left;font-weight:500}
@@ -680,7 +731,6 @@ EXTRA_CSS = LIST_CSS + """
   .ctab{width:fit-content;min-width:100%;max-width:min(960px,calc(100vw - 96px));position:relative;left:50%;transform:translateX(-50%)}
 }
 .ctab thead th{border-bottom:1.5px solid var(--ink);font-size:13px;color:var(--muted)}
-.cnote{font-size:13px;color:var(--muted);margin:6px 0 0}
 .csrc{font-size:14px;color:var(--ink2);line-height:1.7}
 /* 목록 글머리표가 단 여백 밖(화면 끝)에 걸렸다 — 뼈대가 padding 을 0 으로 지운다(2026-10-31 디자인 리뷰 2차). */
 .cbody ul,.cbody ol,.csrc{padding-left:1.3em;margin:0 0 14px}
@@ -726,7 +776,9 @@ html.cview-on{overflow:hidden}
 .clist b{display:block;font-size:15.5px;font-weight:600;margin-bottom:4px}
 .clist span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.6}
 .clist i{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:5px}
-"""
+""" + CB.BLOCK_CSS
+# 페이지에는 주석을 뺀 글자만 싣는다(글 110편에 주석 8KB 가 되풀이됐다). 시험은 주석이 있는 EXTRA_CSS 를 읽는다 — 규칙은 같다.
+PAGE_CSS = re.sub(r'/\*.*?\*/\n?', '', EXTRA_CSS, flags=re.S)
 
 
 def _ld(meta, url, body_html):
@@ -1100,6 +1152,16 @@ document.addEventListener('click',function(e){
 
 
 
+def img_size(path):
+    """PNG 파일의 (너비, 높이) — 파일 머리에서 읽는다. 못 읽으면 None."""
+    try:
+        with open(path, 'rb') as f:
+            b = f.read(24)
+    except OSError:
+        return None
+    return struct.unpack('>II', b[16:24]) if b[:8] == b'\x89PNG\r\n\x1a\n' and b[12:16] == b'IHDR' and len(b) == 24 else None
+
+
 def content_img_src(body_html, sec):
     """원고의 상대 그림 주소(img/x.png)를 원고 폴더의 절대 주소(/content/<섹션>/img/x.png)로.
 
@@ -1108,6 +1170,12 @@ def content_img_src(body_html, sec):
     디자인 리뷰). 그림은 복사하지 않고 원고 폴더 한 곳에 둔다(content/ 는 Pages 배포에 포함된다)."""
     out = re.sub(r'(<img src=")(?![a-z]+:|/|#)([^"]+)"',
                   lambda m: '%s/content/%s/%s"' % (m.group(1), sec, m.group(2)), body_html)
+
+    # 그림 크기를 적어 자리를 미리 잡는다 — 늦게 받는 그림(loading=lazy)이 뜨면서 아래를 밀면 절 이동이 엉뚱한 자리에 선다(2026-12-02).
+    def sized(m):
+        wh = img_size(os.path.join(ROOT, 'content', sec, *m.group(1).split('/')))
+        return m.group(0) + (' width="%d" height="%d"' % wh if wh else '')
+    out = re.sub(r'<img src="/content/%s/([^"]+)" alt="[^"]*" loading="lazy"' % re.escape(sec), sized, out)
 
     # 원본으로 여는 링크로 감싼다 — 단 폭으로 줄인 표 그림을 휴대폰에서 크게 볼 길(2026-10-31 디자인 리뷰 2차). 스크립트가 있으면
     # 확대 창(VIEW_JS)이 이 링크를 받아 글 위에 연다(2026-12-01).
@@ -1128,17 +1196,125 @@ def content_img_src(body_html, sec):
     return ''.join(alone.sub(fig, p) if alone.match(p) else re.sub(r'<img src="([^"]+)"([^>]*)>', wrap, p) for p in parts)
 
 
-def build_page(meta, body_md, data, prev=None, nxt=None, others=None):
+CITY_SEC = 'city'
+CENTERS_JSON = os.path.join(ROOT, 'tools', 'data', 'city_centers.json')     # 시·군 중심 좌표(make_city_centers — 사람이 돌린다)
+NEAR_N = 5                        # '가까운 도시' 목록의 수
+
+
+def city_board(metas, data, years):
+    """도시 글마다 한 줄 — 같은 해들의 입주와 적정물량 대비(CT.glance). 목록 비교표와 글 끝 위치 축이 같은 값을 읽는다.
+
+    자료를 기다리는 글은 뺀다(그 글은 페이지도 구워지지 않는다). [{'slug','region','name','zone','sido','rows','href','title','date'}]
+    """
+    out = []
+    for m in metas:
+        if m.get('section') != CITY_SEC or not m.get('region'):
+            continue
+        try:
+            g, z = CT.glance(data, m['region'], years), zone_of(m)
+        except CT.TableError:
+            continue
+        if g and z:
+            out.append({'slug': m['slug'], 'region': m['region'], 'name': g['name'], 'zone': z, 'sido': g['sido'], 'rows': g['rows'],
+                        'href': '/%s/%s/' % (CITY_SEC, m['slug']), 'title': m['title'], 'date': m['date']})
+    return out
+
+
+def _one_per_region(board):
+    """같은 도시의 글이 둘이면 새 글 하나 — 축의 눈금과 이웃 목록에 한 도시가 두 번 서지 않게."""
+    got = {}
+    for r in board:
+        if r['region'] not in got or r['date'] > got[r['region']]['date']:
+            got[r['region']] = r
+    return list(got.values())
+
+
+def _centers():
+    try:
+        return json.load(io.open(CENTERS_JSON, encoding='utf-8'))['centers']
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def _km(a, b):
+    """두 좌표(위도, 경도) 사이 거리(km) — 이웃을 고르는 데 쓰는 어림(평면 근사)."""
+    import math
+    x = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2))
+    return 6371 * math.hypot(x, math.radians(b[0] - a[0]))
+
+
+def _first_year_text(r):
+    """'2027년 2,984세대' — 목록과 가까운 도시가 이름 옆에 적는 첫 해의 입주(공개 전·입주 예정 없음을 가른다)."""
+    y = r['rows'][0]
+    return '%s년 %s%s' % (y['y'], (y['part'] + ' ') if y['part'] else '',
+                         '공개 전' if y['n'] is None else CT.NO_MOVEIN if not y['n'] and not r['sido'] else CT.num(y['n']) + '세대')
+
+
+def near_rows(me, board, centers=None, n=NEAR_N):
+    """가까운 도시 글 — 도시는 시·군 중심 사이의 실제 거리로 n 곳, 시도 글은 다른 시도 글 모두(DISPLAY_ORDER). 좌표가 없는 도시는 빠진다."""
+    import sido_zones as SZ
+    if me['sido']:
+        order = {z: i for i, z in enumerate(SZ.DISPLAY_ORDER)}
+        return sorted((r for r in board if r['sido'] and r['region'] != me['region']), key=lambda r: order.get(r['zone'], 99))
+    c = _centers() if centers is None else centers
+    if me['region'] not in c:
+        return []
+    cand = [r for r in board if not r['sido'] and r['region'] != me['region'] and r['region'] in c]
+    return sorted(cand, key=lambda r: (_km(c[me['region']], c[r['region']]), r['name']))[:n]
+
+
+def place_block(meta, board):
+    """글 끝 '○○ N곳 가운데 △△'와 가까운 도시. 도시 글이 아니거나 견줄 글이 없으면 빈 글자."""
+    import sido_zones as SZ
+    board = _one_per_region(board or [])
+    me = next((r for r in board if r['region'] == meta.get('region')), None)
+    if meta.get('section') != CITY_SEC or not me:
+        return ''
+    year = me['rows'][0]['y']
+    group = [r for r in board if (r['sido'] if me['sido'] else (not r['sido'] and r['zone'] == me['zone'])) and r['rows'][0]['pct'] is not None]
+    near = [{'name': r['name'], 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
+            for r in near_rows(me, board)]
+    return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (me['name'], me['rows'][0]['pct']),
+                         [(r['name'], r['rows'][0]['pct']) for r in group], near, year)
+
+
+def _wide(body_html):
+    """열이 많은 표(CB.MANY_COLS)가 있는 글인가 — 두 단이면 640px 에 갇혀 옆으로 밀어야 하므로 한 단(read)에서 표만 960px 로 넓힌다."""
+    return any(t.count('scope="col"') >= CB.MANY_COLS for t in re.findall(r'<thead.*?</thead>', body_html, re.S))
+
+
+def _with_ids(body_html):
+    """본문 절 제목(h2)에 앵커를 달고 [(앵커, 제목 글자)] 를 돌려준다."""
+    heads = []
+
+    def mark(m):
+        heads.append(('s%d' % (len(heads) + 1), html.unescape(re.sub(r'<[^>]+>', '', m.group(1)))))
+        return '<h2 id="%s">%s</h2>' % (heads[-1][0], m.group(1))
+    return re.sub(r'<h2>(.*?)</h2>', mark, body_html), heads
+
+
+def build_page(meta, body_md, data, prev=None, nxt=None, others=None, board=None):
+    """글 한 편. board(첫 해 → city_board)를 주면 도시 글 끝에 위치 축·가까운 도시를 단다."""
     data = CT.for_post(data, meta)     # 도시 3년 창·그림 기본 연도는 이 글의 작성 연도가 정한다
-    filled, blocks = fill_placeholders(CM.drop_foreign_images(strip_lead_thumb(body_md)), data, key=_key_of(meta))
     sec = meta['section']
-    body_html = content_img_src(restore_tables(markdown(filled), blocks), sec)
+    key = _key_of(meta)
+    glance, gk = None, None
+    if sec == CITY_SEC and meta.get('region'):
+        try:
+            glance = CT.glance(data, meta['region'])
+        except CT.Pending:
+            glance = None
+        gk = place_key(data, meta['region']) if glance else None
+    filled, blocks = fill_placeholders(CM.drop_foreign_images(strip_lead_thumb(body_md)), data, key=None if glance else key, head=gk)
+    body_html = content_img_src(restore_tables(markdown(filled, updated=meta['updated']), blocks), sec)
+    body_html, heads = _with_ids(body_html)
     url = '%s/%s/%s/' % (SITE, sec, meta['slug'])
     srcs = meta.get('sources') or []
+    place = place_block(meta, board(int(glance['rows'][0]['y']))) if board and glance else ''
     nav = []
-    if prev:
+    if prev and not place:
         nav.append('<a class="cnav-p" href="/%s/%s/"><span>이전 글</span>%s</a>' % (sec, prev['slug'], html.escape(prev['title'])))
-    if nxt:
+    if nxt and not place:
         nav.append('<a class="cnav-n" href="/%s/%s/"><span>다음 글</span>%s</a>' % (sec, nxt['slug'], html.escape(nxt['title'])))
     more = region_box(meta, data, others)
     if meta.get('region') and not more:
@@ -1153,77 +1329,116 @@ def build_page(meta, body_md, data, prev=None, nxt=None, others=None):
     if meta.get('faq'):
         items = ''.join('<dt>%s</dt><dd>%s</dd>' % (html.escape(f['q']), html.escape(f['a']))
                         for f in meta['faq'])
-        faq_html = '<section class="cfaq"><h2>자주 묻는 질문</h2><dl>%s</dl></section>' % items
+        faq_html = '<section class="cfaq"><h2 id="faq">자주 묻는 질문</h2><dl>%s</dl></section>' % items
     src_html = ''
     if srcs:
-        src_html = ('<section class="csrc-s"><h2>숫자의 출처</h2><ul class="csrc">%s</ul></section>'
+        src_html = ('<section class="csrc-s"><h2 id="src">숫자의 출처</h2><ul class="csrc">%s</ul></section>'
                     % ''.join('<li>%s</li>' % html.escape(s) for s in srcs))
-    # 글 머리(11-05 개편): 눈썹(질문 · 지역) → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 핵심 숫자 띠 → 본문.
+    # 글 머리: 빵부스러기(콘텐츠 › 질문 › 지역) → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 한눈에 그림 또는 핵심 숫자 → 본문.
+    # 빵부스러기와 눈썹이 같은 길을 두 줄로 말했다(2026-12-01). 지역이 여럿이면 첫 곳과 '외 N'.
     # summary 는 설명 메타·og·JSON-LD·피드에 남고 화면에서는 3줄 요약이 그 자리다(둘 다 두면 같은 말이 두 번).
     tkey = topic_of(meta)
     cities = post_cities(meta)
-    eyebrow = '<p class="eyebrow"><a href="/%s/">%s</a>%s</p>' % (
-        TOPIC_BY[tkey][2], html.escape(TOPIC_BY[tkey][0]),
-        (' · ' + html.escape(' · '.join(cities))) if cities else '')
+    crumb = '<nav class="crumb" aria-label="위치"><a href="/%s/">%s</a> › <a href="/%s/">%s</a>%s</nav>' % (
+        REPORTS_DIR, html.escape(REPORTS_TITLE), sec, html.escape(SECTION_META[sec][0]),
+        (' › ' + html.escape(cities[0] + (' 외 %d' % (len(cities) - 1) if len(cities) > 1 else ''))) if cities else '')
     head = ''
     if meta.get('tldr'):
         head += '<div class="ctldr"><b>3줄 요약</b><ol>%s</ol></div>' % ''.join('<li>%s</li>' % html.escape(x) for x in meta['tldr'])
     if meta.get('audience'):
         head += '<p class="caud"><b>이 글이 맞는 분</b>%s</p>' % html.escape(meta['audience'])
-    key = _key_of(meta)
-    if key:
-        head += '<div class="ckey"><strong>%s</strong><span>%s</span></div>' % (html.escape(key['value']), html.escape(key.get('label') or ''))
-    if not head:
+    side = CB.glance_html(glance) if glance else ''
+    if key and not (glance and CB.glance_says(glance, key['value'])):      # 그림에 이미 있는 수는 상자로 되풀이하지 않는다
+        side += '<div class="ckey"><strong>%s</strong><span>%s</span></div>' % (html.escape(key['value']), html.escape(key.get('label') or ''))
+    if not head and not side:
         head = '<p class="csum">%s</p>' % html.escape(meta['summary'])   # 옛 양식 글(lenient) — 결론 상자로 되돌아간다
+    items = [(i, t, lab) for (i, t), lab in zip(heads, CB.jump_labels([t for _i, t in heads]))]
+    items += [x for x in (('src', '숫자의 출처', '출처'), ('faq', '자주 묻는 질문', '질문'),
+                          ('place', re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', place).group(1)) if place else '', '비교'))
+              if (src_html if x[0] == 'src' else faq_html if x[0] == 'faq' else place)]
+    jump, toc = CB.toc_html(items)
+    wide = _wide(body_html)
     body = (
-        '<header class="post-head"><div class="wrap">'
-        '<nav class="crumb"><a href="/">아공맵</a> › <a href="/%s/">%s</a> › <a href="/%s/">%s</a></nav>'
-        '%s<h1>%s</h1>'
-        '<p class="cmeta">%s 작성 · %s 갱신 · <a href="/about/">%s</a></p>'
+        '<header class="post-head"><div class="wrap">%s<h1>%s</h1>'
+        '<p class="cmeta">%s 작성\u00a0· %s 갱신\u00a0· <a href="/about/">%s</a></p>'
         '</div></header>'
-        '<section><div class="wrap">'
-        '%s'
-        '<div class="cbody">%s</div>'
-        '%s%s%s'
-        '<div class="cnav">%s</div>'
-        '</div></section>%s'
-        % (REPORTS_DIR, html.escape(REPORTS_TITLE), sec, html.escape(SECTION_META[sec][0]), eyebrow, html.escape(meta['title']),
-           _day_long(meta['date']), _day_long(meta['updated']), AUTHOR,
-           head, body_html, src_html, faq_html, more,
-           ''.join(nav), VIEW_JS if 'class="cimg"' in body_html else ''))
+        '<section class="post"><div class="wrap pgrid">'
+        '<div class="phead">%s</div>'
+        '<aside class="pside" aria-label="한눈에">%s%s</aside>'
+        '<div class="pbody">%s<div class="cbody">%s</div>%s%s%s%s<div class="cnav">%s</div></div>'
+        '</div></section>%s%s'
+        % (crumb, CB.nobreak(html.escape(meta['title'])), _day_long(meta['date']), _day_long(meta['updated']), AUTHOR,
+           CB.nobreak(head), side, toc, jump, CB.nobreak(body_html), CB.nobreak(src_html), CB.nobreak(faq_html), place, more,
+           ''.join(nav), VIEW_JS if 'class="cimg"' in body_html else '', CB.POST_JS if jump or 'class="ctab rt tight' in body_html else ''))
     # 제목·요약은 <title> 과 og 속성 값에 들어간다. 반박 글 제목에는 발언을 그대로 옮긴 큰따옴표가 있어
     # 이스케이프하지 않으면 속성이 그 자리에서 끊긴다(2026-10-29 게이트가 잡았다).
-    # 글은 읽는 단(desk 'read') — 넓은 단(wide)이면 1280px 에서 본문 한 줄이 70자를 넘고 결론 상자와 본문 폭이 달랐다
-    # (2026-10-30 디자인 리뷰). 넓은 표는 .ctab 상자 안에서 옆으로 민다.
-    page = I.fill(I.SHELL, desk='read', title=html.escape('%s | 아공맵' % meta['title']),
+    # 글은 본문 한 단에 오른쪽 요약·목차(desk 'post', 1200px 부터 — 그보다 좁으면 'read' 와 같은 한 단). 열이 많은 표가 있는 글만 'read' 로 두어
+    # 표를 단 밖으로 넓힌다(_wide).
+    page = I.fill(I.SHELL, desk='read' if wide else 'post', title=html.escape('%s | 아공맵' % meta['title']),
                   ogtitle=html.escape(meta['title']), desc=html.escape(meta['summary']), url=url, body=body,
                   ld=_ld(meta, url, body_html), src='',   # 출처는 본문 '숫자의 출처'(src_html)에 있다 — 푸터에 되풀이하지 않는다
                   ai=True,   # AI 작성 고지(site_nav.AI_NOTICE)
                   nsido=str(len(I.SIDO17)))
-    page = _own_tab(page.replace('</style>', EXTRA_CSS + '</style>', 1))
+    page = _own_tab(page.replace('</style>', PAGE_CSS + '</style>' + CB.JS_FLAG, 1))
     page = re.sub(r'<meta property="og:image" content="[^"]*">',
                   '<meta property="og:image" content="%s">' % html.escape(og_image(meta)), page, count=1)
     return page, meta['updated']
 
 
-def build_index(sec, posts_meta):
-    """섹션 목록 페이지 — 질문을 머리로, 한 줄 소개, 질문 칩(섹션 사이 건너뛰기), 그 섹션 글의 지역 칩, 카드 목록(허브와 같은 부품)."""
+def city_index(posts_meta, data):
+    """도시 글 목록 — 시도로 묶은 비교표(거르기 줄, 표, 스크립트). 표에 올릴 자료가 없는 글이 하나라도 있으면 None(카드 목록으로 되돌아간다).
+
+    열은 글들의 3년 창 가운데 가장 흔한 창이다(글이 연도를 고정하므로 새해 글이 섞여도 열이 글마다 갈리지 않는다).
+    """
+    import sido_zones as SZ
+    firsts = [CT._first_year(CT.for_post(data, m)) for m in posts_meta]
+    if not firsts:
+        return None
+    y0 = max(sorted(set(firsts)), key=lambda y: (firsts.count(y), y))
+    years = [str(y0 + i) for i in range(CT.FUT_YEARS)]
+    board = city_board(posts_meta, data, years)
+    if len(board) != len(posts_meta):
+        return None
+    by = {}
+    for r in board:
+        p = r['rows'][0]['pct']
+        by.setdefault(r['zone'], []).append((p is None, p or 0, r['name'], {
+            'name': r['name'], 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name']),
+            'years': r['rows'], 'date': r['date']}))
+    groups = [(SZ.disp(z), [x[3] for x in sorted(by[z], key=lambda x: x[:3])]) for z in SZ.DISPLAY_ORDER if z in by]
+    notes = ['해마다 입주 ÷ 한 해 적정물량입니다. 시·군은 공개된 입주 예정 목록과 인구로 잡은 적정물량, 시도는 착공 추정과 시도 리포트의 적정물량으로 '
+             '셉니다. – 는 아직 공개되지 않은 해입니다.']
+    part = next((y['part'] for r in board for y in r['rows'] if y['part']), '')
+    if part:
+        notes.append('* 시도의 %s년은 %s끼리 견준 값입니다.' % (next(y['y'] for r in board for y in r['rows'] if y['part']), part))
+    return CB.city_filter(groups) + CB.city_table(groups, years, notes) + CB.CITY_JS
+
+
+def build_index(sec, posts_meta, data=None):
+    """섹션 목록 페이지 — 질문을 머리로, 한 줄 소개, 질문 칩(섹션 사이 건너뛰기), 그 섹션 글의 지역 칩, 카드 목록(허브와 같은 부품).
+    도시 글 목록은 카드 대신 비교표다(city_index — 카드마다 다른 종류의 숫자가 서서 도시끼리 견줄 수 없었다, 2026-12-01)."""
     name, desc = SECTION_META[sec]
     url = '%s/%s/' % (SITE, sec)
     q = TOPIC_BY[SECTION_TOPIC[sec]][0]
-    items = cards_grid(posts_meta, compact='klist ksec') if posts_meta else '<p>아직 글이 없습니다.</p>'
+    table = None
+    if sec == CITY_SEC and data and posts_meta:
+        try:
+            table = city_index(posts_meta, data)
+        except Exception as e:      # noqa: BLE001 — 비교표를 못 만들면 예전 카드 목록으로 굽는다(목록 때문에 발행을 멈추지 않는다)
+            _warn('도시 비교표를 만들지 못해 카드 목록으로 굽는다 — %s: %s' % (type(e).__name__, e))
+    items = table or (cards_grid(posts_meta, compact='klist ksec') if posts_meta else '<p>아직 글이 없습니다.</p>')
     body = ('<header class="hub-head"><div class="wrap">'
             '<nav class="crumb"><a href="/">아공맵</a> › <a href="/%s/">%s</a> › <b>%s</b></nav>'
             '<h1>%s</h1><p class="cmeta">%s</p></div></header>'
             '<section><div class="wrap">%s%s%s</div></section>%s'
             % (REPORTS_DIR, html.escape(REPORTS_TITLE), html.escape(name), html.escape(q), html.escape(desc),
-               section_chips(sec), city_chips(posts_meta), items, FILTER_JS if posts_meta else ''))
+               section_chips(sec), '' if table else city_chips(posts_meta), items, FILTER_JS if posts_meta and not table else ''))
     lastmod = max([m['updated'] for m in posts_meta], default=None)
     page = I.fill(I.SHELL, title=html.escape('%s | 아공맵' % name), ogtitle=html.escape(name),
                   desc=html.escape(desc), url=url, body=body,
                   ld=I.ld_pack(name, desc, url, name, lastmod or I.PUBLISHED, kind='CollectionPage'),
                   src='', nsido=str(len(I.SIDO17)))
-    page = _own_tab(page.replace('</style>', EXTRA_CSS + '</style>', 1))
+    page = _own_tab(page.replace('</style>', PAGE_CSS + '</style>', 1))
     return page, lastmod
 
 
@@ -1307,7 +1522,7 @@ def build_reports(all_metas, data=None):
                   url=url, body=body, ld=I.ld_pack(REPORTS_NAME, REPORTS_DESC, url, REPORTS_TITLE,
                                                    lastmod or I.PUBLISHED, kind='CollectionPage'),
                   src='', nsido=str(len(I.SIDO17)))
-    page = _own_tab(page.replace('</style>', EXTRA_CSS + FIND_BOX_CSS + '</style>', 1))
+    page = _own_tab(page.replace('</style>', PAGE_CSS + FIND_BOX_CSS + '</style>', 1))
     return page, lastmod
 
 
@@ -1721,6 +1936,13 @@ def main(strict=False):
     for sec, meta, body in posts:
         by_sec.setdefault(sec, []).append((meta, body))
     everyone = [m for _s, m, _b in posts]       # 글 끝 '이 지역 더 보기'가 같은 도시의 입주물량 글을 찾는 범위
+    boards = {}
+
+    def board(y0):
+        """3년 창의 첫 해마다 한 번만 센다(글 70여 편이 같은 표를 읽는다)."""
+        if y0 not in boards:
+            boards[y0] = city_board(everyone, data, [str(y0 + i) for i in range(CT.FUT_YEARS)])
+        return boards[y0]
     entries, wrote = [], 0
     written = set()                              # 이번 회차에 실제로 구운 (섹션, slug) — 옛 페이지 정리의 기준
     for sec, items in by_sec.items():
@@ -1729,7 +1951,13 @@ def main(strict=False):
         for i, (meta, body) in enumerate(items):
             prev = metas[i - 1] if i else None
             nxt = metas[i + 1] if i + 1 < len(metas) else None
-            page, lm = build_page(meta, body, data, prev, nxt, everyone)
+            try:
+                page, lm = build_page(meta, body, data, prev, nxt, everyone, board)
+            except Exception as e:      # noqa: BLE001 — 다른 글과 견주는 조각(위치 축·가까운 도시)의 탈이 글 발행과 그날 커밋을 막지 않게 그 조각만 뺀다
+                if strict:
+                    raise
+                _warn(_crash_note(sec, meta, e, '가까운 도시'))
+                page, lm = build_page(meta, body, data, prev, nxt, everyone)
             d = os.path.join(ROOT, sec, meta['slug'])
             os.makedirs(d, exist_ok=True)
             fp = os.path.join(d, 'index.html')
@@ -1742,7 +1970,7 @@ def main(strict=False):
         done = [m for m in metas if os.path.exists(os.path.join(ROOT, sec, m['slug'], 'index.html'))]
         if not done:
             continue
-        page, lm = build_index(sec, _newest(done))
+        page, lm = build_index(sec, _newest(done), data)
         fp = os.path.join(ROOT, sec, 'index.html')
         os.makedirs(os.path.dirname(fp), exist_ok=True)
         page, lm, _ = SP.keep_dates(page, SP.read_old(fp), lm or I.PUBLISHED)
