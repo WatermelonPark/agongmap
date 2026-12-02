@@ -418,7 +418,7 @@ def test_unsold_ratio_reads_the_same_everywhere():
     잡혔는지와 umx(um) 하나로 같은지를 본다. 예전엔 '배' 표기만 잡아 1 미만(% 표기) 지역에서 아무것도 못 모으고 늘 참이었다
     — 원래 사고(0.38배 / 0.4배)가 바로 1 미만 구간의 일이다(전수리뷰 #102). 대상 지역은 데이터(ADV.sido 의 um)에서 고른다.
     변이(실제로 확인): make_sido_pages 표 칸을 `umx(um) if um >= 1 else '%.2f배' % um` 으로 바꾸면 1 미만 지역(2026-09 전국
-    71% 등 — 표가 0.71배로 갈린다)에서 빨개진다.
+    71% 등 — 표가 0.71배로 갈린다)에서 빨개진다. 글 묶음 빼기를 지우고 묶음에 '분기 적정물량의 43%' 제목을 넣으면 빨개진다.
     픽스처: 배치가 구운 zone/<지역>/index.html 과 저장소 data.js 의 ADV.sido(um 이 1 이상·미만인 지역이 섞인 현재 상태)."""
     import io, os, re, sys
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -437,6 +437,9 @@ def test_unsold_ratio_reads_the_same_everywhere():
     assert zs, '미분양 배수가 있는 지역이 없다 — 대조할 페이지가 없다'
     for z in zs:
         h = io.open(os.path.join(root, 'zone', z['z'], 'index.html'), encoding='utf-8').read()
+        # '이 지역 글' 묶음(ZONE_POSTS 표식 사이)은 원고 제목이라 대조에서 뺀다 — 제목의 '…적정물량의 43%'가
+        # 카드 표기로 잡혀 게이트가 빨개졌다(2026-12-02 부산).
+        h = re.sub(r'<!--ZONE_POSTS_START-->.*?<!--ZONE_POSTS_END-->', '', h, flags=re.S)
         card = set(re.findall(r"분기 적정물량(?:\([\d,]+세대\))?의 " + V, h))   # 단위 세대(백로그 36-2)
         table = set(re.findall(r'data-ref="un">.*?</td><td>[\d,]+</td><td>' + V, h))
         assert card and table, '%s: 카드(%s)·표(%s)에서 미분양 배수 표기를 못 찾았다' % (z['z'], card, table)
