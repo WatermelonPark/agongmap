@@ -29,13 +29,13 @@ import _js as J  # noqa: E402  (홈 스크립트 조각을 node 에 올리는 �
 import make_weekly_page as MW  # noqa: E402
 
 
-def _js_map(vals, names, ref, href):
+def _js_map(vals, names, ref, href, at=None):
     """홈 sggMapSvg 를 실제 홈 함수(mapColor·pv2·pvSign)와 함께 node 로 돌린다. href: 코드 앞에 붙일 주소 또는 None."""
     h = HS.home_source()
-    pre = [re.search(r'^const NATION_TILE=.*$', h, re.M).group(0)] + [J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', 'mapColor', 'sggMapSvg')]
+    pre = [re.search(r'^const NATION_TILE=.*$', h, re.M).group(0)] + [J.fn(h, n) for n in ('pv2r', 'pv2', 'pvSign', 'mapColor', 'permitIn', 'sggMapSvg')]
     return J.node('\n'.join(pre + [
         'const vals=%s;' % json.dumps(vals),
-        'const o={ref:%s,names:%s%s};' % (json.dumps(ref), json.dumps(names, ensure_ascii=False),
+        'const o={ref:%s,at:%s,names:%s%s};' % (json.dumps(ref), json.dumps(at), json.dumps(names, ensure_ascii=False),
                                           (',href:c=>%s+c' % json.dumps(href)) if href else ''),
         'process.stdout.write(JSON.stringify(sggMapSvg(vals,o)));']))
 
@@ -55,7 +55,7 @@ def test_weekly_head_map_is_the_home_map():
     if row.get('je'):
         vals.append({c: (row['je'][i] if i < len(row['je']) else None) for i, c in enumerate(S['codes'])})
     ref = float(re.search(r'^var WK_MAP_REF=([\d.]+);', HS.home_source(), re.M).group(1))
-    js = _js_map(vals, ['매매', '전세'][:len(vals)], ref, '/#stats-market-week~')
+    js = _js_map(vals, ['매매', '전세'][:len(vals)], ref, '/#stats-market-week~', at=row['p'])
     same = py == js   # 긴 한 줄 문자열이라 pytest 의 == 차이 풀이(difflib)가 몇 분 걸린다 — 첫 차이만 적는다
     assert same, _first_diff(py, js)
     drawn = [t for t in MW.nation_tile()['t'] if t[4] or any(m.get(t[0]) is not None for m in vals)]   # 값 없는 칸은 세우지 않는다(아래 시험)

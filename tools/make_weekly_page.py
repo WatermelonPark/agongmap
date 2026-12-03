@@ -226,7 +226,7 @@ def _home_const(src, name):
 def nation_tile(src=None):
     """홈 NATION_TILE({cols,rows,t:[[코드,이름,x,y,머리칸]]}) — JS 객체 글자라 키에 따옴표를 달아 읽는다."""
     raw = _home_const(src or HS.home_source(), 'NATION_TILE')
-    return json.loads(re.sub(r'([{,])(cols|rows|t):', r'\1"\2":', raw))
+    return json.loads(re.sub(r'([{,\]])(cols|rows|t|pz):', lambda m: m.group(1) + '"' + m.group(2) + '":', raw))
 
 
 def _js_num(x):
@@ -240,6 +240,36 @@ def _to_fixed3(x):
     """JS toFixed(3) — 두 배수 사이 한가운데면 큰 쪽(양수만 쓴다). 파이썬 '%.3f' 는 짝수 쪽이라 갈릴 수 있다."""
     from decimal import Decimal, ROUND_HALF_UP
     return str(Decimal(x).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP))
+
+
+PERMIT_KEY = ('<span class="pz-key"><span aria-hidden="true" style="display:inline-block;width:14px;height:9px;border:2px solid #b8860b;border-radius:2px;background:transparent;vertical-align:-1px;margin:0 5px 0 0"></span>금색 테두리 = 토지거래허가구역(규제지역)</span>')
+_PZ = []
+
+
+def permit_in(at, zones=None):
+    """홈 permitIn 의 거울 — 그 시점(at: '2026-11-23' 주간 · '2026-10' 월간)에 토지거래허가구역(규제지역)으로 묶인 칸인지 답하는 함수.
+    시점이 없거나 그때 묶인 곳이 없으면 None. 목록은 홈 NATION_TILE.pz 하나다(지정 묶음마다 from·to·codes·pre)."""
+    if zones is None:
+        if not _PZ:
+            _PZ.append(nation_tile().get('pz') or [])
+        zones = _PZ[0]
+    d = re.sub(r'\D', '', str(at or ''))
+    n = 8 if len(d) >= 8 else 6 if len(d) >= 6 else 0
+    if not n:
+        return None
+    k = d[:n]
+    on = [z for z in zones if re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
+    if not on:
+        return None
+    return lambda c: any(c in z['codes'] or any(c.startswith(q) for q in z.get('pre', ())) for z in on)
+
+
+def permit_key(at, codes=None):
+    """금색 테두리의 뜻 한 줄(홈 permitKey 의 거울). codes(잘라 낸 지도의 칸 코드)를 주면 그 안에 묶인 칸이 있을 때만."""
+    f = permit_in(at)
+    if not f or (codes is not None and not any(f(c) for c in codes)):
+        return ''
+    return PERMIT_KEY
 
 
 MAP_INK_A = 0.45   # 홈 sggMapSvg INK_A 의 거울 — 이 알파 이상인 칸의 값 글자는 먹색(2026-11-12 접근성 점검·대표 결정)
@@ -264,7 +294,7 @@ def map_view_w(tile):
     return tile['cols'] * (MAP_TW + MAP_G) - MAP_G + 4
 
 
-def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 변동률 지도', max_w=MAP_MAX_W, dim=()):
+def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 변동률 지도', max_w=MAP_MAX_W, dim=(), at=None):
     """홈 sggMapSvg(vals, {ref, names, href}) 와 같은 SVG. vals: 값 줄마다 {코드: 값}. href: 코드 → 주소(없으면 링크 없음).
     label·max_w·dim 은 시도 리포트의 잘라 낸 지도(tile = 그 지역 둘레 상자)가 쓴다 — dim 칸(상자 안의 이웃 지역)은 값·링크
     없이 이름만 흐리게 그리고 테두리 셈에서도 뺀다. 기본값이면 홈과 한 글자까지 같다(test_sgg_map)."""
@@ -378,6 +408,26 @@ def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 
             dl.append('M%s %sV%s' % (J(px + TW - 0.5), J(py + 0.5), J(py + rowH - 0.5)))
     sv.append('<path d="%s" stroke="#34456b" stroke-width="0.8" stroke-dasharray="0.6 1" stroke-linecap="round" fill="none" '
               'opacity=".85" pointer-events="none"/>' % ''.join(dl))
+    # 토지거래허가구역(규제지역) 금색 테두리 — 홈 sggMapSvg 의 거울(그 시점 at 에 묶인 칸의 바깥 변만)
+    pz = permit_in(at)
+    if pz:
+        pos_p = {(x, y) for c, _, x, y, _h in T if pz(c)}
+        pl = []
+        for c, _, x, y, _h in T:
+            if not pz(c):
+                continue
+            px, py = x * (TW + G), y * (rowH + G)
+            if (x, y - 1) not in pos_p:
+                pl.append('M%s %sH%s' % (px - 1, py - 1, px + TW + 1))
+            if (x, y + 1) not in pos_p:
+                pl.append('M%s %sH%s' % (px - 1, py + rowH + 1, px + TW + 1))
+            if (x - 1, y) not in pos_p:
+                pl.append('M%s %sV%s' % (px - 1, py - 1, py + rowH + 1))
+            if (x + 1, y) not in pos_p:
+                pl.append('M%s %sV%s' % (px + TW + 1, py - 1, py + rowH + 1))
+        if pl:
+            sv.append('<path data-pz="1" d="%s" stroke="#b8860b" stroke-width="2.2" stroke-linecap="square" fill="none" '
+                      'pointer-events="none"/>' % ''.join(pl))
     sv.append('</svg>')
     return ''.join(sv)
 
@@ -399,7 +449,7 @@ def week_map(W, src=None):
     je = srow.get('je')
     vals = [v, {c: (je[i] if i < len(je) else None) for i, c in enumerate(S['codes'])}] if je else [v]
     ref = float(_home_const(src, 'WK_MAP_REF'))
-    return sgg_map_svg(vals, ['매매', '전세'][:len(vals)], ref, href=lambda c: MAP_HREF % c, tile=nation_tile(src)), srow['p']
+    return sgg_map_svg(vals, ['매매', '전세'][:len(vals)], ref, href=lambda c: MAP_HREF % c, tile=nation_tile(src), at=srow['p']), srow['p']
 
 
 def counts(vals):
@@ -826,8 +876,8 @@ def build(W, Q):
         # 범례는 왼쪽 하락 → 오른쪽 상승(시세 가로축 정본, 2026-10-06) — 홈 시세 지도 wg-key 와 같은 방향(전수리뷰 X2-9·Z2-7)
         '    <div class="mm-cap"><span><i style="background:#3a7bd5"></i>하락</span>'
         '<span><i style="background:#e0564a"></i>상승</span><span>시군구 %s</span>'
-        '<span>지역을 누르면 주간 그래프<span class="mm-swipe"> · 옆으로 밀어 전체 보기</span></span>'
-        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % map_what,   # 시세 탭 순위 보기(2026-10-10)
+        '<span>지역을 누르면 주간 그래프<span class="mm-swipe"> · 옆으로 밀어 전체 보기</span></span>%s'
+        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, permit_key(sp) and '<span>%s</span>' % permit_key(sp)),   # 시세 탭 순위 보기(2026-10-10)
         '  </div>',
         '  <script>(function(){%sdocument.querySelectorAll(".minimap .mm-scroll").forEach(cueBox);})();</script>' % CUE_JS,
     ])

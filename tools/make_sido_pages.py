@@ -971,11 +971,12 @@ def zone_map(z, k, S, tile, ctx):
     names = ['매매', '전세', '월세'][:len(mets)]
     svg = MW.sgg_map_svg(vals, names, ctx['ref'][k], href=lambda c: href % c, tile=tile,
                          label='%s 시군구 %s 변동률 지도' % (SZ.disp(z), word),
-                         max_w=round(MW.map_view_w(tile) * MW.MAP_MAX_W / MW.map_view_w(ctx['tile'])), dim=tile['dim'])
+                         max_w=round(MW.map_view_w(tile) * MW.MAP_MAX_W / MW.map_view_w(ctx['tile'])), dim=tile['dim'], at=p)
+    pzk = MW.permit_key(p, [t[0] for t in tile['t'] if t[0] not in tile['dim']])
     pos = ('위', '가운데', '아래') if len(names) == 3 else ('위', '아래')
     return p, ('<div class="mm-scroll">%s</div><p class="zm-cap">%s · 지역을 누르면 그래프'
-               '<span class="zm-swipe" hidden> · 옆으로 밀어 전체 보기</span></p>'
-               % (svg, ' · '.join('%s = %s' % x for x in zip(pos, names))))
+               '<span class="zm-swipe" hidden> · 옆으로 밀어 전체 보기</span>%s</p>'
+               % (svg, ' · '.join('%s = %s' % x for x in zip(pos, names)), pzk and ' · ' + pzk))
 
 
 def weekly_section(z, weekly, names, monthly=None, maps=None):
