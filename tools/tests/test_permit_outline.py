@@ -1,0 +1,95 @@
+# -*- coding: utf-8 -*-
+"""시군구 지도의 금색 테두리 = 토지거래허가구역(규제지역) (2026-12-03 대표 요청).
+
+목록·기간은 홈 NATION_TILE.pz 하나고, 홈(sggMapSvg·permitIn)과 파이썬 거울(make_weekly_page.sgg_map_svg·permit_in)이 같은 그림을
+굽는다. 지도는 지난 회차도 그리므로 그 시점에 묶여 있던 칸만 두른다. 날짜·지역은 국토교통부 지정 공고의 것이라 시험에 적는다
+(데이터 값이 아니라 제도 사실이다) — 연장·해제·추가 지정으로 pz 를 고치면 이 시험의 기대도 함께 고친다.
+
+무엇을 깨뜨리면 빨개지나(각각 실제로 확인):
+  - 파이썬 거울의 금색 변 좌표를 px - 1 에서 px - 1.5 로 바꾸면 두 구현 대조가 빨개진다.
+  - 홈 permitIn 의 기간 비교에서 to 쪽(k<=cut(z.to))을 지우면 2027-01 지도에 서울이 남아 빨개진다.
+  - priceTilesHtml 이 at:s.p 를 넘기지 않으면(테두리가 조용히 사라진다) 빨개진다.
+  - pz 에서 수원 권선을 codes 에 넣으면 경기 15곳 대조가 빨개진다.
+"""
+import io
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import home_src as HS  # noqa: E402
+import _js as J  # noqa: E402
+import make_weekly_page as MW  # noqa: E402
+import test_sgg_map as SM  # noqa: E402
+
+GG15 = {'과천', '광명', '수정', '중원', '분당', '장안', '팔달', '영통', '동안', '수지', '의왕', '하남', '구리', '기흥', '동탄'}
+
+
+def _names(at):
+    """그 시점에 묶인 칸 → (서울 구 수, 경기 칸 이름 집합). 파이썬 거울로 읽는다(홈과 같은지는 아래 대조 시험이 본다)."""
+    N = MW.nation_tile()
+    f = MW.permit_in(at, N['pz'])
+    if not f:
+        return None
+    seoul = [c for c, _n, _x, _y, h in N['t'] if c.startswith('a7') and not h and f(c)]
+    gg = {n for c, n, _x, _y, _h in N['t'] if c.startswith('a8') and f(c)}
+    return len(seoul), gg
+
+
+def test_current_zones_are_all_of_seoul_and_fifteen_in_gyeonggi():
+    """2026-07-05 부터: 서울 25개 구 전부 + 경기 15곳. 구 셋이 다 묶인 성남은 시 칸도 두른다(수원·용인·안양·화성 시 칸은 아니다)."""
+    n, gg = _names('2026-11-23')
+    assert n == 25
+    assert gg == GG15 | {'성남'}, sorted(gg ^ (GG15 | {'성남'}))
+    assert _names('2026-10') == (n, gg), '월간 지도(달 글자)도 같은 곳이어야 한다'
+
+
+def test_outline_follows_the_map_date():
+    """지난 회차 지도는 그때 묶여 있던 곳만 — 지정 전에는 없고, 기간이 끝난 묶음은 빠진다."""
+    assert _names('2024-12-30') is None and _names(None) is None and _names('') is None
+    assert _names('2025-06-02') == (4, set())                       # 강남·서초·송파·용산
+    assert _names('2025-10-13')[0] == 4 and _names('2025-10-20')[0] == 25
+    assert _names('2025-10')[0] == 25, '월간은 그 달에 하루라도 걸치면 두른다'
+    assert _names('2026-06-29')[1] == (GG15 - {'구리', '기흥', '동탄'}) | {'성남'}
+    assert _names('2027-01-04') == (0, {'구리', '기흥', '동탄'}), 'to 가 지난 묶음이 남았다'
+    assert _names('2028-01-03') is None
+
+
+def test_python_mirror_draws_the_same_outline():
+    """홈과 거울이 같은 금색 테두리를 굽는다 — 묶인 곳이 다른 세 시점, 2줄·3줄 지도 모두."""
+    N = MW.nation_tile()
+    codes = [t[0] for t in N['t']]
+    v = {c: ((i % 9) - 4) / 10.0 for i, c in enumerate(codes)}
+    for at, rows in (('2026-11-23', 2), ('2025-06', 3), ('2027-01-04', 2), ('2024-01-01', 2)):
+        vals, names = [v] * rows, ['매매', '전세', '월세'][:rows]
+        py = MW.sgg_map_svg(vals, names, 0.4, href=lambda c: '/x~' + c, at=at)
+        js = SM._js_map(vals, names, 0.4, '/x~', at=at)
+        assert (py == js), (at, SM._first_diff(py, js))
+        assert py.count('data-pz="1"') == (0 if at.startswith('2024') else 1), at
+
+
+def test_every_map_passes_its_date_and_says_what_gold_means():
+    """지도를 그리는 네 곳이 모두 시점을 넘기고 범례에 뜻을 적는다 — 시점을 빼면 테두리가 소리 없이 사라진다."""
+    h = HS.home_source()
+    tiles = J.fn(h, 'priceTilesHtml')
+    assert 'at:s.p' in tiles and 'permitKey(s.p)' in tiles
+    stats = io_read('home-stats.js')
+    assert "at:row.p,href:c=>'#stats-market-'" in stats and 'permitKey(row.p)' in stats
+    assert "at=srow['p']" in io_read('tools/make_weekly_page.py')
+    sido = io_read('tools/make_sido_pages.py')
+    assert "dim=tile['dim'], at=p)" in sido and 'MW.permit_key(p,' in sido
+    out = J.node('\n'.join([re.search(r'^const NATION_TILE=.*$', h, re.M).group(0), J.fn(h, 'permitIn'), J.fn(h, 'permitKey'),
+                            'process.stdout.write(JSON.stringify([permitKey("2026-11-23"),permitKey("2024-01-01")]));']))
+    assert out == [MW.PERMIT_KEY, ''], out
+    assert '토지거래허가구역' in MW.PERMIT_KEY and '#b8860b' in MW.PERMIT_KEY
+
+
+def test_cropped_map_explains_gold_only_when_it_has_some():
+    """시도 리포트의 잘라 낸 지도 — 묶인 칸이 없는 지역(부산 등)에는 범례 문구를 붙이지 않는다."""
+    N = MW.nation_tile()
+    assert MW.permit_key('2026-11-23', [t[0] for t in N['t'] if t[0].startswith('a7')]) == MW.PERMIT_KEY
+    assert MW.permit_key('2026-11-23', [t[0] for t in N['t'] if t[0][:2] in ('b1', 'b2', 'c1')]) == ''
+
+
+def io_read(p):
+    return io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', p), encoding='utf-8').read()

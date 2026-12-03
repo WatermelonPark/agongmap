@@ -10,7 +10,7 @@
    도구·시험은 이 파일을 직접 열지 말고 tools/home_src.py 의 home_source() 로 읽는다(홈 스크립트에 이어 붙어 온다). */
 /* 판 표식 — home-app.js HOME_BUILD·sw.js VERSION 과 같은 값(test_home_build). 받은 뒤 홈이 견줘 다르면 한 번 새로고침한다
    (partBuildOk: 열어 둔 옛 판 탭이 배포 뒤 ?v=옛판 주소로 새 판 파일을 받는 경우). VERSION 을 올리면 여기도 같이. */
-var HOME_STATS_BUILD='v223';
+var HOME_STATS_BUILD='v224';
 /* 착공→준공 시차별 연결 강도(r) — rebuild_cycle_analysis.link45_leadtime 과 **같은 계산**(전국 착공·준공 12개월 이동평균,
    과거 = 2018.01 앞 착공, 최근 = 그 뒤)을 시차 20~50개월에 펼친 곡선. 봉우리(최강 시차)는 박지 않고 곡선에서 찾는다
    (leadPeak) — 예전엔 옛 분석값 peak_old [27,0.96] 을 따로 박아 같은 화면 주석(28개월)·정본과 갈렸다(전수리뷰 #50·#105).
@@ -920,7 +920,8 @@ function drawNationMap(k){
   const SER=hasWo?'매매·전세·월세':'매매·전세';
   const ref=k==='week'?WK_MAP_REF:MO_MAP_REF;   // 만색 기준은 홈 지도 시세 모드(주간·월간)·히어로 배경과 한 값
   /* 그림은 홈 지도 구역 시세 지도(priceTilesHtml)와 같은 sggMapSvg(home-app.js). 칸을 누르면 그 지역 그래프(openTrendRegion). */
-  const svg=sggMapSvg(hasWo?[vma,vje,vwo]:[vma,vje],{ref:ref,names:['매매','전세','월세'],href:c=>'#stats-market-'+k+'~'+c});
+  const svg=sggMapSvg(hasWo?[vma,vje,vwo]:[vma,vje],{ref:ref,names:['매매','전세','월세'],at:row.p,href:c=>'#stats-market-'+k+'~'+c});
+  const pzk=permitKey(row.p);
   const box=document.getElementById(T.map), was=box.querySelector('.map-scroll'), left=was?was.scrollLeft:0;
   /* 흐름은 두 회차부터 뜻이 있다. 지도 보기(1200px 이상)의 옆자리는 늘 TOP 10 이라 두 표를 함께 굽고 보기에 따라 가린다(app.css .rv-flow) */
   const nF=Math.min(FLOW_N,S.rows.length), flow=T.rv==='flow'&&nF>1;
@@ -934,7 +935,7 @@ function drawNationMap(k){
     /* 범례 한 줄(왼쪽 하락 → 오른쪽 상승)은 홈 시세 지도(priceTilesHtml)와 같은 .tb-key 어휘다(2026-10-30 디자인 리뷰 2차) */
     '<div class="map-suplegend"><span class="tb-key wg-key"><span class="tk"><i class="tk-d"></i>하락</span>'+
     '<span class="tk-ramp" aria-hidden="true"></span><span class="tk"><i class="tk-u"></i>상승</span></span>'+
-    '<span>'+SER+' '+T.unit+'(%)</span>'+
+    '<span>'+SER+' '+T.unit+'(%)</span>'+(pzk?'<span>'+pzk+'</span>':'')+
     '<span>지역을 누르면 그래프<span class="map-swipe" hidden> · 옆으로 밀어 전체 보기</span></span></div>'+
     /* 순위는 지도 뒤 — 지도 보기(1200px 이상)에서 초점이 왼쪽 지도 다음 오른쪽 표로 간다(2026-12-01 리뷰) */
     (nF>1?'<div class="gt rk-seg" role="group" aria-label="순위 보기"><button type="button" data-rk="now" class="'+(flow?'':'on')+'" aria-pressed="'+!flow+'">TOP 10</button>'
