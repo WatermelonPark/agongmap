@@ -125,7 +125,7 @@ process.stdout.write(JSON.stringify(drawn));''' % json.dumps(_S()))
 
 DRAW = '''
 var ADV={weekly:{rows:[{p:'2030-01-28'}],sgg:%s}}, TREND={week:{map:'m',unit:'전주 대비'}}, maps=[], cls={}, left=0, focused=[], foc=null, saved=[];
-function sggMapSvg(v,o){ maps.push(v[0]); return '<svg></svg>'; } function mapDateChip(p,u,gap){ return '<i>'+p+(gap?' 시군구':'')+'</i>'; }
+function sggMapSvg(v,o){ maps.push(v[0]); return '<svg></svg>'; } function permitKey(){ return ''; } function mapDateChip(p,u,gap){ return '<i>'+p+(gap?' 시군구':'')+'</i>'; }
 function syncSwipe(){} function linkHot(){} function onTrendLink(){}
 function Scroll(){ this.scrollLeft=0; }
 var HOST={_h:'',sc:null,dataset:{},classList:{toggle:function(c,v){ cls[c]=!!v; }},addEventListener:function(){},querySelectorAll:function(){ return []; },

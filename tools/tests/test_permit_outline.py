@@ -44,6 +44,27 @@ def test_current_zones_are_all_of_seoul_and_fifteen_in_gyeonggi():
     assert _names('2026-10') == (n, gg), '월간 지도(달 글자)도 같은 곳이어야 한다'
 
 
+def test_the_fence_is_one_shape():
+    """서울 전역과 경기 15곳이 금색 테두리 하나로 이어진다(2026-12-03 대표 요청 — '울타리처럼 한 도형 안에'). 칸 자리(NATION_TILE)를
+    옮겨 묶인 칸이 서로 닿게 했다 — 닿은 칸끼리 따라가면 전부에 닿아야 한다.
+
+    변이(실제로 확인): 군포를 원래 자리(5,7)로 되돌리고 의왕을 (4,7)에 두면 동안·의왕·동탄이 떨어져 빨개진다.
+    """
+    N = MW.nation_tile()
+    f = MW.permit_in('2026-11-23', N['pz'])
+    cells = {(x, y) for c, _n, x, y, _h in N['t'] if f(c)}
+    seen, todo = set(), [next(iter(cells))]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen or (x, y) not in cells:
+            continue
+        seen.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    assert seen == cells, '금색 테두리가 %d칸과 %d칸으로 갈라졌다' % (len(seen), len(cells) - len(seen))
+    pos = [(x, y) for _c, _n, x, y, _h in N['t']]
+    assert len(pos) == len(set(pos)), '칸 자리가 겹친다'
+
+
 def test_outline_follows_the_map_date():
     """지난 회차 지도는 그때 묶여 있던 곳만 — 지정 전에는 없고, 기간이 끝난 묶음은 빠진다."""
     assert _names('2024-12-30') is None and _names(None) is None and _names('') is None
