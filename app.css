@@ -265,6 +265,24 @@
   .period.trp{display:inline-flex;flex-wrap:nowrap;gap:0;margin:4px 0 8px;border:1.5px solid var(--line);border-radius:var(--r-touch);overflow:hidden;background:#fff}
   .period.trp button{flex:none;min-width:0;min-height:40px;padding:6px 14px;border:0;border-radius:0;background:transparent;color:var(--muted)}
   .period.trp button.on{background:var(--brand);color:#fff}
+  /* 범위 막대(.rbar) — 시장동향 그래프 아래, 전 기간을 줄인 띠에서 양쪽 손잡이로 구간을 고른다(2026-12-04 대표 요청).
+     띠 높이 44px = 손잡이 누르는 자리. 고른 구간 밖은 옅게 덮는다. 가로로 끄는 동안 세로 스크롤은 그대로 된다(pan-y). */
+  .rbar{margin:2px 0 22px;padding:0 9px;user-select:none;-webkit-user-select:none}
+  .rb-track{position:relative;height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:pan-y}
+  .rb-spark{position:absolute;inset:3px 0;width:100%;height:calc(100% - 6px);display:block}
+  .rb-spark polyline{fill:none;stroke:var(--muted);stroke-width:1.2;vector-effect:non-scaling-stroke}
+  .rb-spark polygon{fill:var(--paper2);stroke:none}
+  .rb-tk{position:absolute;top:0;bottom:0;width:0;border-left:1px dotted var(--line);pointer-events:none}
+  .rb-tk span{position:absolute;top:100%;left:0;transform:translateX(-50%);margin-top:4px;font-size:11px;font-style:normal;color:var(--muted);white-space:nowrap}
+  .rb-dim{position:absolute;top:0;bottom:0;background:rgba(244,246,245,.78);pointer-events:none}
+  .rb-dl{left:0;border-radius:5px 0 0 5px} .rb-dr{right:0;border-radius:0 5px 5px 0}
+  .rb-win{position:absolute;top:-1px;bottom:-1px;border-top:2px solid var(--brand);border-bottom:2px solid var(--brand);
+    background:rgba(22,50,92,.07);cursor:grab;touch-action:pan-y}
+  .rb-win:active{cursor:grabbing}
+  .rb-h{position:absolute;top:-1px;bottom:-1px;width:44px;margin-left:-22px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:pan-y}
+  .rb-h::before{content:"";position:absolute;top:0;bottom:0;left:17px;width:10px;border-radius:4px;background:var(--brand)}
+  .rb-h::after{content:"";position:absolute;top:14px;bottom:14px;left:21px;width:2px;border-radius:1px;background:#fff}
+  .rb-h:focus-visible{outline:none} .rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--mark)}
   /* 규모별 동향 피벗 — 지표/규모 멀티토글 + 정렬·행렬전환. 균등 그리드라
      줄바꿈이 안 생기고, 모바일은 규모를 3열×2줄로 의도적으로 나눈다. */
   .szrow{display:grid;gap:5px;margin:6px 0 0}

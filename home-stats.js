@@ -10,7 +10,7 @@
    도구·시험은 이 파일을 직접 열지 말고 tools/home_src.py 의 home_source() 로 읽는다(홈 스크립트에 이어 붙어 온다). */
 /* 판 표식 — home-app.js HOME_BUILD·sw.js VERSION 과 같은 값(test_home_build). 받은 뒤 홈이 견줘 다르면 한 번 새로고침한다
    (partBuildOk: 열어 둔 옛 판 탭이 배포 뒤 ?v=옛판 주소로 새 판 파일을 받는 경우). VERSION 을 올리면 여기도 같이. */
-var HOME_STATS_BUILD='v224';
+var HOME_STATS_BUILD='v225';
 /* 착공→준공 시차별 연결 강도(r) — rebuild_cycle_analysis.link45_leadtime 과 **같은 계산**(전국 착공·준공 12개월 이동평균,
    과거 = 2018.01 앞 착공, 최근 = 그 뒤)을 시차 20~50개월에 펼친 곡선. 봉우리(최강 시차)는 박지 않고 곡선에서 찾는다
    (leadPeak) — 예전엔 옛 분석값 peak_old [27,0.96] 을 따로 박아 같은 화면 주석(28개월)·정본과 갈렸다(전수리뷰 #50·#105).
@@ -139,7 +139,7 @@ const DS_FALLBACK='#5e6f74';
 // (2024 전국 85,069호 vs 아파트분) 라벨로 구분되게 나란히 세운다.
 const DS_ORDER=['매매지수','전세지수','전세가율','규모별','인허가','착공','분양','준공','미분양',
   '아파트건설','노후주택30년','아파트멸실','주택멸실','보급률','금리','리드타임'];
-let ST={ds:'매매지수',reg:null,years:0,aux:new Set()};
+let ST={ds:'매매지수',reg:null,years:0,range:null,aux:new Set()};   // range = 범위 막대로 고른 구간 {from,to}(해×12+달) — 있으면 years 보다 앞선다
 let statChartObj=null;
 
 let STATS_BOUND=false;
@@ -180,7 +180,7 @@ function initStats(){
   STATS_BOUND=true;
   // 기간 프리셋
   document.querySelectorAll('#period-seg button').forEach(b=>b.addEventListener('click',()=>{
-    ST.years=+b.dataset.y;
+    ST.years=+b.dataset.y; ST.range=null;
     document.querySelectorAll('#period-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
     drawStat();
   }));
@@ -256,7 +256,9 @@ function chartFailNote(key){
   });
 }
 function drawStat(){
+  const rbEl=document.getElementById('stat-range');
   if(ST.ds==='규모별'){
+    if(rbEl)rbEl.hidden=true;   // 규모별은 표뿐이다 — 기간은 단추로만
     if(!STATS['규모별']){ ensureSizeStats().then(drawStat).catch(()=>{}); return; }
     drawSizePivot();return;
   }
@@ -265,11 +267,20 @@ function drawStat(){
   const parsed=D.dates.map(parseDate);
   // 기간 필터
   let idx=parsed.map((p,i)=>i);
-  if(ST.years>0){
+  const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
+  if(ST.range&&NP>1){
+    /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
+    let a=0,b=NP-1;
+    while(a<NP-1&&pk(parsed[a])<ST.range.from)a++;
+    while(b>0&&pk(parsed[b])>ST.range.to)b--;
+    if(b<=a){ b=Math.min(NP-1,Math.max(b,a+1)); a=Math.max(0,b-1); }
+    idx=idx.filter(i=>i>=a&&i<=b);
+  }else if(ST.years>0){
     const last=parsed[parsed.length-1];
     const cutY=last.y-ST.years, cutM=last.m;
     idx=idx.filter(i=>parsed[i].y>cutY||(parsed[i].y===cutY&&parsed[i].m>=cutM));
   }
+  document.querySelectorAll('#period-seg button').forEach(x=>x.classList.toggle('on',!ST.range&&+x.dataset.y===ST.years));
   const labels=idx.map(i=>parsed[i].label);
   const rawFirst=dsFirst(raw);
   const all=parsed.map((p,i)=>dsV(raw[i],i,rawFirst));   // 진짜 0인 달을 차트가 건너뛰지 않게
@@ -283,6 +294,10 @@ function drawStat(){
   buildMatrix(D,idx,parsed);
   document.getElementById('src-note').innerHTML=
     `※ ${D.note?D.note+'. ':''}가공 없는 원자료다.`;
+  /* 범위 막대는 차트 라이브러리와 무관하다 — 그래프보다 먼저 그린다 */
+  if(idx.length)rangeBar(rbEl,{n:NP,ys:all,yearAt:i=>String(parsed[i].y),a:idx[0],b:idx[idx.length-1],text:i=>_ymLong(parsed[i].label),
+    set:(x,y)=>{ ST.range={from:pk(parsed[x]),to:pk(parsed[y])}; },
+    draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
   if(needChart(()=>drawStat())){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
      고아 차트가 남아 이후 모든 생성이 실패한다 — 실소유 차트를 찾아 파괴한다. */
@@ -746,7 +761,7 @@ function wkCell(v){
 }
 /* --- 주간·월간 동향 (기본통계) — 표 + 막대 차트 공용 --- */
 const TREND={
-  week:{sel:'adv-week-reg',sel2:'adv-week-sgg',matrix:'adv-week-matrix',compact:'adv-week-compact',chart:'weekChart',col:'주간',lab:_dS,tick:l=>l.replace(/^\d+\.(\d+)\.(\d+)$/,'$1/$2'),periods:[['3개월',13],['1년',52],['3년',156],['전체',0]],map:'week-map',maplab:'week-maplab',unit:'전주 대비'},
+  week:{sel:'adv-week-reg',sel2:'adv-week-sgg',matrix:'adv-week-matrix',compact:'adv-week-compact',chart:'weekChart',col:'주간',lab:_dS,tick:l=>l.replace(/^\d+\.(\d+)\.(\d+)$/,'$1/$2'),periods:[['3개월',13],['1년',52],['3년',156],['10년',520],['전체',0]],map:'week-map',maplab:'week-maplab',unit:'전주 대비'},
   month:{sel:'adv-month-reg',sel2:'adv-month-sgg',matrix:'adv-month-matrix',compact:'adv-month-compact',chart:'monthChart',col:'월간',lab:_ymS,tick:l=>l,periods:[['3개월',3],['1년',12],['3년',36],['전체',0]],map:'month-map',maplab:'month-maplab',unit:'전월 대비'}
 };
 /* --- 시도 타일 지도 (빨강=상승 · 파랑=하락, 진할수록 변동 큼) --- */
@@ -1215,7 +1230,10 @@ function areaGrad(color,topHex){
   };
 }
 function mkChart(id,cfg){ if(GCH[id])GCH[id].destroy(); return GCH[id]=new Chart(document.getElementById(id),cfg); }
-const TRP={week:1,month:1};   // 기간 단추 기본: 주간·월간 모두 '1년'(TREND.periods 의 1번 칸)
+const TRP={week:1,month:1};
+/* 범위 막대로 직접 고른 구간 {from,to}(시점 글자) — 없으면(null) 기간 단추를 따른다. 시점으로 들고 있어 지역을 바꿔도(시도 ↔ 시군구,
+   행 수가 다르다) 같은 기간을 가리킨다. 단추를 누르면 지운다(trSetPeriod). */
+const TRR={week:null,month:null};   // 기간 단추 기본: 주간·월간 모두 '1년'(TREND.periods 의 1번 칸)
 /* 월간 다음 발표 — 이번 달 발표일(15일을 영업일로 민 날)을 먼저 구하고, 그날 12시(공표)가 지났을 때만 다음 달로 넘긴다.
    예전엔 달력상 15일로 '지났다'를 판정해, 15일이 주말·휴일로 밀린 달에는 16일~밀린 발표일 사이에 벌써 다음 달 날짜를
    보였다(2026-08-15 토·광복절 → 8/18, 전수리뷰 #55). */
@@ -1239,41 +1257,148 @@ function renderReleaseInfo(){
   const m=document.getElementById('rel-month');
   if(m)m.textContent='매월 15일 발표 · 다음 발표 '+_fmtRel(_next15(new Date()));   // 주간과 같은 '다음 발표' 낱말
 }
-function renderTrPeriods(k){
+/* 기간 칸마다 감출지 — 행이 그 기간의 95% 미만이면 감추고, '전체'(0)는 보이는 다른 칸이 이미 전 기간을 덮으면 감춘다 */
+function trPeriodHidden(periods,have){
+  const dup=periods.some(p=>p[1]>0&&have>=p[1]*0.95&&have<=p[1]);
+  return periods.map(p=>p[1]>0?have<p[1]*0.95:dup);
+}
+function renderTrPeriods(k,have){
   const T=TREND[k], el=document.getElementById(k+'-period'); if(!el||!T.periods)return;
-  const W=trendData(k), have=W&&W.rows?W.rows.length:0;
+  if(have==null){ const W=trendData(k); have=W&&W.rows?W.rows.length:0; }
   const cur=T.periods[TRP[k]];
   /* 감춰진 칸이 선택돼 있으면 '전체'로 — 감추는 조건(행이 기간의 95% 미만)과 같은 조건으로 본다. 예전엔 '기간보다 적으면'이라,
-     행이 기간의 95~100% 일 때 보이는 '3년'을 눌러도 '전체'로 바뀌었다(전수리뷰 H2 overflow). */
-  const hid=p=>p[1]>0&&have<p[1]*0.95;
-  if(!cur||hid(cur))TRP[k]=T.periods.length-1;
+     행이 기간의 95~100% 일 때 보이는 '3년'을 눌러도 '전체'로 바뀌었다(전수리뷰 H2 overflow).
+     '전체'(0)는 보이는 다른 칸이 이미 전 기간을 덮으면 감춘다 — 시군구 주간은 156주뿐이라 '3년'과 '전체'가 같은 그림이었다
+     (2026-12-04 대표 지적). 행 수는 **고른 지역의 것**이다(시도는 길고 시군구는 짧다). */
+  const H=trPeriodHidden(T.periods,have), hid=p=>H[T.periods.indexOf(p)];
+  if(!cur||hid(cur)){ TRP[k]=T.periods.length-1; while(TRP[k]>0&&hid(T.periods[TRP[k]]))TRP[k]--; }
   el.innerHTML=T.periods.map((p,i)=>
     hid(p)?'':
-    '<button type="button" class="'+(TRP[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
+    '<button type="button" class="'+(!TRR[k]&&TRP[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
     +p[0]+'</button>').join('');
 }
 function trSetPeriod(k,i){
-  TRP[k]=i; renderTrPeriods(k); drawTrendChart(k);
+  TRP[k]=i; TRR[k]=null; drawTrendChart(k);
   track('stats_period',{section:k,period:TREND[k].periods[i][0]});
 }
 /* 시장동향 그래프 계열 색 — 사이트 공통 계열색(site_nav.SERIES_COL: 매매 빨강·전세 보라·월세 초록, 2026-11-11 대표 결정 '사이클 색으로
    통일')이고 범례 네모(app.css .chart-legend .cl-ma·.cl-je·.cl-wo)와 같은 값(test_home_stats_design·test_brand_color 가 대조) */
 const TR_COL={ma:'#c0392b',je:'#6c4ab6',wo:'#1f8a70'};
+/* ── 범위 막대(2026-12-04 대표 요청 '원하는 기간을 직접 고르고 싶다') ─────────────────────────────
+   그래프 아래에 **전 기간**을 줄인 띠를 두고 양쪽 손잡이를 끌어 구간을 고른다. 가운데(고른 구간)를 끌면 폭을 지킨 채 옮긴다.
+   띠의 선은 매매 변동률을 쌓은 것(누적) — 주간 변동률 그대로는 잔물결뿐이라 어디가 오른 때고 내린 때인지 보이지 않는다.
+   기간 단추를 누르면 손잡이가 그 자리로 가고, 손잡이를 끌면 단추 불이 꺼진다(TRR). 손잡이는 role=slider 라 ← → 로도 움직인다. */
+function trRangeIdx(rows,r){
+  const N=rows.length; let a=0,b=N-1;
+  while(a<N-1&&rows[a].p<r.from)a++;
+  while(b>0&&rows[b].p>r.to)b--;
+  if(b<=a){ b=Math.min(N-1,Math.max(b,a+1)); a=Math.max(0,b-1); }
+  return [a,b];
+}
+/* 범위 막대 한 벌 — 시장동향(주간·월간)과 기본통계가 같이 쓴다. o = {n: 시점 수, ys: 띠에 그릴 값(시점마다 하나), yearAt: i→'2017',
+   a·b: 지금 보이는 구간, text: i→읽어 줄 시점 글자, set(a,b): 고른 구간을 부른 쪽 상태에 적는다, draw(): 그래프를 다시 그린다,
+   done(): 끌기가 끝났다}. 듣는 귀는 상자에 한 번만 달고(el._bound) 값은 늘 el._o 에서 읽는다 — 다시 그릴 때마다 o 만 갈아 끼운다. */
+function rbPos(el,a,b){
+  const o=el._o, N=o.n, pc=i=>(N>1?i/(N-1)*100:0).toFixed(3)+'%', q=c=>el.querySelector(c);
+  el._a=a; el._b=b;
+  if(!q('.rb-win'))return;   // 틀이 아직 없다
+  q('.rb-win').style.left=pc(a); q('.rb-win').style.width=(N>1?(b-a)/(N-1)*100:100).toFixed(3)+'%';
+  q('.rb-dl').style.width=pc(a); q('.rb-dr').style.left=pc(b);
+  [['.rb-ha',a,'시작'],['.rb-hb',b,'끝']].forEach(([c,i,nm])=>{
+    const hd=q(c); hd.style.left=pc(i);
+    hd.setAttribute('aria-valuenow',i); hd.setAttribute('aria-valuemax',N-1);
+    hd.setAttribute('aria-valuetext',o.text(i)); hd.setAttribute('aria-label',nm+' 시점');
+  });
+}
+function rangeBar(el,o){
+  if(!el)return;
+  const N=o.n;
+  el.hidden=N<3; if(el.hidden)return;
+  el._o=o;
+  if(el._drag){ rbPos(el,o.a,o.b); return; }   // 끄는 중에는 틀을 다시 짓지 않는다(잡고 있는 손잡이가 사라진다)
+  /* 띠의 선 — 1000×36 좌표, 세로는 값 범위에 맞춘다. 빈 값은 앞 값을 잇는다(맨 앞이 비면 첫 값) */
+  const f0=o.ys.find(v=>v!=null&&!isNaN(v)); let pv=f0==null?0:f0;
+  const ys=o.ys.map(v=>(v!=null&&!isNaN(v))?(pv=v):pv);
+  const lo=Math.min.apply(null,ys), hi=Math.max.apply(null,ys), sp=(hi-lo)||1;
+  const pts=ys.map((y,i)=>(i/(N-1)*1000).toFixed(1)+','+(33-(y-lo)/sp*30).toFixed(1));
+  /* 해 눈금 — 해가 바뀌는 첫 시점마다. 많으면 걸러 7개 안팎만 */
+  const yrs=[]; for(let i=1;i<N;i++){ const y=o.yearAt(i); if(y!==o.yearAt(i-1))yrs.push([i,y]); }
+  const step=Math.max(1,Math.ceil(yrs.length/7));
+  const act=document.activeElement, foc=act&&el.contains(act)&&act.dataset?act.dataset.h:'';   // 다시 지어도 잡고 있던 손잡이에 초점을 돌려준다
+  el.innerHTML='<div class="rb-track">'
+    +'<svg class="rb-spark" viewBox="0 0 1000 36" preserveAspectRatio="none" aria-hidden="true">'
+    +'<polygon points="0,36 '+pts.join(' ')+' 1000,36"/><polyline points="'+pts.join(' ')+'"/></svg>'
+    +yrs.filter((_,j)=>j%step===0).map(t=>'<i class="rb-tk" style="left:'+(t[0]/(N-1)*100).toFixed(2)+'%"><span>'+t[1]+'</span></i>').join('')
+    +'<div class="rb-dim rb-dl"></div><div class="rb-dim rb-dr"></div>'
+    +'<div class="rb-win" data-h="w"></div>'
+    +'<button type="button" class="rb-h rb-ha" data-h="a" role="slider" aria-valuemin="0"></button>'
+    +'<button type="button" class="rb-h rb-hb" data-h="b" role="slider" aria-valuemin="0"></button></div>';
+  rbPos(el,o.a,o.b);
+  if(foc){ const hd=el.querySelector('.rb-h'+foc); if(hd)hd.focus(); }
+  if(el._bound)return; el._bound=true;
+  const min=()=>el._o.n>40?4:1;   // 가장 좁은 구간 — 촘촘한 계열은 5시점, 연간처럼 성긴 계열은 2시점
+  const idxAt=x=>{ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
+    return Math.max(0,Math.min(n-1,Math.round((x-bx.left)/bx.width*(n-1)))); };
+  let raf=0;
+  const set=(x,y)=>{ const n=el._o.n, M=min();
+    x=Math.max(0,Math.min(x,n-1-M)); y=Math.max(x+M,Math.min(y,n-1));
+    if(x===el._a&&y===el._b)return;
+    rbPos(el,x,y); el._o.set(x,y);
+    if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); }); };
+  el.addEventListener('pointerdown',e=>{
+    const t=e.target.closest('[data-h]'); if(!t)return;
+    el._drag={h:t.dataset.h,i0:idxAt(e.clientX),a:el._a,b:el._b};
+    try{ el.setPointerCapture(e.pointerId); }catch(_){ }
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove',e=>{
+    const d=el._drag; if(!d)return;
+    const i=idxAt(e.clientX), n=el._o.n, M=min();
+    if(d.h==='a')set(Math.min(i,d.b-M),d.b);
+    else if(d.h==='b')set(d.a,Math.max(i,d.a+M));
+    else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
+  });
+  const end=()=>{ if(!el._drag)return; el._drag=null; el._o.draw(); el._o.done(); };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('keydown',e=>{
+    const t=e.target.closest('.rb-h'); if(!t)return;
+    const n=el._o.n, big=Math.max(1,Math.round(n/20));
+    const dv={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-big,PageUp:big}[e.key]; if(!dv)return;
+    e.preventDefault();
+    const M=min(), isA=t.dataset.h==='a';
+    if(isA)set(Math.min(el._a+dv,el._b-M),el._b); else set(el._a,Math.max(el._b+dv,el._a+M));
+    el._o.done();
+    const hd=el.querySelector(isA?'.rb-ha':'.rb-hb'); if(hd)hd.focus();   // 다시 그리며 틀을 새로 지었을 수 있다
+  });
+}
+function renderTrRange(k,P,a,b,hide){
+  const el=document.getElementById(k+'-range'); if(!el)return;
+  if(hide){ el.hidden=true; return; }
+  /* 띠의 선은 매매 변동률을 쌓은 것(누적) — 변동률 그대로는 잔물결뿐이라 어디가 오른 때고 내린 때인지 보이지 않는다 */
+  let acc=0; const ys=P.rows.map(r=>{ const v=r.ma[P.idx]; if(v!=null)acc+=v; return acc; });
+  rangeBar(el,{n:P.rows.length,ys:ys,yearAt:i=>P.rows[i].p.slice(0,4),a:a,b:b,text:i=>TREND[k].lab(P.rows[i].p),
+    set:(x,y)=>{ TRR[k]={from:P.rows[x].p,to:P.rows[y].p}; },
+    draw:()=>drawTrendChart(k),done:()=>track('stats_period',{section:k,period:'직접'})});
+}
 function drawTrendChart(k){
   /* 지역 상자·기간 단추·범위 줄은 차트 라이브러리와 무관하다 — 먼저 그리고 그래프만 라이브러리를 기다린다(전수리뷰 H2-4) */
   const T=TREND[k], W=trendData(k); if(!W)return;
   advSel(T.sel,W.regions);
   fillSggSel(k,(document.getElementById(T.sel2)||{}).value);
   const P=trendPick(k), ri=P.idx;
-  renderTrPeriods(k);
   /* 시군구 전체 시계열이 아직 안 왔으면(12구간) 기간 선택이 의미 없어 탭을 감춘다.
      data-sgg.json이 도착하면 시도와 똑같이 기간 탭이 살아난다. */
-  const shortSgg=P.isSgg&&P.rows.length<=12;
+  const N=P.rows.length, shortSgg=P.isSgg&&N<=12;
+  if(!shortSgg)renderTrPeriods(k,N);   // 12구간뿐일 때 부르면 고른 기간(TRP)이 '감춰진 칸' 규칙으로 바뀌어, 전체 시계열이 온 뒤 다른 기간이 된다
   const pel=document.getElementById(k+'-period');
   if(pel)pel.style.display=shortSgg?'none':'';
   const cnt=(T.periods&&T.periods[TRP[k]])?T.periods[TRP[k]][1]:0;
-  const rows=shortSgg?P.rows:(cnt>0?P.rows.slice(-cnt):P.rows);
+  /* 보이는 구간 [a,b] — 범위 막대로 고른 구간(TRR)이 있으면 그것, 없으면 기간 단추(끝에서 cnt 개) */
+  let a=shortSgg||!cnt?0:Math.max(0,N-cnt), b=N-1;
+  if(TRR[k]&&!shortSgg){ const w=trRangeIdx(P.rows,TRR[k]); a=w[0]; b=w[1]; }
+  const rows=P.rows.slice(a,b+1);
   const n=rows.length;
+  renderTrRange(k,P,a,b,shortSgg);
   /* '전체'가 실제로 어디부터인지 밝힌다 — 라벨만으로는 알 수 없다 */
   const uel=document.getElementById(k+'-unit');
   if(uel&&n)uel.textContent='변동률(%) · '+T.lab(rows[0].p)+' ~ '+T.lab(rows[n-1].p);
@@ -1297,7 +1422,9 @@ function drawTrendChart(k){
       scales:{x:{grid:{display:false},ticks:{maxRotation:45,minRotation:0,autoSkip:true,
           maxTicksLimit:Math.max(8,Math.ceil(n/5)),font:{size:11},
           /* 축은 짧게(04-06), 정확한 날짜는 툴팁이 책임진다 */
-          callback:function(v){const l=this.getLabelForValue(v);return T.tick?T.tick(l):l;}}},
+          callback:function(v){const l=this.getLabelForValue(v);/* 주간 눈금 '월/일'은 한 해를 넘기면 어느 해인지 알 수 없다 — 그때는 '연.월' */
+            if(k==='week'&&n>70)return l.replace(/^(\d+)\.(\d+)\.\d+$/,'$1.$2');
+            return T.tick?T.tick(l):l;}}},
         y:{grid:{color:c=>c.tick.value===0?INK:GRID,lineWidth:c=>c.tick.value===0?1.2:1},
           ticks:{callback:v=>String(+Number(v).toFixed(3)),maxTicksLimit:6,padding:2,font:{size:11}},title:{display:false}}}}});
 }

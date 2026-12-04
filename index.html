@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-build="v224">
+<html lang="ko" data-build="v225">
 <head>
 <meta charset="UTF-8">
 <!-- Google tag (gtag.js) — 홈만 지연 로딩한다(아래 ③). 순서가 곧 기능이다: ① → ② → ③. -->
@@ -473,7 +473,7 @@ body.home-app{font-family:'AgongHome','Pretendard Variable','Pretendard','Agong 
       <div class="gt-m">
         <div class="tilemap" id="week-map"></div>
       </div>
-      <div class="gt-g"><div class="period trp" id="week-period"></div><div class="chart-top"><div class="chart-legend"><span class="cl-ma">매매</span><span class="cl-je">전세</span></div><div class="chart-unit" id="week-unit">변동률(%)</div></div><div class="chartwrap sm" id="weekChartBox"><canvas id="weekChart"></canvas></div></div>
+      <div class="gt-g"><div class="period trp" id="week-period"></div><div class="chart-top"><div class="chart-legend"><span class="cl-ma">매매</span><span class="cl-je">전세</span></div><div class="chart-unit" id="week-unit">변동률(%)</div></div><div class="chartwrap sm" id="weekChartBox"><canvas id="weekChart"></canvas></div><div class="rbar" id="week-range" hidden></div></div>
       <div class="gt-t">
         <div class="tr-row"><button class="trbtn" onclick="trFlip('week',this)">⇄ 행열 전환</button></div>
         <div class="adv-tblwrap matrix" id="adv-week-matrix"></div>
@@ -489,7 +489,7 @@ body.home-app{font-family:'AgongHome','Pretendard Variable','Pretendard','Agong 
       <div class="gt-m">
         <div class="tilemap" id="month-map"></div>
       </div>
-      <div class="gt-g"><div class="period trp" id="month-period"></div><div class="chart-top"><div class="chart-legend"><span class="cl-ma">매매</span><span class="cl-je">전세</span><span class="cl-wo">월세</span></div><div class="chart-unit" id="month-unit">변동률(%)</div></div><div class="chartwrap sm" id="monthChartBox"><canvas id="monthChart"></canvas></div></div>
+      <div class="gt-g"><div class="period trp" id="month-period"></div><div class="chart-top"><div class="chart-legend"><span class="cl-ma">매매</span><span class="cl-je">전세</span><span class="cl-wo">월세</span></div><div class="chart-unit" id="month-unit">변동률(%)</div></div><div class="chartwrap sm" id="monthChartBox"><canvas id="monthChart"></canvas></div><div class="rbar" id="month-range" hidden></div></div>
       <div class="gt-t">
         <div class="tr-row"><button class="trbtn" onclick="trFlip('month',this)">⇄ 행열 전환</button></div>
         <div class="adv-tblwrap matrix" id="adv-month-matrix"></div>
@@ -526,7 +526,7 @@ body.home-app{font-family:'AgongHome','Pretendard Variable','Pretendard','Agong 
     <div id="sec-basicmain" class="gsec gm-g">
       <div class="gt-head"><div class="gt"><button class="on" aria-pressed="true" data-v="g" onclick="gtSet('basicmain','g')">그래프</button><button aria-pressed="false" data-v="t" onclick="gtSet('basicmain','t')">표</button></div></div>
       <div class="gt-g">
-        <div class="chartwrap"><canvas id="statChart"></canvas></div>
+        <div class="chartwrap"><canvas id="statChart"></canvas></div><div class="rbar" id="stat-range" hidden></div>
         <div class="prange" id="prange"></div>
       </div>
       <div class="gt-t">
