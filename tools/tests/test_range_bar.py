@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import _js as J  # noqa: E402
+import home_src as HS  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 
@@ -40,7 +41,7 @@ def _run(src, expr):
 
 def test_all_button_hides_when_it_repeats_another_button():
     """시군구 주간(156주)은 '3년'이 곧 전 기간이라 '전체'를 감추고, 시도 주간(길다)·월간(120달)은 '전체'를 보인다."""
-    src = _read('home-stats.js')
+    src = HS.home_source()
     wk, mo = _periods(src, 'week'), _periods(src, 'month')
     assert [p[0] for p in wk] == ['3개월', '1년', '3년', '10년', '전체'], wk
     shown = lambda ps, have: [p[0] for p, h in zip(ps, _run(src, 'trPeriodHidden(%s,%d)' % (json.dumps(ps), have))) if not h]
@@ -53,7 +54,7 @@ def test_all_button_hides_when_it_repeats_another_button():
 
 def test_picked_range_resolves_by_date_and_stays_inside():
     """고른 구간은 시점 글자로 들고 있다 — 행 수가 다른 지역으로 바꿔도 같은 기간을 가리키고, 없는 쪽은 끝에 붙는다."""
-    src = _read('home-stats.js')
+    src = HS.home_source()
     rows = [{'p': '2020-01-%02d' % d} for d in (6, 13, 20, 27)] + [{'p': '2020-02-03'}]
     q = lambda f, t: _run(src, 'trRangeIdx(%s,{from:"%s",to:"%s"})' % (json.dumps(rows), f, t))
     assert q('2020-01-13', '2020-01-27') == [1, 3]
@@ -65,7 +66,7 @@ def test_picked_range_resolves_by_date_and_stays_inside():
 
 def test_three_charts_have_the_bar_and_buttons_clear_it():
     """세 그래프(주간·월간·기본통계)에 띠 자리가 있고, 단추를 누르면 직접 고른 구간을 지운다. 판 표식도 함께 올랐다."""
-    html, src = _read('index.html'), _read('home-stats.js')
+    html = src = HS.home_source()
     for i in ('week-range', 'month-range', 'stat-range'):
         assert '<div class="rbar" id="%s" hidden></div>' % i in html, i
     assert 'TRP[k]=i; TRR[k]=null;' in J.fn(src, 'trSetPeriod')
