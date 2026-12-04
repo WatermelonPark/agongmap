@@ -20,6 +20,7 @@ on:
         options:
           - heal-annual-보급률
           - heal-price
+          - backfill-weekly
           - study-grade-bands
           - discover-규모별
 
@@ -64,6 +65,10 @@ jobs:
             heal-price)
               python3 tools/update_adv_data.py --heal-price 160 130
               ;;
+            backfill-weekly)
+              # 시도 주간 시계열을 원천의 첫 주까지 늘린다(1회성, 2026-12-04) — 저장된 행은 두고 더 옛 주만 앞에 붙인다.
+              python3 tools/update_adv_data.py --backfill-weekly
+              ;;
             study-grade-bands)
               # 결과 JSON 은 저장소 밖(RUNNER_TEMP)에 쓴다 — 저장소에 쓰면 '보기 전용' 가드가 잡는다.
               python3 tools/study_grade_bands.py "$RUNNER_TEMP/grade_bands.json"
@@ -96,7 +101,7 @@ jobs:
           if-no-files-found: warn
 
       - name: 게이트 (바뀐 경우만, 배치와 같은 순서)
-        if: inputs.job == 'heal-annual-보급률' || inputs.job == 'heal-price'
+        if: inputs.job == 'heal-annual-보급률' || inputs.job == 'heal-price' || inputs.job == 'backfill-weekly'
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY || secrets.DATAGOKR }}
         run: |
@@ -114,7 +119,7 @@ jobs:
           GITHUB_ACTIONS=1 python3 -m pytest tools/tests -q
 
       - name: 커밋·푸시 (바뀐 경우만)
-        if: inputs.job == 'heal-annual-보급률' || inputs.job == 'heal-price'
+        if: inputs.job == 'heal-annual-보급률' || inputs.job == 'heal-price' || inputs.job == 'backfill-weekly'
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain)" ]; then
