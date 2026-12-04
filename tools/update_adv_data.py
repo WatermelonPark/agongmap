@@ -61,7 +61,9 @@ CONF = {
         'sgg_hist': 156,       # 서울 구·시군구 시계열 유지 주수. 표는 최근 12개만 쓰지만
                                # 그래프에서 구 단위 3년을 보려면 쌓아둬야 한다.
                                # 이 분량은 data-sgg.json으로 분리돼 구를 고를 때만 전송된다.
-        'weeks_hist': 156,     # 시도 시계열 유지 주수 (그래프 과거 탐색용)
+        'weeks_hist': 1040,    # 시도 시계열 유지 주수(20년) — 그래프 '전체'가 원천의 첫 주(2012-05)부터 보이게 넉넉히 둔다
+                               # (2026-12-04 대표 요청: 예전엔 156 이라 '3년'과 '전체'가 같은 그림이었다). 시군구는 용량 때문에
+                               # 156 그대로다(sgg_hist). 과거분은 --backfill-weekly 가 한 번 받아 붙이고, 그 뒤로는 병합이 보존한다.
     },
     'monthly': {
         'sgg_hist': 120,       # 시군구 시계열 유지 개월수(그래프 '전체'용, 지연 로드 파일로 분리)
@@ -472,7 +474,7 @@ HOUSING_CONF = {
 # 있으며 main()의 병합이 저장분을 보존하므로, 실제 fetch는 최근 구간만 받는다.
 # 서울 구별 상세(12주/12월)와 병합 겹침을 덮을 여유를 둔다 — 이 값을 넘겨 미조회된
 # 과거가 필요하면 저장분이 이미 그 깊이를 갖고 있어 그래프는 온전하다.
-RECENT_WEEKS = 20     # 주간 fetch 깊이 (서울 12주 + 여유). 3년(156주)은 병합이 보존.
+RECENT_WEEKS = 20     # 주간 fetch 깊이 (서울 12주 + 여유). 그보다 옛 주는 병합이 보존(시도 weeks_hist·시군구 sgg_hist).
 RECENT_MONTHS = 14    # 월간 fetch 깊이 (서울 12월 + 여유). 10년(120월)은 병합이 보존.
 
 # 아파트 인허가(fetch_permits)의 지역 = 판정 모델의 지역 전부, 보여 주는 순서로.
@@ -1026,6 +1028,24 @@ def _merge_hist(new, cur, keep, label='', failed=None):
             new['rows'] = _reindex_rows(new['rows'], cols, live)
             new[key] = live
     return new
+
+
+def prepend_older_rows(cur, new, keep, label=''):
+    """저장된 블록(cur) **앞에** 새로 받은 블록(new)의 더 옛 행만 붙인 rows 를 돌려준다. 저장된 행은 한 칸도 건드리지 않는다.
+
+    --backfill-weekly 가 쓴다(시도 주간 시계열을 원천의 첫 주까지 늘리는 1회성 작업). 열은 저장분의 열 목록에 **이름으로** 맞춘다
+    (_align_rows — 받은 쪽에 없는 열은 None). 시도 값이 하나도 없는 맨 앞 행들은 버린다(그래프 '전체'의 시작점이 빈 주가 되지 않게).
+    keep 은 보관 상한(CONF weeks_hist) — 넘치면 옛 쪽부터 자른다. 붙일 것이 없으면 cur 의 rows 를 그대로 돌려준다.
+    """
+    rows = list(cur.get('rows') or [])
+    if not rows:
+        return rows
+    first = rows[0]['p']
+    older = [r for r in (new.get('rows') or []) if r['p'] < first]
+    older = _align_rows(older, new.get('regions'), cur.get('regions'), label)
+    while older and not any(v is not None for f in ('ma', 'je') for v in (older[0].get(f) or [])):
+        older = older[1:]
+    return (older + rows)[-keep:]
 
 
 def fetch_weekly():
@@ -2443,6 +2463,26 @@ def main():
             write_adv(adv)
         print('heal-price: %d개 행 교정' % fixed)
         return
+    if arg == '--backfill-weekly':
+        # 시도 주간 시계열을 원천(R-ONE 주간 아파트 매매·전세가격지수)의 첫 주까지 늘린다 — 1회성(2026-12-04 대표 요청).
+        # 정기 배치는 최근 RECENT_WEEKS 만 받고 그 앞은 저장분을 보존하므로, 보관 상한(weeks_hist)만 올려서는 과거가 생기지 않는다.
+        # 저장된 행은 건드리지 않고 그보다 옛 주만 앞에 붙인다(prepend_older_rows). 시군구·서울구 블록은 그대로다(sgg_hist).
+        # usage: --backfill-weekly [주]   (기본: weeks_hist 전부 — 표 전량 조회라 수 분 걸린다)
+        keep = CONF['weekly']['weeks_hist']
+        weeks = int(sys.argv[2]) if len(sys.argv) > 2 else keep
+        assert RONE_KEY, 'RONE_API_KEY 필요'
+        cur = adv.get('weekly') or {}
+        assert cur.get('rows'), '저장된 주간 시계열이 없다 — 정기 배치가 먼저 돌아야 한다'
+        new = fetch_weekly_rone(weeks)
+        rows = prepend_older_rows(cur, new, keep, '주간 시도')
+        added = len(rows) - len(cur['rows'])
+        print('backfill-weekly: %d주 조회, %d주를 앞에 붙였다 (%s ~ %s → %s ~ %s)'
+              % (len(new.get('rows') or []), added, cur['rows'][0]['p'], cur['rows'][-1]['p'], rows[0]['p'], rows[-1]['p']))
+        if added > 0:
+            cur['rows'] = rows
+            adv['weekly'] = cur
+            write_adv(adv)
+        return
     if arg == '--heal-annual':
         # 연간 계열도 ANNUAL_YEARS(3년)만 덮어쓰므로, 그보다 옛 구간은 최초 시딩 때의
         # 판본이 그대로 굳는다. 주택보급률이 2014년까지 **구지표**, 2015년부터 신지표라
@@ -2535,7 +2575,7 @@ def main():
               % (len(adv['sido']['zones']), adv['sido']['L'], adv['sido']['S'],
                  adv['sido']['H'], '갱신' if sup else '건너뜀'))
         return
-    assert arg == '--update', 'usage: --update | --seed-bubble | --seed-sido | --seed-supply | --heal-basic <계열> [개월] | --heal-annual <계열> [연수] | --discover <kw>'
+    assert arg == '--update', 'usage: --update | --seed-bubble | --seed-sido | --seed-supply | --backfill-weekly [주] | --heal-basic <계열> [개월] | --heal-annual <계열> [연수] | --discover <kw>'
     assert KEY, 'KOSIS_API_KEY 환경변수 필요'
     changed = []
     failed = []     # 어떤 지표 fetch가 죽었는지 집계 — 전량 실패를 '변경 없음'과 구분한다

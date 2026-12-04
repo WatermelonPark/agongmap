@@ -36,7 +36,7 @@
 |---|---|---|---|
 | `update-cloud.yml` | 예약(KST): 매일 13:00, 목요일 07·10·11·12·16시. GitHub 대기열 탓에 **실제 시작은 4~9시간 늦다**. 손으로도 돌린다 | 데이터·산출물(`stats-bot`) | 하루 넘게 멈추면 메일 한 통 |
 | `update-cloud-retry.yml` | 러너 3개가 모두 프리플라이트에 실패하면 35분 뒤 배치를 다시 부른다 | — | — |
-| `data-heal.yml` | 손으로만(Actions → Run workflow) — 키가 필요한 1회성 교정: 보급률·시세 heal, 등급 재현, 규모별 표 탐색 | 데이터·산출물(`stats-bot`, 게이트 통과 뒤) | 메일 없음 — 실행한 세션이 결과를 본다 |
+| `data-heal.yml` | 손으로만(Actions → Run workflow) — 키가 필요한 1회성 교정: 보급률·시세 heal, 주간 과거분 붙이기(`backfill-weekly`), 등급 재현, 규모별 표 탐색 | 데이터·산출물(`stats-bot`, 게이트 통과 뒤) | 메일 없음 — 실행한 세션이 결과를 본다 |
 | `publish-content.yml` | `content/`나 생성기 경로가 바뀐 `main` 푸시 | 산출물(글 페이지·카드 등) | 메일 없음 — **병합한 세션이 실행 결과를 본다** |
 | `rebake-outputs.yml` | 그 밖의 모든 `main` 푸시(발행 워크플로를 그대로 부른다) | 산출물 | 메일 없음 — 위와 같다 |
 | `ci-tests.yml` | PR, `main` 푸시, 매일 22:17 예약 | — | PR 은 빨간 체크, 예약 실패는 `nightly-alert.yml` |
