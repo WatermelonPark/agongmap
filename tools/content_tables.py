@@ -59,7 +59,7 @@ def _pending_or_error(name, msg):
     try:
         import make_city_moveins as MCM
         if MCM.sido_of(name) and not MCM.collectable(name):
-            raise TableError('%r 는 도시 자료를 받을 수 없는 이름이다 — 도시 자리표에는 시 이름 하나를 적는다(구 이름·구분 앞말 없이)' % name)
+            raise TableError('%r 는 도시 자료를 받을 수 없는 이름이다 — 도시 자리표에는 시 이름을 적는다(구 이름은 받지 못한다)' % name)
         if MCM.collectable(name):
             raise PendingCity('%r 는 아직 도시 자료에 없다 — 배치가 다음 회차에 받는다(원고의 region 으로)' % name)
     except TableError:               # PendingCity 도 이 갈래다

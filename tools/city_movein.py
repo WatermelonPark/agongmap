@@ -187,12 +187,25 @@ def addr_key(addr):
 _SUFFIX = ('', '시', '광역시', '특별시', '특별자치시', '군')
 
 
-def in_city(addr, city, within=None):
+def split_city(city):
+    """도시 이름 → (구분 앞말, 주소에 들어가는 이름). '경기 광주' → 앞말 경기와 이름 광주, '수원' → 앞말 없이 수원.
+
+    이름표(SGG_QNAME)는 광역시와 이름이 같은 시를 시도 이름을 앞에 붙여 가른다('경기 광주'). 주소와 KOSIS 행에는 앞말이 없다
+    ('경기도 광주시 …', '광주시'). 어떤 이름이 앞말 붙은 시 이름인지는 make_city_moveins.collectable 이 이름표로 판정한다."""
+    head, _, name = (city or '').rpartition(' ')
+    return head, name
+
+
+def in_city(addr, city, within=None, plain=False):
     """주소의 앞 두 낱말 가운데 하나가 그 도시인가. 글자 포함으로 보면 '해운대구'가 '대구'에 걸린다(10-16 대구 편 실측:
     부산 해운대구 단지 924세대가 대구로 들어왔다). within(시도 이름들)을 주면 둘째 낱말에서 맞은 도시는 첫 낱말이 그 시도일
     때만 받는다 — '경기도 광주시'가 광주(광주광역시)로 들어오지 않게(전수리뷰 BL2-15). 첫 낱말이 곧 도시('광주광역시')면 받는다."""
     t = (addr or '').split()[:2]
     names = [city + x for x in _SUFFIX]
+    if plain:
+        # 앞말로 가른 시('경기 광주')다. 광역시 꼴과 맨이름은 같은 이름의 광역시이므로 받지 않는다 — 입주예정물량정보는 전국 표라
+        # 경기 캐시에도 '광주광역시 북구 …' 행이 있다. 시도 없이 시작하는 주소는 '광주시 …' 꼴만 받는다.
+        names = [city + '시', city + '군']
     if t and t[0] in names:
         return True
     if len(t) > 1 and t[1] in names:
@@ -324,15 +337,20 @@ def merge(raw, city, start):
     출처가 '두 자료 모두'로 바뀌었다)."""
     occ_max = max(r['입주예정월'] for r in raw['occ'] if r.get('입주예정월'))
     within = within_of(raw)
-    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within) and (r.get('입주예정월') or '') >= start]
-    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within)),
+    label = city
+    head, city = split_city(city)        # 아래는 주소에 들어가는 이름으로 본다. 돌려주는 묶음의 city 는 받은 이름 그대로다
+    plain = bool(head)
+    if plain and within is not None and head not in within:
+        raise KeyError('%s — 앞말 %s 이(가) 이 캐시의 시도(%s)가 아니다' % (label, head, raw.get('sido')))
+    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain) and (r.get('입주예정월') or '') >= start]
+    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain)),
                 key=lambda c: (c.get('RCRIT_PBLANC_DE') or '', c.get('HOUSE_NM') or '', c.get('TOT_SUPLY_HSHLDCO') or ''))
     rows = [dict(ym=r['입주예정월'], name=r['아파트명'], gu=gu_of(r['주소'], city), addr=r['주소'],
                  n=int(r['세대수'] or 0), kind=r['사업유형'], src='입주예정물량정보', note='') for r in occ]
     # 청약홈 주소의 '구' 는 부동산원 목록에 나온 구일 때만 구다. gu_of 는 '…구' 로 끝나는 낱말을 모두 구로 읽어 '성남낙생지구'·
     # '고덕국제화계획지구' 같은 택지지구 이름을 구로 세웠다(11-20 성남 2029년 '성남낙생지구' 933세대가 구 칸에 섰다). 끝 글자로 거르면
     # 용인 '수지구' 가 빠지므로, 구 목록을 손으로 적지 않고 그 도시 부동산원 행의 구에서 센다.
-    known_gu = {gu_of(r.get('주소'), city) for r in raw['occ'] if in_city(r.get('주소'), city, within)} - {''}
+    known_gu = {gu_of(r.get('주소'), city) for r in raw['occ'] if in_city(r.get('주소'), city, within, plain)} - {''}
 
     def ch_gu(addr):
         g = gu_of(addr, city)
@@ -413,7 +431,7 @@ def merge(raw, city, start):
         g['note'] = '입주예정물량정보에 없음 · 청약 공급 세대만 셈' if g['ym'] <= occ_max else '청약 공급 세대만 셈(조합원·임대 몫 제외)'
         rows.append(g)
     rows.sort(key=lambda r: (r['ym'], r['name']))
-    return dict(city=city, start=start, occ_max=occ_max, rows=rows)
+    return dict(city=label, start=start, occ_max=occ_max, rows=rows)
 
 
 def population(raw, name):
@@ -424,13 +442,18 @@ def population(raw, name):
         nm = x.get('C1_NM') or ''
         rows.setdefault(nm, x)
         seen[nm] = seen.get(nm, 0) + 1
-    for nm in (name, name + '특별시', name + '광역시', name + '특별자치시', name + '시', name + '군'):
+    label = name
+    head, name = split_city(name)
+    cands = (name, name + '특별시', name + '광역시', name + '특별자치시', name + '시', name + '군')
+    if head:
+        cands = (name + '시', name + '군')      # 앞말로 가른 시('경기 광주')는 같은 이름의 광역시 줄을 고르지 않는다
+    for nm in cands:
         if nm in rows:
             if seen[nm] > 1:
                 # 같은 이름의 행이 둘이면 어느 시도의 것인지 모른다(고성군은 강원·경남에 다 있다). 첫 행을 쓰면 남의 인구가 된다.
-                raise KeyError('%s — 인구 행 %s 이(가) %d개라 고르지 않는다' % (name, nm, seen[nm]))
+                raise KeyError('%s — 인구 행 %s 이(가) %d개라 고르지 않는다' % (label, nm, seen[nm]))
             return int(float(rows[nm]['DT'])), rows[nm]['PRD_DE']
-    raise KeyError(name)
+    raise KeyError(label)
 
 
 def main(argv):

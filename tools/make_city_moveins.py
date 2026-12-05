@@ -76,13 +76,29 @@ def sido_of(city, names=None):
 
 
 def collectable(city, names=None):
-    """도시 자료(입주 예정·인구)를 받을 수 있는 이름인가 — **시 이름 하나**('수원'·'남양주'·'청주')만이다.
+    """도시 자료(입주 예정·인구)를 받을 수 있는 이름인가 — **시 이름 하나**('수원'·'남양주'·'청주')와, 이름표가 시도 이름을
+    앞에 붙여 광역시와 가른 시('경기 광주')다.
 
-    구 이름('성남 분당구')이나 이름표의 구분 앞말이 붙은 이름('경기 광주')은 시군구 이름표에는 있지만 수집기가 인구 행을
-    찾지 못한다(KOSIS 행은 '성남시'·'광주시'). 예전엔 그런 이름이 원고에 하나 있으면 수집이 KeyError 로 끝나 **모든 도시**의
-    갱신이 멈췄고, 검사기는 '기다리면 들어온다'고 했다(2026-11-13 전수 리뷰).
+    구 이름('성남 분당구')은 시군구 이름표에는 있지만 수집기가 인구 행을 찾지 못한다(KOSIS 행은 '성남시'). 예전엔 그런 이름이
+    원고에 하나 있으면 수집이 KeyError 로 끝나 **모든 도시**의 갱신이 멈췄고, 검사기는 '기다리면 들어온다'고 했다(2026-11-13 전수 리뷰).
+
+    앞말 붙은 시는 2026-12-05 부터 받는다 — 앞말 없는 이름은 광주광역시로 풀리므로 경기 광주시는 이름표 그대로 적는 길뿐인데
+    그 이름을 막아 두어 도시 글을 쓸 수 없었다. 이름을 손으로 적지 않는다: 이름표에 그대로 있고 앞말이 그 시군구가 속한 시도의
+    원천 이름이며 그 시도가 도(광역시·특별시가 아님)일 때다(주소·인구 행은 city_movein.split_city 로 앞말을 떼고 찾는다).
     """
-    return bool(city) and ' ' not in city and sido_of(city, names) is not None
+    if not city:
+        return False
+    names = names if names is not None else sgg_names()
+    sido = sido_of(city, names)
+    if sido is None:
+        return False
+    if ' ' not in city:
+        return True
+    head, _name = CMV.split_city(city)
+    if city not in names.values() or head not in CMV.source_names(sido):
+        return False
+    # 앞말이 광역시·특별시면 그 이름은 구다('서울 은평구'·'광주 북구') — 시가 아니라 받지 못한다. 도의 시만 남긴다.
+    return not any(f.endswith('시') for f in CMV.full_names(head))
 
 
 def placeholder_cities(text):
@@ -125,7 +141,7 @@ def cities_from_content(root=ROOT):
                 unknown.append(city)
     for c in unknown:
         sys.stderr.write('⚠️ 도시 자료를 받을 수 없는 이름이라 건너뛴다: %s (%s)\n'
-                         % (c, '시 이름 하나로 적을 것 — 구 이름·구분 앞말은 받지 못한다' if sido_of(c, names)
+                         % (c, '시 이름으로 적을 것 — 구 이름은 받지 못한다' if sido_of(c, names)
                             else '홈 시군구 이름표에 없다'))
     return out
 

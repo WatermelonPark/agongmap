@@ -196,15 +196,26 @@ def test_old_format_reads_get_the_same_shapes(tmp_path):
 
 
 def test_only_a_plain_city_name_is_collectable(data, monkeypatch, tmp_path):
-    """도시 자료는 시 이름 하나만 받는다 — 구 이름·구분 앞말이 붙은 이름은 '기다림'이 아니라 고칠 곳이고, 수집도 그 이름만 건너뛴다.
+    """도시 자료는 시 이름만 받는다 — 구 이름은 '기다림'이 아니라 고칠 곳이고, 수집도 그 이름만 건너뛴다. 이름표가 시도 이름을
+    앞에 붙여 광역시와 가른 시('경기 광주')는 시 이름이므로 받는다(2026-12-05).
 
-    왜: '성남 분당구'·'경기 광주'를 도시 자리표에 쓰면 검사기는 '기다리면 들어온다'고 했고, 수집은 인구 행을 못 찾아 KeyError 로
-        끝나 **모든 도시**의 갱신이 멈췄다.
-    변이(실제로 확인): collectable 의 `' ' not in city` 조건을 지우면 첫 묶음이, build 의 try/except 를 걷으면 끝 묶음이 빨개진다.
-    픽스처: 실제 이름표에서 고른 구 이름 하나와 아직 받지 않은 시 이름 하나(데이터에서 고른다), 한 도시만 굽다 죽는 수집.
+    왜: '성남 분당구'를 도시 자리표에 쓰면 검사기는 '기다리면 들어온다'고 했고, 수집은 인구 행을 못 찾아 KeyError 로
+        끝나 **모든 도시**의 갱신이 멈췄다. 한편 경기 광주시는 맨이름 '광주'가 광주광역시로 풀려 이름표 그대로 적는 길뿐인데
+        그 이름을 막아 두어 도시 글을 쓸 수 없었다.
+    변이(실제로 확인): collectable 이 빈칸 든 이름을 다 받으면 첫 묶음이, 다 막으면(`' ' not in city`) 앞말 붙은 시 묶음이,
+        '앞말이 광역시면 구' 조건을 지우면 광역시 구 묶음이, build 의 try/except 를 걷으면 끝 묶음이 빨개진다.
+    픽스처: 실제 이름표에서 고른 구 이름들과 아직 받지 않은 시 이름 하나(데이터에서 고른다), 한 도시만 굽다 죽는 수집.
     """
+    import city_movein as CMV
     names = MCM.sgg_names()
-    gu = next(n for n in names.values() if ' ' in n and MCM.sido_of(n, names))
+    spaced = [n for n in names.values() if ' ' in n and MCM.sido_of(n, names)]
+    gus = [n for n in spaced if n.endswith('구')]                      # 도의 구('성남 분당구')와 광역시 구('서울 은평구') 모두
+    assert gus and not [n for n in gus if MCM.collectable(n, names)]
+    # 앞말이 도 이름인 시: 손으로 적지 않고 이름표와 시도 전체 이름에서 고른다. 지금은 경기 광주 한 곳이다(수는 박지 않는다).
+    prefixed = [n for n in spaced if CMV.full_names(n.split(' ')[0]) and not any(f.endswith('시') for f in CMV.full_names(n.split(' ')[0]))]
+    assert prefixed and all(MCM.collectable(n, names) for n in prefixed), prefixed
+    assert all(MCM.sido_of(n, names) == n.split(' ')[0] for n in prefixed)
+    gu = gus[0]
     have = (data.get('cities') or {}).get('cities') or {}
     fresh = next(n for n in names.values() if ' ' not in n and MCM.sido_of(n, names) and n not in have)
     assert not MCM.collectable(gu, names) and MCM.collectable(fresh, names)

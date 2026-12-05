@@ -19,7 +19,7 @@
 - 시도 전체 편(content/city/jeju-2027-moveins.md — city 비움, region 이 판정 단위 키)의 city 를 [제주] 로 바꾸면
   test_every_city_post_has_one_whole_city_chip_first 가 빨개진다(시도 전체 글을 '제주시' 칩이 가리킨다). 그 갈래가
   post_cities 를 '… 전체' 로 보지 않으면(예: _region_disp 를 빼면) 같은 시험이 빨개진다.
-- city_groups 정렬 열쇠의 구 표시(`' ' in c and not c.endswith(' 전체')`)를 뒤집으면 test_whole_city_chip_comes_first_and_reads_si
+- city_groups 정렬 열쇠의 구 표시(is_gu_chip)를 뒤집으면 test_whole_city_chip_comes_first_and_reads_si
   와 test_every_city_post_has_one_whole_city_chip_first 가 빨개진다(구 칩이 시 칩 앞에 선다 — 실제 허브의 수원·용인·부천 줄).
 """
 import os
@@ -84,7 +84,7 @@ def _problems(metas):
             bad.append('같은 글 %s 만 가리키는 칩이 %d개: %s' % (sorted(s), len(cs), cs))
     by_slug = {m['slug']: m for m in metas}
     for c, s in sel.items():
-        if ' ' in c and not c.endswith(' 전체'):
+        if MC.is_gu_chip(c):
             for slug in s:
                 if _whole_city(by_slug[slug]):
                     bad.append('구 칩 %r 가 시 전체 글 %s 를 가리킨다' % (c, slug))
@@ -96,12 +96,12 @@ def _order_problems(metas):
     whole = MC.whole_city_names(metas)
     bad = []
     for row, chips in _rows(metas):
-        heads = [c.split(' ')[0] for c, _label in chips]
+        heads = [MC.city_head(c) for c, _label in chips]
         for h in set(heads):
             at = [i for i, x in enumerate(heads) if x == h]
             if at != list(range(at[0], at[-1] + 1)):
                 bad.append('%s 줄에서 %s 칩이 떨어져 있다: %s' % (row, h, [c for c, _ in chips]))
-            if h in whole and chips[at[0]] != (h, h + '시'):
+            if h in whole and chips[at[0]] != (h, MC.whole_label(h)):
                 bad.append('%s 줄에서 %s 의 첫 칩이 %r 다 — 도시 전체 칩(%s시)이 맨 앞이어야 한다' % (row, h, chips[at[0]], h))
     return bad
 
@@ -137,10 +137,11 @@ def test_every_city_post_has_one_whole_city_chip_first():
             continue
         assert MC.post_cities(m) == [m['region']], '%s: city 가 글이 다루는 시 하나(%s)가 아니다: %s' % (
             m['slug'], m['region'], MC.post_cities(m))
-        hits = [c for c, got in sel.items() if m['slug'] in got and ' ' not in c]
+        hits = [c for c, got in sel.items() if m['slug'] in got and not MC.is_gu_chip(c)]
         assert hits == [m['region']], '%s 를 가리키는 시 칩이 %s' % (m['slug'], hits)
-        assert labels[m['region']] == m['region'] + '시', '%s 칩 글자가 %r' % (m['region'], labels[m['region']])
-        gu = [c for c, got in sel.items() if m['slug'] in got and ' ' in c]
+        # 앞말 붙은 시('경기 광주')의 칩 글자는 앞말을 뗀 '광주시'다 — 경기 줄 안에 서므로 광주광역시와 섞이지 않는다.
+        assert labels[m['region']] == MC.whole_label(m['region']), '%s 칩 글자가 %r' % (m['region'], labels[m['region']])
+        gu = [c for c, got in sel.items() if m['slug'] in got and MC.is_gu_chip(c)]
         assert gu == [], '%s 를 구 칩 %s 가 가리킨다' % (m['slug'], gu)
     assert _order_problems(metas) == []
 

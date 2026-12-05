@@ -927,6 +927,35 @@ def city_sido(name):
         return None
 
 
+def prefixed_city(c):
+    """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주'). 빈칸이 있어도 구가 아니라 시 하나다.
+
+    칩은 빈칸으로 시와 구를 갈라 왔다('부천 원미구'의 앞말이 시). 앞말 붙은 시를 그 규칙으로 읽으면 경기의 구 하나로 읽혀
+    도시 전체 편이 구 칩에 걸리고 '광주시' 글자도 붙지 않는다. 판정은 수집기와 같은 것을 쓴다(make_city_moveins.collectable)."""
+    if ' ' not in (c or ''):
+        return False
+    try:
+        import make_city_moveins as MCM
+        return MCM.collectable(c)
+    except Exception:
+        return False
+
+
+def city_head(c):
+    """칩 이름의 시 — '부천 원미구' → '부천', '수원' → '수원', 앞말 붙은 시('경기 광주')는 그 이름 그대로."""
+    return c if prefixed_city(c) else c.split(' ')[0]
+
+
+def is_gu_chip(c):
+    """시 아래의 구 칩인가 — 빈칸이 있고 '○○ 전체'도 앞말 붙은 시도 아닌 이름."""
+    return ' ' in c and not c.endswith(' 전체') and not prefixed_city(c)
+
+
+def whole_label(c):
+    """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다)."""
+    return c.rpartition(' ')[2] + '시'
+
+
 def city_groups(metas):
     """[(시도 화면 이름, [지역 칩 이름…])] — 글의 city 에서 모아 시도 표시 순서(DISPLAY_ORDER)로.
 
@@ -944,13 +973,13 @@ def city_groups(metas):
     for z, names in by.items():
         heads = {}
         for c in names:
-            if ' ' in c:
+            if ' ' in c and not prefixed_city(c):
                 heads.setdefault(c.split(' ')[0], set()).add(c)
         for h, kids in heads.items():
             if h not in names and h not in sido_names and len(kids) >= 2:
                 names.add(h)
     order = [z for z in SZ.DISPLAY_ORDER if z in by] + sorted(k for k in by if k not in SZ.DISPLAY_ORDER)
-    key = lambda c: (c.split(' ')[0], ' ' in c and not c.endswith(' 전체'), c)     # 시·'○○ 전체'가 그 구들 앞
+    key = lambda c: (city_head(c), is_gu_chip(c), c)     # 시·'○○ 전체'가 그 구들 앞
     return [(SZ.DISPLAY_NAME.get(z, z) if z else '그 밖', sorted(by[z], key=key)) for z in order]
 
 
@@ -973,9 +1002,11 @@ def _chip_label(c, names, whole=frozenset()):
 
     도시 전체 편의 칩(whole_city_names)은 '대구시'·'세종시'·'수원시'로 쓴다(2026-11-19 대표 — 광역시도 행정 명칭
     '대구광역시' 대신 짧게). 그 시의 구 칩('수성구')은 구 글이 있을 때만 서고 시 칩 바로 뒤에 붙는다(city_groups 정렬)."""
+    if c in whole and not is_gu_chip(c):
+        return whole_label(c)
+    if prefixed_city(c):
+        return c
     head, _, rest = c.partition(' ')
-    if not rest and c in whole:
-        return c + '시'
     return rest if rest and head in names and not rest.endswith('전체') else c
 
 
@@ -1092,9 +1123,9 @@ def region_box(meta, data, others=None):
         rows.append('<a href="%s"><span>시세 지도</span>%s 주간 시세</a>' % (href, html.escape(label)))
     elif meta.get('region'):
         rows.append('<a href="/#stats-market-week"><span>시세 지도</span>%s 주간 시세</a>' % html.escape(_region_disp(meta['region'])))
-    heads = {c.split(' ')[0] for c in cities}
+    heads = {city_head(c) for c in cities}
     for o in _newest(others or []):
-        if o['section'] == 'city' and o['slug'] != meta['slug'] and heads & {c.split(' ')[0] for c in (o.get('city') or [])}:
+        if o['section'] == 'city' and o['slug'] != meta['slug'] and heads & {city_head(c) for c in (o.get('city') or [])}:
             rows.append('<a href="/city/%s/"><span>%s</span>%s</a>' % (o['slug'], html.escape(TOPIC_BY['moveins'][1]), html.escape(o['title'])))
             break
     if not rows:
