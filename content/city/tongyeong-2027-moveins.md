@@ -11,8 +11,8 @@ tldr:
   - "새 아파트가 없는 2027년에 내림 폭이 줄어든다고 봅니다"
 audience: "내린 통영 아파트의 매수 시점을 재는 실수요자"
 key:
-  - label: 한 해 적정물량
-    value: "{{v:need:통영}}"
+  - label: 경남 적정물량 대비
+    value: "{{v:share3:경남}}"
 city:
   - 통영
 topic: moveins
