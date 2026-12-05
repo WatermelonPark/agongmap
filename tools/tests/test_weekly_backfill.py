@@ -60,3 +60,56 @@ def test_manual_job_runs_the_backfill_behind_the_same_gate():
     assert t.count("|| inputs.job == 'heal-price' || inputs.job == 'backfill-weekly'") == 2, '게이트·커밋 두 단계 모두에 걸려야 한다'
     src = io.open(os.path.join(ROOT, 'tools', 'update_adv_data.py'), encoding='utf-8').read()
     assert "if arg == '--backfill-weekly':" in src and 'prepend_older_rows(cur, new, keep' in src
+    assert 'new = fetch_weekly_sido_history()' in src
+
+
+def test_history_is_fetched_one_region_at_a_time(monkeypatch):
+    """과거분은 표 전량이 아니라 지역 하나씩(CLS_ID) 받는다 — 전량 조회는 1시간 제한에 걸렸다(2026-12-05 실사고).
+
+    가짜 원천: 최근 구간은 '전남광주' 통합 마디가 있는 계층, 옛 주(2012)는 두 조각만 값이 있다.
+    변이(실제로 확인): need 에 _GJ_OLD 두 조각을 넣지 않으면 옛 주의 전남광주가 None 이라 빨개지고,
+          fetch_weekly_sido_history 가 _rone_cls_rows 대신 전량 조회(_rone_recent_rows)로 값을 채우면 호출 기록 대조가 빨개진다.
+    """
+    names = {n: 100 + i for i, n in enumerate(U.WEEKLY_REGIONS) if n not in ('지방', '전남광주')}
+    names.update({'지방권': 300, '전남광주': 301, '전남광주>광주': 302, '전남광주>전남': 303, '서울>강남구': 400})
+    asked = []
+
+    def recent(tbl, need, cycle='WK', since=None):
+        assert since, '최근 구간만 받아 이름표를 읽는다'
+        return [{'CLS_FULLNM': n, 'CLS_ID': c, 'WRTTIME_DESC': '2026-11-30', 'DTA_VAL': '1'} for n, c in names.items()]
+
+    def cls_rows(tbl, cid, cycle='WK'):
+        asked.append((tbl, cid))
+        if cid == 301:      # 통합 마디는 최근 두 주만
+            weeks = [('2026-11-23', 100.0), ('2026-11-30', 101.0)]
+        else:
+            weeks = [('2012-05-07', 100.0), ('2012-05-14', 102.0 if cid == 302 else 101.0), ('2026-11-23', 100.0), ('2026-11-30', 101.0)]
+        return [{'WRTTIME_DESC': d, 'DTA_VAL': str(v)} for d, v in weeks]
+
+    monkeypatch.setattr(U, '_rone_recent_rows', recent)
+    monkeypatch.setattr(U, '_rone_cls_rows', cls_rows)
+    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
+    out = U.fetch_weekly_sido_history()
+    assert out['regions'] == U.WEEKLY_REGIONS
+    assert [r['p'] for r in out['rows']] == ['2012-05-14', '2026-11-23', '2026-11-30']
+    gj, se = U.WEEKLY_REGIONS.index('전남광주'), U.WEEKLY_REGIONS.index('서울')
+    old = out['rows'][0]
+    assert old['ma'][se] == 1.0
+    assert old['ma'][gj] == round((U.W_GJ * 102 + (1 - U.W_GJ) * 101) / 100.0 * 100 - 100, 4), '통합 마디가 없는 주는 두 조각 가중평균'
+    assert out['rows'][-1]['ma'][gj] == 1.0
+    ids = {c for _t, c in asked}
+    assert 400 not in ids and {301, 302, 303, 300} <= ids, '시도 마디와 두 조각만 받는다(시군구는 받지 않는다)'
+    assert len(asked) == 2 * (len(U.WEEKLY_REGIONS) + 2), asked
+
+
+def test_region_filter_that_is_ignored_stops_the_run(monkeypatch):
+    """서버가 CLS_ID 를 무시해 표 전량이 오면 멈춘다 — 조용히 받으면 다시 한 시간이다."""
+    import pytest
+    monkeypatch.setattr(U, 'http_json', lambda url: {'T': [{'head': [{'list_total_count': 165993}]}, {'row': [{}]}]})
+    with pytest.raises(RuntimeError):
+        U._rone_cls_rows('T', 50008)
+    pages = iter([{'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i} for i in range(1000)]}]},
+                  {'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i} for i in range(200)]}]}])
+    monkeypatch.setattr(U, 'http_json', lambda url: next(pages))
+    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
+    assert len(U._rone_cls_rows('T', 50008)) == 1200

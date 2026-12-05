@@ -1030,6 +1030,82 @@ def _merge_hist(new, cur, keep, label='', failed=None):
     return new
 
 
+def _rone_cls_rows(tbl, cls_id, cycle='WK'):
+    """R-ONE 표에서 **지역 하나**(CLS_ID)의 전 기간 행. 주간 한 지역은 760행 남짓이라 한두 쪽이면 끝난다.
+
+    표 전량(주간 매매 166쪽)을 깊은 쪽부터 거슬러 받는 길은 쪽마다 느리고 끊겨, 2026-12-05 과거분 붙이기가 1시간 제한에
+    걸렸다. 지역으로 좁히면 조회 대상이 작아 얕은 쪽만 읽는다. ⚠️ 서버가 CLS_ID 를 무시하면 표 전량이 온다 — 건수가
+    한 지역치고 터무니없으면(5000 초과) 조용히 받지 않고 멈춘다.
+    """
+    base = {'KEY': RONE_KEY, 'Type': 'json', 'pSize': 1000, 'STATBL_ID': tbl, 'DTACYCLE_CD': cycle, 'CLS_ID': cls_id}
+    got, p, total = [], 1, None
+    while total is None or len(got) < total:
+        d = http_json(RONE_API + '?' + urllib.parse.urlencode(dict(base, pIndex=p)))
+        k = list(d.keys())[0]
+        if k == 'RESULT':
+            res = d.get('RESULT') or {}
+            code = str(res.get('CODE') or '')
+            if code != 'INFO-200':
+                raise RuntimeError('R-ONE %s CLS_ID=%s %s: %s' % (tbl, cls_id, code or '?', res.get('MESSAGE') or ''))
+            break
+        total = d[k][0]['head'][0]['list_total_count']
+        if total > 5000:
+            raise RuntimeError('R-ONE %s CLS_ID=%s: %d행 — 지역 필터가 듣지 않는다' % (tbl, cls_id, total))
+        page = d[k][1]['row']
+        if not page:
+            break
+        got += page
+        p += 1
+        time.sleep(0.15)
+    return got
+
+
+def fetch_weekly_sido_history():
+    """시도 주간 변동률을 **원천의 첫 주부터** — 지역 하나씩 받아 조립한다(--backfill-weekly 전용, 시군구·서울구는 받지 않는다).
+
+    ① 최근 두 달치로 '계층 이름 → CLS_ID'를 읽고(계층 규칙은 정기 배치와 같은 rone_sido_key), ② 우리 지역이 가리키는 마디만
+    _rone_cls_rows 로 전 기간을 받는다. 통합 마디('전남광주')가 없는 옛 주를 위해 두 조각도 늘 함께 받는다(rone_sido_value 가
+    그 주만 가중평균한다). 변동률 계산은 fetch_weekly_rone 과 같다(직전 조사 주 대비, 소수 넷째 자리).
+    """
+    since = _rone_since('WK', 2)
+    by = {}
+    for key, tbl in RONE_TBL.items():
+        cid_of = {}
+        for r in _rone_recent_rows(tbl, 3000, since=since):
+            full = (r.get('CLS_FULLNM') or '').strip()
+            if full and r.get('CLS_ID') is not None:
+                cid_of[full] = r['CLS_ID']
+        need = {}
+        for name in list(WEEKLY_REGIONS) + list(_GJ_OLD):
+            k = rone_sido_key(cid_of, name)
+            if k is not None:
+                need[k] = cid_of[k]
+        if len(need) < len(WEEKLY_REGIONS) - 1:
+            raise RuntimeError('R-ONE %s: 시도 마디를 %d개만 찾았다' % (tbl, len(need)))
+        m = {}
+        for full, cid in need.items():
+            for r in _rone_cls_rows(tbl, cid):
+                t = (r.get('WRTTIME_DESC') or '').strip()
+                try: v = float(r['DTA_VAL'])
+                except (TypeError, ValueError, KeyError): continue
+                if len(t) == 10:
+                    m.setdefault(t, {})[full] = v
+            time.sleep(0.2)
+        by[key] = m
+    dates = sorted(set(by['maega']) & set(by['jeonse']))
+    if len(dates) < 2:
+        raise RuntimeError('R-ONE 주간 데이터 부족')
+
+    def chg(a, b):
+        return None if (a in (None, 0) or b is None) else round((b / a - 1) * 100, 4)
+
+    rows = [{'p': cur,
+             'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) for r in WEEKLY_REGIONS],
+             'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) for r in WEEKLY_REGIONS]}
+            for prev, cur in zip(dates, dates[1:])]
+    return {'regions': WEEKLY_REGIONS, 'rows': rows}
+
+
 def prepend_older_rows(cur, new, keep, label=''):
     """저장된 블록(cur) **앞에** 새로 받은 블록(new)의 더 옛 행만 붙인 rows 를 돌려준다. 저장된 행은 한 칸도 건드리지 않는다.
 
@@ -2467,13 +2543,12 @@ def main():
         # 시도 주간 시계열을 원천(R-ONE 주간 아파트 매매·전세가격지수)의 첫 주까지 늘린다 — 1회성(2026-12-04 대표 요청).
         # 정기 배치는 최근 RECENT_WEEKS 만 받고 그 앞은 저장분을 보존하므로, 보관 상한(weeks_hist)만 올려서는 과거가 생기지 않는다.
         # 저장된 행은 건드리지 않고 그보다 옛 주만 앞에 붙인다(prepend_older_rows). 시군구·서울구 블록은 그대로다(sgg_hist).
-        # usage: --backfill-weekly [주]   (기본: weeks_hist 전부 — 표 전량 조회라 수 분 걸린다)
+        # 표 전량을 거슬러 받지 않고 지역 하나씩 받는다(fetch_weekly_sido_history) — 전량 조회는 1시간 제한에 걸렸다(2026-12-05).
         keep = CONF['weekly']['weeks_hist']
-        weeks = int(sys.argv[2]) if len(sys.argv) > 2 else keep
         assert RONE_KEY, 'RONE_API_KEY 필요'
         cur = adv.get('weekly') or {}
         assert cur.get('rows'), '저장된 주간 시계열이 없다 — 정기 배치가 먼저 돌아야 한다'
-        new = fetch_weekly_rone(weeks)
+        new = fetch_weekly_sido_history()
         rows = prepend_older_rows(cur, new, keep, '주간 시도')
         added = len(rows) - len(cur['rows'])
         print('backfill-weekly: %d주 조회, %d주를 앞에 붙였다 (%s ~ %s → %s ~ %s)'
@@ -2575,7 +2650,7 @@ def main():
               % (len(adv['sido']['zones']), adv['sido']['L'], adv['sido']['S'],
                  adv['sido']['H'], '갱신' if sup else '건너뜀'))
         return
-    assert arg == '--update', 'usage: --update | --seed-bubble | --seed-sido | --seed-supply | --backfill-weekly [주] | --heal-basic <계열> [개월] | --heal-annual <계열> [연수] | --discover <kw>'
+    assert arg == '--update', 'usage: --update | --seed-bubble | --seed-sido | --seed-supply | --backfill-weekly | --heal-basic <계열> [개월] | --heal-annual <계열> [연수] | --discover <kw>'
     assert KEY, 'KOSIS_API_KEY 환경변수 필요'
     changed = []
     failed = []     # 어떤 지표 fetch가 죽었는지 집계 — 전량 실패를 '변경 없음'과 구분한다
