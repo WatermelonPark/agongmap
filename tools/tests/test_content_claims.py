@@ -78,12 +78,18 @@ def test_malformed_claims_raise():
 
 
 def test_pending_claims_are_skipped():
-    """아직 받지 않은 도시를 가리키는 전제는 건너뛴다(기다림) — 원고는 올려도 되고, 자료가 들어온 회차부터 잰다."""
+    """아직 받지 않은 도시를 가리키는 전제는 건너뛴다(기다림) — 원고는 올려도 되고, 자료가 들어온 회차부터 잰다.
+
+    후보를 손으로 적지 않는다 — 일곱 곳(포항·김해·양산·익산·군산·아산·경산)을 적어 두었는데 도시 글이 늘어 일곱이 모두 수집되자
+    이 시험이 건너뜀(=CI 실패)이 되어 원고 발행 게이트를 막았다(2026-12-05 발행 런 47522158571, 익산이 마지막이었다. 같은 탈이
+    2026-11-29 test_content_pages 에서 한 번 났다). 이름표의 시군 이름 가운데 아직 자료에 없는 곳을 데이터에서 고른다.
+    변이(확인): 후보를 이미 받은 도시로 고르면(`not CT.city` 를 뒤집으면) 전제가 재어져 건너뛰지 않으므로 빨개진다."""
     import make_city_moveins as MCM
-    cand = [c for c in ('포항', '김해', '양산', '익산', '군산', '아산', '경산') if MCM.collectable(c) and not CT.city(DATA, c)]
+    names = MCM.sgg_names()
+    cand = [c for c in sorted(set(names.values())) if MCM.collectable(c, names) and not CT.city(DATA, c)]
     if not cand:
         pytest.skip('받지 않은 도시 후보가 없다')
-    meta = {'section': 'city', 'date': '2026-11-01', 'claims': ['{{v:share3:%s}} < 1000' % cand[0]]}
+    meta = {'section': 'city', 'date': '2026-11-01', 'claims': ['{{v:need:%s}} < 0' % cand[0]]}      # 받은 도시였다면 어긋남으로 잡힐 거짓 전제
     assert CC.check(meta, DATA) == []
 
 
