@@ -1080,11 +1080,18 @@ def fetch_weekly_sido_history():
             k = rone_sido_key(cid_of, name)
             if k is not None:
                 need[k] = cid_of[k]
-        if len(need) < len(WEEKLY_REGIONS) - 1:
-            raise RuntimeError('R-ONE %s: 시도 마디를 %d개만 찾았다' % (tbl, len(need)))
+        # 지역마다 따로 본다 — 개수로만 보면 시도 몇 곳이 빠져도 통과해, 붙인 수백 주가 그 칸만 영구히 비었다(2026-12-06 코드 리뷰).
+        # 전남광주는 통합 마디가 없어도 두 조각이 다 있으면 된다(rone_sido_value 가 가중평균한다).
+        miss = [n for n in WEEKLY_REGIONS if rone_sido_key(cid_of, n) is None
+                and not (n == _GJ_NEW and all(rone_sido_key(cid_of, g) is not None for g in _GJ_OLD))]
+        if miss:
+            raise RuntimeError('R-ONE %s: 시도 마디를 못 찾았다(%s)' % (tbl, ', '.join(miss)))
         m = {}
         for full, cid in need.items():
-            for r in _rone_cls_rows(tbl, cid):
+            got = _rone_cls_rows(tbl, cid)
+            if not got:
+                raise RuntimeError('R-ONE %s: %s(CLS_ID=%s) 행이 하나도 없다' % (tbl, full, cid))
+            for r in got:
                 t = (r.get('WRTTIME_DESC') or '').strip()
                 try: v = float(r['DTA_VAL'])
                 except (TypeError, ValueError, KeyError): continue

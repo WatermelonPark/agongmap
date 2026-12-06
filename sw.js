@@ -11,7 +11,7 @@
 // ⚠️ 이 값은 홈의 **판 표식**이기도 하다(C11·MOB-9). 올리면 index.html 의 <html data-build> 와
 // home-app.js 의 HOME_BUILD, home-stats.js 의 HOME_STATS_BUILD 도 같은 값으로 바꾼다
 // — 하나라도 다르면 test_home_build 가 빨개진다.
-const VERSION = 'v225'; // 그래프 아래 범위 막대(기간 직접 고르기)·주간 '10년' 단추(2026-12-04 대표 요청)
+const VERSION = 'v226'; // 코드 검토 반영: 범위 막대 끌기 중 표 갱신 멈춤·기간 단추 기억(2026-12-06)
 const CACHE = `agongmap-${VERSION}`;
 
 // 네트워크 우선 요청의 대기 한도(2026-09-15 점검 후속 ⑦). 느린 망에서 응답이 늦으면 캐시가

@@ -10,7 +10,7 @@
    도구·시험은 이 파일을 직접 열지 말고 tools/home_src.py 의 home_source() 로 읽는다(홈 스크립트에 이어 붙어 온다). */
 /* 판 표식 — home-app.js HOME_BUILD·sw.js VERSION 과 같은 값(test_home_build). 받은 뒤 홈이 견줘 다르면 한 번 새로고침한다
    (partBuildOk: 열어 둔 옛 판 탭이 배포 뒤 ?v=옛판 주소로 새 판 파일을 받는 경우). VERSION 을 올리면 여기도 같이. */
-var HOME_STATS_BUILD='v225';
+var HOME_STATS_BUILD='v226';
 /* 착공→준공 시차별 연결 강도(r) — rebuild_cycle_analysis.link45_leadtime 과 **같은 계산**(전국 착공·준공 12개월 이동평균,
    과거 = 2018.01 앞 착공, 최근 = 그 뒤)을 시차 20~50개월에 펼친 곡선. 봉우리(최강 시차)는 박지 않고 곡선에서 찾는다
    (leadPeak) — 예전엔 옛 분석값 peak_old [27,0.96] 을 따로 박아 같은 화면 주석(28개월)·정본과 갈렸다(전수리뷰 #50·#105).
@@ -259,6 +259,10 @@ function drawStat(){
   const rbEl=document.getElementById('stat-range');
   if(ST.ds==='규모별'){
     if(rbEl)rbEl.hidden=true;   // 규모별은 표뿐이다 — 기간은 단추로만
+    /* 직접 고른 구간은 규모별 표가 쓰지 않는다 — 지우고 단추 불을 ST.years 에 맞춘다. 예전엔 단추가 다 꺼진 채 표는 옛 단추 값으로
+       잘려 있었다(2026-12-06 코드 리뷰) */
+    ST.range=null;
+    document.querySelectorAll('#period-seg button').forEach(x=>x.classList.toggle('on',+x.dataset.y===ST.years));
     if(!STATS['규모별']){ ensureSizeStats().then(drawStat).catch(()=>{}); return; }
     drawSizePivot();return;
   }
@@ -270,12 +274,10 @@ function drawStat(){
   const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
   if(ST.range&&NP>1){
     /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
-    let a=0,b=NP-1;
-    while(a<NP-1&&pk(parsed[a])<ST.range.from)a++;
-    while(b>0&&pk(parsed[b])>ST.range.to)b--;
-    if(b<=a){ b=Math.min(NP-1,Math.max(b,a+1)); a=Math.max(0,b-1); }
-    idx=idx.filter(i=>i>=a&&i<=b);
-  }else if(ST.years>0){
+    const w=rangeIdx(NP,i=>pk(parsed[i]),ST.range);
+    if(w)idx=idx.filter(i=>i>=w[0]&&i<=w[1]); else ST.range=null;   // 겹치지 않으면 단추 규칙으로
+  }
+  if(!ST.range&&ST.years>0){
     const last=parsed[parsed.length-1];
     const cutY=last.y-ST.years, cutM=last.m;
     idx=idx.filter(i=>parsed[i].y>cutY||(parsed[i].y===cutY&&parsed[i].m>=cutM));
@@ -290,13 +292,16 @@ function drawStat(){
      행열 전환이 조용히 죽었다(인허가·착공·분양·준공·미분양에서 실측). */
   document.getElementById('meta-bar').innerHTML=
     `<span>단위 <b>${unitT(D.unit)}</b></span><span>지역 <b>${zn(ST.reg)}</b></span><span>출처 <b>${D.source}</b></span>`;
-  buildTable(D,labels,vals,idx,parsed,all);
-  buildMatrix(D,idx,parsed);
+  /* 범위 막대를 끄는 동안(rbEl._drag)은 표 두 개를 다시 짓지 않는다 — 프레임마다 수백 칸을 새로 지어 화면이 깜박였다(2026-12-06
+     코드 리뷰). 끌기가 끝나면(rangeBar end → draw) _drag 가 비어 표까지 다시 그린다. */
+  const dragging=!!(rbEl&&rbEl._drag);
+  if(!dragging){ buildTable(D,labels,vals,idx,parsed,all); buildMatrix(D,idx,parsed); }
   document.getElementById('src-note').innerHTML=
     `※ ${D.note?D.note+'. ':''}가공 없는 원자료다.`;
   /* 범위 막대는 차트 라이브러리와 무관하다 — 그래프보다 먼저 그린다 */
   if(idx.length)rangeBar(rbEl,{n:NP,ys:all,yearAt:i=>String(parsed[i].y),a:idx[0],b:idx[idx.length-1],text:i=>_ymLong(parsed[i].label),
-    set:(x,y)=>{ ST.range={from:pk(parsed[x]),to:pk(parsed[y])}; },
+    /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 줘, 그대로 두면 월간으로 옮길 때 시작 해의 1~11월이 빠졌다 */
+    set:(x,y)=>{ const yr=p=>!/[.\/]/.test(p.label); ST.range={from:yr(parsed[x])?parsed[x].y*12+1:pk(parsed[x]),to:pk(parsed[y])}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
   if(needChart(()=>drawStat())){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
@@ -309,7 +314,7 @@ function drawStat(){
     data:{labels,datasets:[{label:DS_LABEL[ST.ds],data:vals,borderColor:col,
       backgroundColor:areaGrad(col),borderWidth:2,pointRadius:0,pointHoverRadius:4,
       tension:.25,fill:true,spanGaps:true}]},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},   // 시장동향 그래프와 같이 애니메이션 없음(범위 막대를 끌 때 바닥부터 다시 올라왔다)
       plugins:{legend:{display:false},
         tooltip:{callbacks:{title:c=>_ymCell(c[0].label),label:c=>`${DS_LABEL[ST.ds]}: ${fmtN(c.raw)} ${unitT(D.unit).split(' ')[0]}`}}},
       scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:0,autoSkip:true,
@@ -1233,7 +1238,10 @@ function mkChart(id,cfg){ if(GCH[id])GCH[id].destroy(); return GCH[id]=new Chart
 const TRP={week:1,month:1};
 /* 범위 막대로 직접 고른 구간 {from,to}(시점 글자) — 없으면(null) 기간 단추를 따른다. 시점으로 들고 있어 지역을 바꿔도(시도 ↔ 시군구,
    행 수가 다르다) 같은 기간을 가리킨다. 단추를 누르면 지운다(trSetPeriod). */
-const TRR={week:null,month:null};   // 기간 단추 기본: 주간·월간 모두 '1년'(TREND.periods 의 1번 칸)
+const TRR={week:null,month:null};
+/* 지금 그 지역에서 실제로 켜진 기간 칸(TRP 가 감춰진 칸이면 보이는 가장 긴 칸). TRP 는 사용자가 누른 칸 그대로 둔다 — 예전엔 TRP 를
+   덮어써, 시도에서 '전체'를 누르고 시군구(156주)를 한 번 보고 오면 '3년'으로 바뀌어 있었다(2026-12-06 코드 리뷰). */
+const TRPE={week:1,month:1};   // 기간 단추 기본: 주간·월간 모두 '1년'(TREND.periods 의 1번 칸)
 /* 월간 다음 발표 — 이번 달 발표일(15일을 영업일로 민 날)을 먼저 구하고, 그날 12시(공표)가 지났을 때만 다음 달로 넘긴다.
    예전엔 달력상 15일로 '지났다'를 판정해, 15일이 주말·휴일로 밀린 달에는 16일~밀린 발표일 사이에 벌써 다음 달 날짜를
    보였다(2026-08-15 토·광복절 → 8/18, 전수리뷰 #55). */
@@ -1271,10 +1279,12 @@ function renderTrPeriods(k,have){
      '전체'(0)는 보이는 다른 칸이 이미 전 기간을 덮으면 감춘다 — 시군구 주간은 156주뿐이라 '3년'과 '전체'가 같은 그림이었다
      (2026-12-04 대표 지적). 행 수는 **고른 지역의 것**이다(시도는 길고 시군구는 짧다). */
   const H=trPeriodHidden(T.periods,have), hid=p=>H[T.periods.indexOf(p)];
-  if(!cur||hid(cur)){ TRP[k]=T.periods.length-1; while(TRP[k]>0&&hid(T.periods[TRP[k]]))TRP[k]--; }
+  let e=TRP[k];
+  if(!cur||hid(cur)){ e=T.periods.length-1; while(e>0&&hid(T.periods[e]))e--; }
+  TRPE[k]=e;
   el.innerHTML=T.periods.map((p,i)=>
     hid(p)?'':
-    '<button type="button" class="'+(!TRR[k]&&TRP[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
+    '<button type="button" class="'+(!TRR[k]&&TRPE[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
     +p[0]+'</button>').join('');
 }
 function trSetPeriod(k,i){
@@ -1288,13 +1298,16 @@ const TR_COL={ma:'#c0392b',je:'#6c4ab6',wo:'#1f8a70'};
    그래프 아래에 **전 기간**을 줄인 띠를 두고 양쪽 손잡이를 끌어 구간을 고른다. 가운데(고른 구간)를 끌면 폭을 지킨 채 옮긴다.
    띠의 선은 매매 변동률을 쌓은 것(누적) — 주간 변동률 그대로는 잔물결뿐이라 어디가 오른 때고 내린 때인지 보이지 않는다.
    기간 단추를 누르면 손잡이가 그 자리로 가고, 손잡이를 끌면 단추 불이 꺼진다(TRR). 손잡이는 role=slider 라 ← → 로도 움직인다. */
-function trRangeIdx(rows,r){
-  const N=rows.length; let a=0,b=N-1;
-  while(a<N-1&&rows[a].p<r.from)a++;
-  while(b>0&&rows[b].p>r.to)b--;
-  if(b<=a){ b=Math.min(N-1,Math.max(b,a+1)); a=Math.max(0,b-1); }
-  return [a,b];
+/* 고른 구간 {from,to}가 가리키는 [시작, 끝] 칸. key(i)는 i번째 시점의 비교 값(주간·월간은 시점 글자, 기본통계는 해×12+달).
+   자료와 두 시점 이상 겹치지 않으면 null — 부른 쪽이 고른 구간을 지우고 기간 단추 규칙으로 돌아간다. 예전엔 겹치지 않아도
+   맨 앞 두 시점을 돌려줘, 2013~2016 을 고른 채 시군구(2023~)로 바꾸면 엉뚱한 첫 두 주만 그렸다(2026-12-06 코드 리뷰). */
+function rangeIdx(N,key,r){
+  let a=0,b=N-1;
+  while(a<N&&key(a)<r.from)a++;
+  while(b>=0&&key(b)>r.to)b--;
+  return b-a>=1?[a,b]:null;
 }
+function trRangeIdx(rows,r){ return rangeIdx(rows.length,i=>rows[i].p,r); }
 /* 범위 막대 한 벌 — 시장동향(주간·월간)과 기본통계가 같이 쓴다. o = {n: 시점 수, ys: 띠에 그릴 값(시점마다 하나), yearAt: i→'2017',
    a·b: 지금 보이는 구간, text: i→읽어 줄 시점 글자, set(a,b): 고른 구간을 부른 쪽 상태에 적는다, draw(): 그래프를 다시 그린다,
    done(): 끌기가 끝났다}. 듣는 귀는 상자에 한 번만 달고(el._bound) 값은 늘 el._o 에서 읽는다 — 다시 그릴 때마다 o 만 갈아 끼운다. */
@@ -1342,12 +1355,13 @@ function rangeBar(el,o){
   let raf=0;
   const set=(x,y)=>{ const n=el._o.n, M=min();
     x=Math.max(0,Math.min(x,n-1-M)); y=Math.max(x+M,Math.min(y,n-1));
-    if(x===el._a&&y===el._b)return;
-    rbPos(el,x,y); el._o.set(x,y);
-    if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); }); };
+    if(x===el._a&&y===el._b)return false;
+    el._moved=true; rbPos(el,x,y); el._o.set(x,y);
+    if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
+    return true; };
   el.addEventListener('pointerdown',e=>{
     const t=e.target.closest('[data-h]'); if(!t)return;
-    el._drag={h:t.dataset.h,i0:idxAt(e.clientX),a:el._a,b:el._b};
+    el._drag={h:t.dataset.h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
     e.preventDefault();
   });
@@ -1358,7 +1372,7 @@ function rangeBar(el,o){
     else if(d.h==='b')set(d.a,Math.max(i,d.a+M));
     else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
   });
-  const end=()=>{ if(!el._drag)return; el._drag=null; el._o.draw(); el._o.done(); };
+  const end=()=>{ if(!el._drag)return; el._drag=null; el._o.draw(); if(el._moved)el._o.done(); };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;
@@ -1366,8 +1380,8 @@ function rangeBar(el,o){
     const dv={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-big,PageUp:big}[e.key]; if(!dv)return;
     e.preventDefault();
     const M=min(), isA=t.dataset.h==='a';
-    if(isA)set(Math.min(el._a+dv,el._b-M),el._b); else set(el._a,Math.max(el._b+dv,el._a+M));
-    el._o.done();
+    const ch=isA?set(Math.min(el._a+dv,el._b-M),el._b):set(el._a,Math.max(el._b+dv,el._a+M));
+    if(ch){ clearTimeout(el._kt); el._kt=setTimeout(()=>el._o.done(),800); }   // 키를 누르는 동안은 모았다가 멈춘 뒤 한 번만 기록
     const hd=el.querySelector(isA?'.rb-ha':'.rb-hb'); if(hd)hd.focus();   // 다시 그리며 틀을 새로 지었을 수 있다
   });
 }
@@ -1392,10 +1406,10 @@ function drawTrendChart(k){
   if(!shortSgg)renderTrPeriods(k,N);   // 12구간뿐일 때 부르면 고른 기간(TRP)이 '감춰진 칸' 규칙으로 바뀌어, 전체 시계열이 온 뒤 다른 기간이 된다
   const pel=document.getElementById(k+'-period');
   if(pel)pel.style.display=shortSgg?'none':'';
-  const cnt=(T.periods&&T.periods[TRP[k]])?T.periods[TRP[k]][1]:0;
+  const pi=shortSgg?TRP[k]:TRPE[k], cnt=(T.periods&&T.periods[pi])?T.periods[pi][1]:0;
   /* 보이는 구간 [a,b] — 범위 막대로 고른 구간(TRR)이 있으면 그것, 없으면 기간 단추(끝에서 cnt 개) */
   let a=shortSgg||!cnt?0:Math.max(0,N-cnt), b=N-1;
-  if(TRR[k]&&!shortSgg){ const w=trRangeIdx(P.rows,TRR[k]); a=w[0]; b=w[1]; }
+  if(TRR[k]&&!shortSgg){ const w=trRangeIdx(P.rows,TRR[k]); if(w){ a=w[0]; b=w[1]; } else { TRR[k]=null; renderTrPeriods(k,N); } }
   const rows=P.rows.slice(a,b+1);
   const n=rows.length;
   renderTrRange(k,P,a,b,shortSgg);

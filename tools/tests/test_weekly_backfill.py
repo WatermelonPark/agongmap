@@ -37,6 +37,10 @@ def test_older_rows_go_in_front_and_stored_rows_stay():
 
 
 def test_keep_cuts_from_the_old_end_and_nothing_to_add_is_a_noop():
+    """보관 상한을 넘으면 옛 쪽부터 자르고, 붙일 옛 주가 없으면 저장분 그대로다.
+
+    변이(실제로 확인): 끝의 [-keep:] 를 [:keep] 으로 바꾸면 최신 주가 잘려 빨개진다.
+    """
     cur = {'regions': ['전국'], 'rows': [_row('2024-01-08', [1], [1])]}
     new = {'regions': ['전국'], 'rows': [_row('2023-12-%02d' % d, [d], [d]) for d in (4, 11, 18, 25)]}
     assert [r['p'] for r in U.prepend_older_rows(cur, new, 3, '')] == ['2023-12-18', '2023-12-25', '2024-01-08']
@@ -44,7 +48,10 @@ def test_keep_cuts_from_the_old_end_and_nothing_to_add_is_a_noop():
 
 
 def test_history_cap_is_longer_than_three_years_only_for_sido():
-    """시도는 3년보다 길게(그래프 '전체'), 시군구는 용량 때문에 156주 그대로."""
+    """시도는 3년보다 길게(그래프 '전체'), 시군구는 용량 때문에 156주 그대로.
+
+    변이(실제로 확인): weeks_hist 를 156 으로 되돌리면 빨개진다(다음 정기 배치가 붙인 과거분을 156주로 잘라 낸다).
+    """
     assert U.CONF['weekly']['weeks_hist'] >= 780, '원천 첫 주(2012-05)부터 담기에 모자라다'
     assert U.CONF['weekly']['sgg_hist'] == 156
 
@@ -113,3 +120,32 @@ def test_region_filter_that_is_ignored_stops_the_run(monkeypatch):
     monkeypatch.setattr(U, 'http_json', lambda url: next(pages))
     monkeypatch.setattr(U.time, 'sleep', lambda s: None)
     assert len(U._rone_cls_rows('T', 50008)) == 1200
+
+
+def test_backfill_stops_when_a_region_is_missing_or_empty(monkeypatch):
+    """시도 마디를 하나라도 못 찾거나 한 지역이 빈손이면 멈춘다 — 개수로만 보던 검사는 몇 곳이 빠져도 통과해, 붙인 수백 주가
+    그 칸만 영구히 비었다(2026-12-06 코드 리뷰). 전남광주는 통합 마디가 없어도 두 조각이 다 있으면 된다.
+
+    변이(실제로 확인): miss 검사를 지우면 첫 경우가, 'if not got' 검사를 지우면 둘째 경우가 빨개진다.
+    """
+    import pytest
+    base = {n: 100 + i for i, n in enumerate(U.WEEKLY_REGIONS) if n not in ('지방', '전남광주')}
+    base.update({'지방권': 300, '전남광주>광주': 302, '전남광주>전남': 303})
+    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
+    rows = lambda tbl, cid, cycle='WK': [{'WRTTIME_DESC': '2012-05-07', 'DTA_VAL': '1'}, {'WRTTIME_DESC': '2012-05-14', 'DTA_VAL': '1'}]
+
+    def recent_of(names):
+        return lambda tbl, need, cycle='WK', since=None: [
+            {'CLS_FULLNM': n, 'CLS_ID': c, 'WRTTIME_DESC': '2026-11-30', 'DTA_VAL': '1'} for n, c in names.items()]
+
+    monkeypatch.setattr(U, '_rone_cls_rows', rows)
+    monkeypatch.setattr(U, '_rone_recent_rows', recent_of(base))
+    assert len(U.fetch_weekly_sido_history()['rows']) == 1, '통합 마디 없이 두 조각만 있어도 된다'
+    gone = dict(base); gone.pop('울산')
+    monkeypatch.setattr(U, '_rone_recent_rows', recent_of(gone))
+    with pytest.raises(RuntimeError, match='울산'):
+        U.fetch_weekly_sido_history()
+    monkeypatch.setattr(U, '_rone_recent_rows', recent_of(base))
+    monkeypatch.setattr(U, '_rone_cls_rows', lambda tbl, cid, cycle='WK': [] if cid == base['세종'] else rows(tbl, cid))
+    with pytest.raises(RuntimeError, match='세종'):
+        U.fetch_weekly_sido_history()

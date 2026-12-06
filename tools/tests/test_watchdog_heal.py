@@ -40,16 +40,24 @@ def test_heal_restarts_the_batch_on_the_same_condition_as_the_mail():
 def test_heal_does_not_throw_on_top_of_a_running_batch():
     """이미 도는 갱신이 있으면 던지지 않는다 — 대기 런은 그룹당 하나라 뒤에 던진 것이 앞 회차를 취소한다.
 
-    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강.
+    세는 조회 자체가 실패해도(API 오류) 던지지 않는다 — 예전엔 '|| echo 0' 이라 실패가 '도는 것 없음'이 됐다(2026-12-06 코드 리뷰).
+    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강, 조회 실패 갈래를 옛 '|| echo 0' 으로 되돌리면 빨강.
     """
     heal = _job(_code('watchdog.yml'), 'heal')
     busy = heal.find('BUSY=$(gh run list --workflow update-cloud.yml')
     run = heal.find('gh workflow run update-cloud.yml')
     assert 0 <= busy < run, '도는 갱신을 세는 검사가 던지기 앞에 없다'
-    assert re.search(r'if \[ "\$\{BUSY:-0\}" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', heal[busy:run]), '도는 갱신이 있을 때 그만두지 않는다'
+    seg = heal[busy - 20:run]
+    assert re.search(r'if ! BUSY=\$\(gh run list [^\n]*\); then\n(?:.*\n)*?\s+exit 0', seg), '조회가 실패하면 그만둬야 한다'
+    assert '|| echo 0' not in heal
+    assert re.search(r'\*\[!0-9\]\*\)[^\n]*exit 0', seg), '숫자가 아니면 그만둬야 한다'
+    assert re.search(r'if \[ "\$BUSY" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', seg), '도는 갱신이 있을 때 그만두지 않는다'
 
 
 def test_batch_still_accepts_a_plain_dispatch():
-    """heal 은 입력 없이 던진다 — update-cloud 가 workflow_dispatch 를 받고 attempt 에 기본값이 있어야 한다."""
+    """heal 은 입력 없이 던진다 — update-cloud 가 workflow_dispatch 를 받고 attempt 에 기본값이 있어야 한다.
+
+    변이(실제로 확인): update-cloud.yml 의 attempt 에서 default: '1' 줄을 지우면 빨갛다(입력 없는 dispatch 가 거부된다).
+    """
     u = _code('update-cloud.yml')
     assert re.search(r"  workflow_dispatch:\n    inputs:\n      attempt:\n(?:        .*\n)*?        default: '1'", u)

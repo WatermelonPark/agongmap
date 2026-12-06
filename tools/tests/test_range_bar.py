@@ -7,7 +7,8 @@
 
 무엇을 깨뜨리면 빨개지나(각각 실제로 확인):
   - trPeriodHidden 의 dup 줄을 false 로 바꾸면 시군구(156주)에 '전체'가 다시 보여 빨개진다.
-  - trRangeIdx 의 'rows[a].p<r.from' 을 '<=' 로 바꾸면 시작 시점이 한 칸 밀려 빨개진다.
+  - rangeIdx 의 'key(a)<r.from' 을 '<=' 로 바꾸면 시작 시점이 한 칸 밀려 빨개지고, 'b-a>=1?[a,b]:null' 을 늘 [a,b] 로
+    돌려주게 하면(겹치지 않는 구간도 맨 앞 두 칸을 그린다, 2026-12-06 코드 리뷰) 빨개진다.
   - trSetPeriod 에서 TRR[k]=null 을 지우면(단추를 눌러도 직접 고른 구간이 남는다) 빨개진다.
   - app.css .rb-h 의 width:44px 를 24px 로 줄이면 빨개진다.
 """
@@ -34,7 +35,7 @@ def _periods(src, k):
 
 
 def _run(src, expr):
-    out = J.node('\n'.join([J.fn(src, 'trPeriodHidden'), J.fn(src, 'trRangeIdx'),
+    out = J.node('\n'.join([J.fn(src, 'trPeriodHidden'), J.fn(src, 'rangeIdx'), J.fn(src, 'trRangeIdx'),
                             'process.stdout.write(JSON.stringify(%s));' % expr]))
     return json.loads(out) if isinstance(out, str) else out
 
@@ -60,8 +61,9 @@ def test_picked_range_resolves_by_date_and_stays_inside():
     assert q('2020-01-13', '2020-01-27') == [1, 3]
     assert q('2020-01-10', '2020-01-30') == [1, 3], '사이 날짜는 안쪽 시점으로'
     assert q('2012-05-14', '2030-01-01') == [0, 4]
-    a, b = q('2030-01-01', '2030-06-01')
-    assert 0 <= a < b <= 4, '구간 밖을 가리켜도 두 시점은 남긴다'
+    assert q('2030-01-01', '2030-06-01') is None, '자료와 겹치지 않는 구간은 null — 단추 규칙으로 돌아간다'
+    assert q('2010-01-01', '2020-01-06') is None, '한 시점만 겹쳐도 null(그래프는 두 시점 이상)'
+    assert q('2010-01-01', '2020-01-13') == [0, 1]
 
 
 def test_three_charts_have_the_bar_and_buttons_clear_it():
@@ -85,3 +87,48 @@ def test_handles_are_touch_sized():
     assert m and 'width:44px' in m.group(0), '손잡이 누르는 자리 44px'
     assert re.search(r'\.rb-track\{[^}]*height:44px', css)
     assert 'touch-action:pan-y' in m.group(0), '손잡이 위에서도 세로 스크롤은 돼야 한다'
+
+
+def test_picked_period_survives_a_short_region(tmp_path=None):
+    """사용자가 누른 기간(TRP)은 감춰진 칸이 있는 지역(시군구 156주)을 거쳐도 그대로다 — 실제로 켜는 칸은 TRPE 에만 적는다.
+
+    재현한 상태(2026-12-06 코드 리뷰): 시도(757주)에서 '전체'를 누르고 시군구(156주)를 보고 오면 '3년'으로 바뀌어 있었다.
+    변이(실제로 확인): renderTrPeriods 에서 'TRPE[k]=e;' 를 'TRP[k]=e;TRPE[k]=e;' 로 바꾸면 빨개진다.
+    """
+    src = HS.home_source()
+    js = '\n'.join([
+        "const TREND={week:{periods:[['3개월',13],['1년',52],['3년',156],['10년',520],['전체',0]]}};",
+        "const TRP={week:4}, TRR={week:null}, TRPE={week:1}; const __el={innerHTML:''};",
+        "const document={getElementById:()=>__el}; function trendData(){ return null; }",
+        J.fn(src, 'trPeriodHidden'), J.fn(src, 'renderTrPeriods'),
+        "renderTrPeriods('week',156); const a=[TRP.week,TRPE.week,__el.innerHTML.indexOf('전체')>=0];",
+        "renderTrPeriods('week',757); const b=[TRP.week,TRPE.week];",
+        "process.stdout.write(JSON.stringify([a,b]));"])
+    out = J.node(js)
+    a, b = json.loads(out) if isinstance(out, str) else out
+    assert a == [4, 2, False], a     # 시군구: '전체' 감춤, 켜는 칸은 '3년', 누른 칸은 그대로
+    assert b == [4, 4], b            # 시도로 돌아오면 다시 '전체'
+
+
+def test_basic_stats_drag_and_size_pivot_rules():
+    """기본통계: 끄는 동안은 표를 다시 짓지 않고 차트 애니메이션이 없다. 규모별로 가면 직접 고른 구간을 지운다. 연간 시점은 해 전체.
+
+    변이(실제로 확인): drawStat 의 'if(!dragging){ buildTable' 을 조건 없이 부르게 하면, statChart 옵션의 animation:false 를 지우면,
+          규모별 갈래의 'ST.range=null;' 을 지우면 각각 빨개진다.
+    """
+    d = J.fn(HS.home_source(), 'drawStat')
+    assert 'if(!dragging){ buildTable(D,labels,vals,idx,parsed,all); buildMatrix(D,idx,parsed); }' in d
+    assert 'maintainAspectRatio:false,animation:false' in d
+    size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
+    assert 'ST.range=null;' in size
+    assert 'parsed[x].y*12+1' in d, '연간 시점의 시작은 그 해 1월'
+
+
+def test_handle_events_are_counted_only_when_the_range_moves():
+    """끌기 없이 누르기만 하면 기록하지 않고, 키는 멈춘 뒤 한 번만 기록한다(2026-12-06 코드 리뷰 — 키 30번에 30건이 쌓였다).
+
+    변이(실제로 확인): end 의 'if(el._moved)' 를 지우면 빨개진다.
+    """
+    bar = J.fn(HS.home_source(), 'rangeBar')
+    assert 'if(el._moved)el._o.done();' in bar
+    assert 'el._kt=setTimeout(()=>el._o.done(),800)' in bar and 'el._o.done();\n    const hd' not in bar

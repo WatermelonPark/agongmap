@@ -400,8 +400,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          BUSY=$(gh run list --workflow update-cloud.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length' || echo 0)
-          if [ "${BUSY:-0}" -gt 0 ]; then
+          # 조회가 실패하면(API 오류 등) '도는 것 없음'으로 보지 않는다 — 던지면 기다리던 예약 회차가 취소될 수 있다(2026-12-06 코드 리뷰).
+          if ! BUSY=$(gh run list --workflow update-cloud.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length'); then
+            echo "::warning::도는 데이터 갱신을 세지 못했다 — 겹칠 수 있어 다시 시작하지 않는다"
+            exit 0
+          fi
+          case "$BUSY" in ''|*[!0-9]*) echo "::warning::도는 갱신 수를 읽지 못했다($BUSY) — 다시 시작하지 않는다"; exit 0;; esac
+          if [ "$BUSY" -gt 0 ]; then
             echo "이미 도는(또는 기다리는) 데이터 갱신이 ${BUSY}건 있다 — 겹쳐 던지지 않는다"
             exit 0
           fi
