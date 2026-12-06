@@ -14,6 +14,7 @@
 
 실행: python tools/make_content_pages.py   # 생성 + sitemap 갱신. 원고가 없으면 아무것도 바꾸지 않는다.
 """
+import functools
 import html
 import io
 import json
@@ -927,6 +928,7 @@ def city_sido(name):
         return None
 
 
+@functools.lru_cache(maxsize=None)
 def prefixed_city(c):
     """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주'). 빈칸이 있어도 구가 아니라 시 하나다.
 
@@ -934,7 +936,8 @@ def prefixed_city(c):
     도시 전체 편이 구 칩에 걸리고 '광주시' 글자도 붙지 않는다. 판정은 수집기와 같은 것을 쓴다(make_city_moveins.collectable)."""
     if ' ' not in (c or ''):
         return False
-    # 이름표를 못 읽으면 멈춘다 — 예전엔 어떤 오류든 False 로 삼켜 '경기 광주'가 조용히 경기의 구 칩이 됐다(2026-12-06 코드 리뷰 3차)
+    # 이름표를 못 읽으면 멈춘다 — 예전엔 어떤 오류든 False 로 삼켜 '경기 광주'가 조용히 경기의 구 칩이 됐다(2026-12-06 코드 리뷰 3차).
+    # 이름마다 답을 기억한다 — 부를 때마다 홈 소스 전체를 다시 읽어(한 번 약 26ms) 칩 정렬·이웃 글 찾기에서 수천 번 돌았다(코드 리뷰 7차).
     import make_city_moveins as MCM
     return MCM.collectable(c)
 

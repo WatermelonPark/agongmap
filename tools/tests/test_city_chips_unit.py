@@ -211,5 +211,8 @@ def test_county_chip_says_gun_and_name_table_errors_stop_the_build(monkeypatch):
     def boom(c, names=None):
         raise RuntimeError('이름표 없음')
     monkeypatch.setattr(MCM, 'collectable', boom)
+    MC.prefixed_city.cache_clear()   # 이름마다 답을 기억하므로(코드 리뷰 7차) 바꾼 판정을 보게 비운다
     with pytest.raises(RuntimeError):
         MC.prefixed_city('경기 광주')
+    monkeypatch.undo()
+    MC.prefixed_city.cache_clear()

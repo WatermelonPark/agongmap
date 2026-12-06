@@ -94,7 +94,7 @@ def test_every_map_passes_its_date_and_says_what_gold_means():
     h = HS.home_source()
     tiles = J.fn(h, 'priceTilesHtml')
     assert 'at:s.p' in tiles and 'permitKey(s.p)' in tiles
-    stats = io_read('home-stats.js')
+    stats = h   # 홈 스크립트는 home_src 로만 읽는다(CLAUDE.md)
     assert "at:row.p,href:c=>'#stats-market-'" in stats and 'permitKey(row.p)' in stats
     assert "at=srow['p']" in io_read('tools/make_weekly_page.py')
     sido = io_read('tools/make_sido_pages.py')
@@ -114,3 +114,37 @@ def test_cropped_map_explains_gold_only_when_it_has_some():
 
 def io_read(p):
     return io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', p), encoding='utf-8').read()
+
+
+def test_outline_and_legend_use_the_drawn_cells_and_the_given_tile():
+    """금색 테두리와 그 범례는 같은 칸(그리는 칸 = drawn_tiles)으로 판정한다 — 묶인 칸이 모두 값이 없으면 테두리도 범례도 없다.
+    받은 타일에 지정 목록(pz)이 있으면 그것을 쓴다 — 칸과 목록이 서로 다른 원천에서 오지 않게(2026-12-06 코드 리뷰 7차).
+    픽스처: 머리 칸 하나와 시군구 두 칸의 작은 타일, 시군구 'x1' 만 묶인 지정 목록, 2026-11 시점.
+
+    변이(실제로 확인): sgg_map_svg 의 permit_in 에 타일 목록을 넘기지 않으면, make_sido_pages 의 범례 칸을 옛 '모든 칸'으로 되돌리면
+    빨개진다.
+    """
+    tile = {'cols': 3, 'rows': 1, 't': [['zz', '머리', 0, 0, 1], ['x1', '가', 1, 0, 0], ['x2', '나', 2, 0, 0]],
+            'pz': [{'from': '2026-01-01', 'to': '2026-12-31', 'codes': ['x1']}]}
+    on = [{'x1': 0.1, 'x2': 0.2}]
+    off = [{'x2': 0.2}]
+    assert [t[0] for t in MW.drawn_tiles(tile, off)] == ['zz', 'x2']
+    assert 'data-pz' in MW.sgg_map_svg(on, ['매매'], 0.4, tile=tile, at='2026-11')
+    assert 'data-pz' not in MW.sgg_map_svg(off, ['매매'], 0.4, tile=tile, at='2026-11')
+    assert 'data-pz' not in MW.sgg_map_svg(on, ['매매'], 0.4, tile=dict(tile, pz=[]), at='2026-11')
+    zones = tile['pz']
+    assert MW.permit_in('2026-11', zones)('x1')
+    sido = io_read('tools/make_sido_pages.py')
+    assert "MW.permit_key(p, [t[0] for t in MW.drawn_tiles(tile, vals, tile['dim'])])" in sido
+
+
+def test_stat_bar_hides_without_points_and_city_chip_answers_are_cached():
+    """기본통계: 그릴 시점이 없으면 막대를 감추고, 한 시점뿐이면 고른 구간을 지운다(앞 데이터셋 막대가 남던 것, 코드 리뷰 7차).
+    콘텐츠 칩: 앞말 붙은 시 판정은 이름마다 기억한다(홈 소스를 수천 번 다시 읽던 것). 배선 시험이라 픽스처는 실제 소스다.
+
+    변이(실제로 확인): drawStat 의 'else if(rbEl)rbEl.hidden=true;' 를 지우면, prefixed_city 의 lru_cache 를 떼면 빨개진다.
+    """
+    d = J.fn(HS.home_source(), 'drawStat')
+    assert 'else if(rbEl)rbEl.hidden=true;' in d and 'if(ST.range&&NP<=1)ST.range=null;' in d
+    import make_content_pages as MC
+    assert hasattr(MC.prefixed_city, 'cache_clear')

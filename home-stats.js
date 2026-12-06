@@ -274,6 +274,7 @@ function drawStat(){
   const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
   /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 주므로 끝은 pk, 시작은 그 해 1월 */
   const isYr=p=>!/[.\/]/.test(p.label), kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i]), kHi=i=>pk(parsed[i]);
+  if(ST.range&&NP<=1)ST.range=null;   // 한 시점뿐이면 고를 구간이 없다 — 남겨 두면 단추가 모두 꺼진 채였다(코드 리뷰 7차)
   if(ST.range&&NP>1){
     /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
     const w=rangeIdx(NP,kLo,ST.range,kHi);
@@ -304,6 +305,7 @@ function drawStat(){
   if(idx.length)rangeBar(rbEl,{n:NP,ys:all,yearAt:i=>String(parsed[i].y),a:idx[0],b:idx[idx.length-1],text:i=>_ymLong(parsed[i].label),
     set:(x,y)=>{ ST.range={from:kLo(x),to:kHi(y)}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
+  else if(rbEl)rbEl.hidden=true;   // 그릴 시점이 없으면 앞 데이터셋의 막대를 남기지 않는다(2026-12-06 코드 리뷰 7차)
   if(needChart(()=>drawStat())){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
      고아 차트가 남아 이후 모든 생성이 실패한다 — 실소유 차트를 찾아 파괴한다. */

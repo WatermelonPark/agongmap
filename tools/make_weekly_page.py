@@ -294,6 +294,12 @@ def map_view_w(tile):
     return tile['cols'] * (MAP_TW + MAP_G) - MAP_G + 4
 
 
+def drawn_tiles(tile, vals, dim=()):
+    """지도에 그리는 칸 — dim(이웃 지역) 밖에서 머리 칸이거나 값이 하나라도 있는 칸. 금색 테두리도 이 칸에만 긋는다.
+    범례(permit_key)도 같은 칸으로 판정해야, 묶인 칸이 모두 값이 없을 때 테두리 없이 범례만 서지 않는다(2026-12-06 코드 리뷰 7차)."""
+    return [t for t in tile['t'] if t[0] not in dim and (t[4] or any(m.get(t[0]) is not None for m in vals))]
+
+
 def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 변동률 지도', max_w=MAP_MAX_W, dim=(), at=None):
     """홈 sggMapSvg(vals, {ref, names, href}) 와 같은 SVG. vals: 값 줄마다 {코드: 값}. href: 코드 → 주소(없으면 링크 없음).
     label·max_w·dim 은 시도 리포트의 잘라 낸 지도(tile = 그 지역 둘레 상자)가 쓴다 — dim 칸(상자 안의 이웃 지역)은 값·링크
@@ -350,7 +356,7 @@ def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 
         return p + ' ' if p else ''
     tb = int(math.floor(VH / 2 + 0.5)) + 3   # JS Math.round(반올림 위로) — 파이썬 round 는 짝수 쪽이다
     # 값이 한 줄도 없는 칸은 세우지 않는다(시도 머리 칸은 늘) — 홈 sggMapSvg 의 T 와 같은 규칙(2026-10-07, 인천 신설 4구 월간 빈 칸)
-    T = [t for t in N['t'] if t[0] not in dim and (t[4] or any(m.get(t[0]) is not None for m in vals))]
+    T = drawn_tiles(N, vals, dim)
     for c, nm, x, y, h in N['t']:
         # 흐린 이웃 칸 — 그 지역이 전국 지도의 어디쯤인지 보이게 자리만 채운다(가운데가 빈 경기 등). 칸 세우는 규칙은 T 와 같다.
         if c in dim and (h or any(m.get(c) is not None for m in vals)):
@@ -408,8 +414,9 @@ def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 
             dl.append('M%s %sV%s' % (J(px + TW - 0.5), J(py + 0.5), J(py + rowH - 0.5)))
     sv.append('<path d="%s" stroke="#34456b" stroke-width="0.8" stroke-dasharray="0.6 1" stroke-linecap="round" fill="none" '
               'opacity=".85" pointer-events="none"/>' % ''.join(dl))
-    # 토지거래허가구역(규제지역) 금색 테두리 — 홈 sggMapSvg 의 거울(그 시점 at 에 묶인 칸의 바깥 변만)
-    pz = permit_in(at)
+    # 토지거래허가구역(규제지역) 금색 테두리 — 홈 sggMapSvg 의 거울(그 시점 at 에 묶인 칸의 바깥 변만).
+    # 받은 타일에 지정 목록이 있으면 그것을 쓴다 — 칸과 목록이 서로 다른 원천에서 오지 않게(2026-12-06 코드 리뷰 7차)
+    pz = permit_in(at, N['pz'] if 'pz' in N else None)
     if pz:
         pos_p = {(x, y) for c, _, x, y, _h in T if pz(c)}
         pl = []
