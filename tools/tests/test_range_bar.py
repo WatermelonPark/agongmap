@@ -172,3 +172,14 @@ def test_leadtime_hides_the_bar_and_narrow_presets_keep_their_width():
     assert 'rb.hidden=true' in lead and 'ST.range=null;' in lead
     bar = J.fn(src, 'rangeBar')
     assert 'const min=()=>Math.min(el._o.n>40?4:1,Math.max(1,el._b-el._a));' in bar
+
+
+def test_overlapping_handles_pick_by_first_move():
+    """두 손잡이가 누름 면(44px) 안에서 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(월간 '3개월',
+    2026-12-06 코드 리뷰 4차). 겹치면 '?'로 두고 첫 움직임 방향으로 고른다.
+
+    변이(실제로 확인): pointerdown 의 'h=\'?\'' 갈래를 지우면 빨개진다.
+    """
+    bar = J.fn(HS.home_source(), 'rangeBar')
+    assert "if(n>1&&W*(el._b-el._a)/(n-1)<44)h='?';" in bar
+    assert "if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }" in bar

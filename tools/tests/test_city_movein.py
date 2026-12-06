@@ -368,3 +368,21 @@ def test_population_row_names_the_unit():
     assert C.population(raw, '무안') == (90000, '202611')
     src = open(MCM.__file__, encoding="utf-8").read()
     assert "'unit': '군' if pop_nm.endswith('군') else '시'" in src
+
+
+def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
+    """앞말로 가른 시('경기 광주')에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 받지 않는다. 입주예정물량정보는
+    전국 표라 경기 캐시에도 광주광역시 행이 있다. 도 이름('경기')은 수집 대상이 아니다 — 받으면 KOSIS '경기도' 행이 없어 모든
+    도시 갱신이 멈춘다(2026-12-06 코드 리뷰 4차). 픽스처는 실제 이름표(홈 SGG_QNAME)를 그대로 쓴다.
+
+    변이(실제로 확인): in_city 의 첫 낱말 갈래를 옛 'return True' 로 되돌리면, collectable 의 빈칸 없는 갈래를 옛 'return True' 로
+    되돌리면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    assert C.in_city('광주시 오포읍 신현리 1', '광주', plain=True)
+    assert not C.in_city('광주시 광산구 신가동 1', '광주', plain=True)
+    assert C.in_city('경기도 광주시 오포읍 1', '광주', within=('경기도', '경기'), plain=True)
+    names = MCM.sgg_names()
+    assert not MCM.collectable('경기', names)
+    assert MCM.collectable('제주', names) and MCM.collectable('대구', names) and MCM.collectable('수원', names)
+    assert MCM.collectable('경기 광주', names)

@@ -93,7 +93,9 @@ def collectable(city, names=None):
     if sido is None:
         return False
     if ' ' not in city:
-        return True
+        # 도 이름('경기')은 이름표의 '경기 광주'에 sido_of 가 걸려 통과했다 — 수집하면 KOSIS '경기도' 행이 없어 모든 도시 갱신이
+        # 멈춘다(2026-12-06 코드 리뷰 4차). 이름표에 그대로 있는 시(제주)와 광역시(대구)는 받는다.
+        return city in names.values() or not any(f.endswith('도') for f in CMV.full_names(city))
     head, _name = CMV.split_city(city)
     if city not in names.values() or head not in CMV.source_names(sido):
         return False

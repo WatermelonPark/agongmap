@@ -1375,13 +1375,19 @@ function rangeBar(el,o){
   el.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
     const t=e.target.closest('[data-h]'); if(!t)return;
-    el._drag={h:t.dataset.h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
+    /* 두 손잡이가 누름 면(44px) 안에서 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(2026-12-06
+       코드 리뷰 4차). 겹치면 어느 쪽인지 정하지 않고('?') 첫 움직임 방향으로 고른다 — 왼쪽이면 시작, 오른쪽이면 끝. */
+    let h=t.dataset.h;
+    if(h!=='w'){ const W=el.querySelector('.rb-track').getBoundingClientRect().width, n=el._o.n;
+      if(n>1&&W*(el._b-el._a)/(n-1)<44)h='?'; }
+    el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
     e.preventDefault();
   });
   el.addEventListener('pointermove',e=>{
     const d=el._drag; if(!d)return;
     const i=idxAt(e.clientX), n=el._o.n, M=min();
+    if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }
     if(d.h==='a')set(Math.min(i,d.b-M),d.b);
     else if(d.h==='b')set(d.a,Math.max(i,d.a+M));
     else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
