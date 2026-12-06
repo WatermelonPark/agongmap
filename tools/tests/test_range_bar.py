@@ -147,10 +147,10 @@ def test_basic_stats_drag_and_size_pivot_rules():
 def test_handle_events_are_counted_only_when_the_range_moves():
     """끌기 없이 누르기만 하면 기록하지 않고, 키는 멈춘 뒤 한 번만 기록한다(2026-12-06 코드 리뷰 — 키 30번에 30건이 쌓였다).
 
-    변이(실제로 확인): end 의 'if(el._moved)' 를 지우면 빨개진다.
+    변이(실제로 확인): end 의 'if(el._moved)' 갈래를 지워 늘 기록하게 하면 빨개진다.
     """
     bar = J.fn(HS.home_source(), 'rangeBar')
-    assert 'if(el._moved)el._o.done();' in bar
+    assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in bar
     assert 'el._kt=setTimeout(()=>el._o.done(),800)' in bar and 'el._o.done();\n    const hd' not in bar
     # 끌기가 남으면 기본통계 표가 멈춘다 — 주 단추만 받고, 포인터를 놓쳐도 끝낸다(코드 리뷰 2차)
     assert "if(e.button!==0)return;" in bar and "addEventListener('lostpointercapture',end)" in bar
@@ -216,3 +216,16 @@ def test_overlapping_handles_pick_by_press_point():
     got = json.loads(out) if isinstance(out, str) else out
     # 가운데(111px)는 구간 옮기기 — 휴대폰 '1년'에서 구간을 옆으로 옮길 수 없던 것(코드 리뷰 6차)
     assert got == ['a', 'a', 'w', 'b', 'b', '?'], got
+
+
+def test_drag_end_redraws_only_after_a_move():
+    """끌기가 끝날 때 움직였을 때만 다시 그리고, 기다리던 프레임 그리기를 지운다 — 누르기만 하거나 막대 위에서 세로로 밀면
+    (pointercancel) 기본통계 표와 그래프를 통째로 다시 지었다(2026-12-06 코드 리뷰 8차). 배선 시험이라 픽스처는 실제 소스다.
+
+    변이(실제로 확인): end 의 'if(el._moved){ el._o.draw();' 를 조건 없이 그리게 하면, cancelAnimationFrame 줄을 지우면 빨개진다.
+    """
+    bar = J.fn(HS.home_source(), 'rangeBar')
+    end = bar[bar.index('const end=()=>'):bar.index("addEventListener('pointerup',end)")]
+    assert 'if(raf){ cancelAnimationFrame(raf); raf=0; }' in end
+    assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in end
+    assert end.count('el._o.draw()') == 1

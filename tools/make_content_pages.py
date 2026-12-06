@@ -947,6 +947,12 @@ def city_head(c):
     return c if prefixed_city(c) else c.split(' ')[0]
 
 
+def shown_head(c):
+    """칩 줄 세우기에 쓰는 시 이름 — city_head 와 같되 앞말 붙은 시는 화면에 보이는 이름('경기 광주' → '광주')."""
+    h = city_head(c)
+    return h.rpartition(' ')[2] if prefixed_city(h) else h
+
+
 def is_gu_chip(c):
     """시 아래의 구 칩인가 — 빈칸이 있고 '○○ 전체'도 앞말 붙은 시도 아닌 이름."""
     return ' ' in c and not c.endswith(' 전체') and not prefixed_city(c)
@@ -956,7 +962,9 @@ def whole_label(c, units=None):
     """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다), 군은 '무안군'.
 
     시·군은 도시 자료(city_moveins.json)의 unit 으로 가른다 — 수집기가 고른 KOSIS 인구 행 이름의 끝 글자다. 예전엔 늘 '시'를 붙여
-    허브에 '무안시'·'홍성시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차). 자료에 unit 이 없으면(수집 전) '시'."""
+    허브에 '무안시'·'홍성시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차). 자료에 unit 이 없으면(수집 전) '시'.
+    unit 은 매일 데이터 갱신(update-cloud 의 make_city_moveins --fetch)이 도시마다 다시 모을 때 붙는다 — 이 규칙이 들어간 뒤 첫 갱신
+    전까지와, 그 도시의 수집이 실패해 지난 값을 그대로 둔 회차에는 '시'로 남는다."""
     if units is None:
         units = _city_units()
     return c.rpartition(' ')[2] + (units.get(c) or '시')
@@ -998,7 +1006,9 @@ def city_groups(metas):
             if h not in names and h not in sido_names and len(kids) >= 2:
                 names.add(h)
     order = [z for z in SZ.DISPLAY_ORDER if z in by] + sorted(k for k in by if k not in SZ.DISPLAY_ORDER)
-    key = lambda c: (city_head(c), is_gu_chip(c), c)     # 시·'○○ 전체'가 그 구들 앞
+    # 시·'○○ 전체'가 그 구들 앞. 앞말 붙은 시('경기 광주')는 보이는 이름(광주시)으로 줄 세운다 — 숨은 앞말 '경기'로 세우면
+    # 경기 줄 맨 앞(고양 앞)에 섰다(2026-12-06 코드 리뷰 8차).
+    key = lambda c: (shown_head(c), is_gu_chip(c), c)
     return [(SZ.DISPLAY_NAME.get(z, z) if z else '그 밖', sorted(by[z], key=key)) for z in order]
 
 

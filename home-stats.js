@@ -1412,7 +1412,11 @@ function rangeBar(el,o){
     else if(d.h==='b')set(d.a,Math.max(i,d.a+M));
     else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
   });
-  const end=()=>{ if(!el._drag)return; el._drag=null; el._o.draw(); if(el._moved)el._o.done(); };
+  /* 움직였을 때만 다시 그린다 — 손잡이를 누르기만 하거나 막대 위에서 세로로 밀면(pointercancel) 표와 그래프를 통째로 다시
+     지었다. 기다리던 프레임 그리기도 지워, 끌기가 끝날 때 두 번 그리지 않는다(2026-12-06 코드 리뷰 8차). */
+  const end=()=>{ if(!el._drag)return; el._drag=null;
+    if(raf){ cancelAnimationFrame(raf); raf=0; }
+    if(el._moved){ el._o.draw(); el._o.done(); } };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;

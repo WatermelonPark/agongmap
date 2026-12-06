@@ -216,3 +216,16 @@ def test_county_chip_says_gun_and_name_table_errors_stop_the_build(monkeypatch):
         MC.prefixed_city('경기 광주')
     monkeypatch.undo()
     MC.prefixed_city.cache_clear()
+
+
+def test_prefixed_city_chip_sorts_by_its_shown_name():
+    """앞말 붙은 시('경기 광주', 화면 글자 '광주시')는 보이는 이름으로 줄 선다 — 광명 다음, 구리 앞. 숨은 앞말 '경기'로 세우면
+    경기 줄 맨 앞(고양 앞)에 섰다(2026-12-06 코드 리뷰 8차). 픽스처: 경기 도시 편 네 편(고양·경기 광주·광명·구리), 실제 이름표.
+
+    변이(실제로 확인): city_groups 의 정렬 열쇠를 옛 city_head 로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    metas = [_post('a', '고양', ['고양']), _post('b', '경기 광주', ['경기 광주']), _post('c', '광명', ['광명']),
+             _post('d', '구리', ['구리'])]
+    rows = dict(MC.city_groups(metas))
+    assert rows['경기'] == ['고양', '광명', '경기 광주', '구리'], rows['경기']
