@@ -7,8 +7,8 @@ tldr:
   - "전세가율 63~65%로 갭이 좁고 지정이 확정되면 키를 맞출 것으로 봅니다"
 audience: "산본 재건축 단지 가운데 덜 오른 중대형을 찾는 매수 희망자"
 key:
-  - label: 1년 반 상승
-    value: "5~13%"
+  - label: 전세가율
+    value: "63~65%"
 city:
   - 군포
 topic: redevelop

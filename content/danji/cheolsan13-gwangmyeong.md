@@ -11,8 +11,8 @@ tldr:
   - "지위승계 매물만 거래돼 매물이 마르고, 사업 단계마다 값이 실립니다"
 audience: "철산·하안 재건축 진입 시점을 재는 실거주 매수자"
 key:
-  - label: 28평형 1년 상승
-    value: "39%"
+  - label: 28평형 중위값
+    value: "14억 5,500만"
 city:
   - 광명
 topic: redevelop

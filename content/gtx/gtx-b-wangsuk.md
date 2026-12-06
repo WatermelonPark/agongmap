@@ -11,8 +11,8 @@ tldr:
   - "남양주 3년 입주는 적정물량의 {{v:share3:남양주}}라 입주장 뒤에도 공급은 부족합니다"
 audience: "GTX-B 왕숙역 개통 전에 왕숙·퇴계원 첫 집을 재는 실수요자"
 key:
-  - label: 15분 안 기존 단지
-    value: "0곳"
+  - label: 가장 가까운 단지
+    value: "도보 25분"
 city:
   - 남양주
 topic: first-home

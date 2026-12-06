@@ -11,8 +11,8 @@ tldr:
   - "서울 외곽이 오르는 중이고 이 단지는 그 안에서 반영 폭이 큰 곳입니다"
 audience: "구로·금천 재건축 진입 시점을 재는 실수요자"
 key:
-  - label: 1년 상승률
-    value: "34~43%"
+  - label: 새 단지 세대수
+    value: "3,289세대"
 city:
   - 서울 구로구
 topic: redevelop
