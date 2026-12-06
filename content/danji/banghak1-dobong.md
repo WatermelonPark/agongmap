@@ -11,8 +11,8 @@ tldr:
   - "서울 외곽이 오르는 중이라 덜 오른 이 단지에도 단계마다 값이 실립니다"
 audience: "도봉·노원 재건축 진입 시점을 재는 실수요자"
 key:
-  - label: 29평형 1년 상승
-    value: "3%"
+  - label: 29평형 중위값
+    value: "4억 6,500만"
 city:
   - 서울 도봉구
 topic: redevelop

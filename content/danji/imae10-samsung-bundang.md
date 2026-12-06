@@ -7,8 +7,8 @@ tldr:
   - "토지거래허가구역이라 국평 매물 20억 원을 사려면 현금 16억 원이 듭니다"
 audience: "분당 2차 정비구역 단지를 사려는 현금 여력 있는 매수 희망자"
 key:
-  - label: 국평 매수 현금
-    value: "16억"
+  - label: 국평 실거래 중위
+    value: "18억"
 city:
   - 성남 분당구
 topic: redevelop
