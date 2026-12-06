@@ -231,7 +231,7 @@ def test_drag_end_redraws_only_after_a_move():
     변이(실제로 확인): end 의 'if(el._moved){ el._o.draw();' 를 조건 없이 그리게 하면, cancelAnimationFrame 줄을 지우면 빨개진다.
     """
     bar = J.fn(HS.home_source(), 'rangeBar')
-    end = bar[bar.index('const end=()=>'):bar.index("addEventListener('pointerup',end)")]
+    end = bar[bar.index('const end=e=>'):bar.index("addEventListener('pointerup',end)")]
     assert 'if(raf){ cancelAnimationFrame(raf); raf=0; }' in end
     assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in end
     assert end.count('el._o.draw()') == 1
@@ -249,3 +249,17 @@ def test_drag_ends_even_without_pointer_capture_and_size_view_drops_the_key_log(
     d = J.fn(src, 'drawStat')
     size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
     assert "rbCancelLog('stat-range');" in size and 'rbEl._drag=null;' in size
+
+
+def test_drag_needs_a_real_sideways_move_and_one_pointer():
+    """끌기는 가로로 6px 넘게, 세로보다 크게 움직여야 시작한다 — 막대 위에서 세로로 스크롤할 때 1~2px 흔들림만으로 구간이 밀리고
+    '직접' 기록이 남았다. 끄는 중에는 다른 손가락을 무시하고, 잡은 손가락이 뗄 때만 끝낸다. Home·End 는 손잡이를 끝까지 보낸다
+    (2026-12-06 코드 리뷰 10차). 배선 시험이라 픽스처는 실제 소스다 — 흔들림 문턱은 휴대폰 폭 실제 터치로 따로 확인했다(커밋 메시지).
+
+    변이(실제로 확인): 문턱 줄('if(!d.go){ …')을 지우면, pointerdown 의 'if(el._drag)return;' 을 지우면, Home·End 를 표에서 빼면 빨개진다.
+    """
+    bar = J.fn(HS.home_source(), 'rangeBar')
+    assert 'if(!d.go){ const dx=Math.abs(e.clientX-d.x0), dy=Math.abs(e.clientY-d.y0); if(dx<6||dx<dy)return; d.go=true; }' in bar
+    assert 'if(el._drag)return;' in bar and "if(!d||e.pointerId!==d.id)return;" in bar
+    assert 'e.pointerId!==el._drag.id' in bar
+    assert 'Home:-n,End:n' in bar

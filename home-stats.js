@@ -1392,7 +1392,8 @@ function rangeBar(el,o){
     if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
     return true; };
   el.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
+    if(e.button!==0)return;
+    if(el._drag)return;   // 끄는 중에 다른 손가락이 닿으면 무시한다 — 끌기를 덮어써 구간이 두 손가락 사이를 오갔다(2026-12-06 코드 리뷰 10차)   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
     const t=e.target.closest('[data-h]'); if(!t)return;
     /* 두 손잡이의 누름 면(44px)이 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(2026-12-06
        코드 리뷰 4차). 겹치면 누른 자리로 고른다(pickHandle): 시작 손잡이 왼쪽이면 시작, 끝 손잡이 오른쪽이면 끝, 그 사이면
@@ -1403,7 +1404,7 @@ function rangeBar(el,o){
     if(h!=='w'){ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
       const xa=n>1?bx.left+bx.width*el._a/(n-1):bx.left, xb=n>1?bx.left+bx.width*el._b/(n-1):bx.left, x=e.clientX;
       h=pickHandle(x,xa,xb); }
-    el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
+    el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b,id:e.pointerId,x0:e.clientX,y0:e.clientY,go:false}; el._moved=false;
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
     /* 잡기가 실패하면 막대 밖에서 손을 뗄 때 pointerup 이 오지 않아 끌기가 끝나지 않았다(그동안 기본통계 표가 멈춘다) — 창에서도 받는다
        (2026-12-06 코드 리뷰 9차). end 는 끌기가 이미 끝났으면 그냥 돌아간다. */
@@ -1411,7 +1412,10 @@ function rangeBar(el,o){
     e.preventDefault();
   });
   el.addEventListener('pointermove',e=>{
-    const d=el._drag; if(!d)return;
+    const d=el._drag; if(!d||e.pointerId!==d.id)return;
+    /* 가로로 6px 넘게, 세로보다 크게 움직여야 끌기다 — 막대 위에서 세로로 스크롤할 때 1~2px 흔들림만으로 구간이 몇 주씩 밀리고
+       단추 불이 꺼지며 '직접' 기록이 남았다(주간 757행은 한 칸이 약 0.5px, 2026-12-06 코드 리뷰 10차) */
+    if(!d.go){ const dx=Math.abs(e.clientX-d.x0), dy=Math.abs(e.clientY-d.y0); if(dx<6||dx<dy)return; d.go=true; }
     const i=idxAt(e.clientX), n=el._o.n, M=min();
     if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }
     if(d.h==='a')set(Math.min(i,d.b-M),d.b);
@@ -1420,14 +1424,15 @@ function rangeBar(el,o){
   });
   /* 움직였을 때만 다시 그린다 — 손잡이를 누르기만 하거나 막대 위에서 세로로 밀면(pointercancel) 표와 그래프를 통째로 다시
      지었다. 기다리던 프레임 그리기도 지워, 끌기가 끝날 때 두 번 그리지 않는다(2026-12-06 코드 리뷰 8차). */
-  const end=()=>{ if(!el._drag)return; el._drag=null;
+  const end=e=>{ if(!el._drag||(e&&e.pointerId!=null&&e.pointerId!==el._drag.id))return; el._drag=null;   // 잡은 손가락이 뗄 때만
     if(raf){ cancelAnimationFrame(raf); raf=0; }
     if(el._moved){ el._o.draw(); el._o.done(); } };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;
     const n=el._o.n, big=Math.max(1,Math.round(n/20));
-    const dv={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-big,PageUp:big}[e.key]; if(!dv)return;
+    /* Home·End 는 그 손잡이가 갈 수 있는 끝까지(슬라이더 기본 동작, 2026-12-06 코드 리뷰 10차) — 시작은 0, 끝은 n-1 */
+    const dv={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-big,PageUp:big,Home:-n,End:n}[e.key]; if(!dv)return;
     e.preventDefault();
     const M=min(), isA=t.dataset.h==='a';
     const ch=isA?set(Math.min(el._a+dv,el._b-M),el._b):set(el._a,Math.max(el._b+dv,el._a+M));

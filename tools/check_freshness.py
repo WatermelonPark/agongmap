@@ -1671,7 +1671,7 @@ def permit_zone_warnings(src=None, today=None, days=30):
             out.append('토지거래허가구역 묶음(%s~%s)이 %d일 뒤 끝난다 — 연장·해제 공고를 보고 home-app.js 의 pz 를 고칠 것'
                        % (g.get('from'), g['to'], left))
         elif -days <= left < 0:
-            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 전에 끝나 금색 테두리가 사라졌다 — 연장됐으면 home-app.js 의 pz 를 고칠 것'
+            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 전에 끝났다 — 이 날 뒤 시점의 지도부터 금색 테두리가 빠진다. 연장됐으면 home-app.js 의 pz 를 고칠 것'
                        % (g.get('from'), g['to'], -left))
     return out
 
