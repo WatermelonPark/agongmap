@@ -1665,9 +1665,14 @@ def permit_zone_warnings(src=None, today=None, days=30):
             out.append('토지거래허가구역 묶음의 끝나는 날을 읽지 못했다: %r' % (g,))
             continue
         left = (end - today).days
+        # 끝난 뒤에도 days 일 동안 알린다 — 끝나는 날 테두리가 사라진 뒤로 아무것도 알리지 않으면, 연장을 놓친 것이 그대로
+        # 묻힌다(2026-12-06 코드 리뷰 6차). 곳 수는 적지 않는다 — 칸 코드는 시·구가 섞여 곳 수가 아니다.
         if 0 <= left <= days:
-            out.append('토지거래허가구역 묶음(%s~%s, %d곳)이 %d일 뒤 끝난다 — 연장·해제 공고를 보고 home-app.js 의 pz 를 고칠 것'
-                       % (g.get('from'), g['to'], len(g.get('codes') or []) + len(g.get('pre') or []), left))
+            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 뒤 끝난다 — 연장·해제 공고를 보고 home-app.js 의 pz 를 고칠 것'
+                       % (g.get('from'), g['to'], left))
+        elif -days <= left < 0:
+            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 전에 끝나 금색 테두리가 사라졌다 — 연장됐으면 home-app.js 의 pz 를 고칠 것'
+                       % (g.get('from'), g['to'], -left))
     return out
 
 

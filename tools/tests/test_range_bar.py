@@ -42,7 +42,12 @@ def _run(src, expr):
 
 
 def test_all_button_hides_when_it_repeats_another_button():
-    """시군구 주간(156주)은 '3년'이 곧 전 기간이라 '전체'를 감추고, 시도 주간(길다)·월간(120달)은 '전체'를 보인다."""
+    """시군구 주간(156주)은 '3년'이 곧 전 기간이라 '전체'를 감추고, 시도 주간(길다)·월간(120달)은 '전체'를 보인다.
+
+    재현한 상태(2026-12-04 대표 지적): 시군구 주간에서 '3년'과 '전체'가 같은 그림이었다. 픽스처의 행 수는 실제 값이다 — 시군구 156주,
+    시도 747주(과거분 붙이기 직후), 월간 120달, 그리고 경계 150주(3년의 95%)·300주(10년 미만).
+    변이(실제로 확인): trPeriodHidden 의 dup 을 false 로 바꾸면 156주에 '전체'가 다시 보여 빨개진다.
+    """
     src = HS.home_source()
     wk, mo = _periods(src, 'week'), _periods(src, 'month')
     assert [p[0] for p in wk] == ['3개월', '1년', '3년', '10년', '전체'], wk
@@ -55,7 +60,12 @@ def test_all_button_hides_when_it_repeats_another_button():
 
 
 def test_picked_range_resolves_by_date_and_stays_inside():
-    """고른 구간은 시점 글자로 들고 있다 — 행 수가 다른 지역으로 바꿔도 같은 기간을 가리키고, 없는 쪽은 끝에 붙는다."""
+    """고른 구간은 시점 글자로 들고 있다 — 행 수가 다른 지역으로 바꿔도 같은 기간을 가리키고, 없는 쪽은 끝에 붙는다.
+
+    픽스처: 주간 시점 다섯(2020-01-06~02-03, 실제 주간 행의 월요일 날짜 꼴). 2013~2016 을 고른 채 시군구(2023~)로 바꾸면 엉뚱한 첫 두
+    주를 그리던 상태(2026-12-06 코드 리뷰)를 '겹치지 않는 구간' 줄이 재현한다.
+    변이(실제로 확인): rangeIdx 의 'end(a)<r.from' 을 '<=' 로 바꾸면, 'b-a>=1?[a,b]:null' 을 늘 [a,b] 로 돌려주게 하면 빨개진다.
+    """
     src = HS.home_source()
     rows = [{'p': '2020-01-%02d' % d} for d in (6, 13, 20, 27)] + [{'p': '2020-02-03'}]
     q = lambda f, t: _run(src, 'trRangeIdx(%s,{from:"%s",to:"%s"})' % (json.dumps(rows), f, t))
@@ -68,7 +78,11 @@ def test_picked_range_resolves_by_date_and_stays_inside():
 
 
 def test_three_charts_have_the_bar_and_buttons_clear_it():
-    """세 그래프(주간·월간·기본통계)에 띠 자리가 있고, 단추를 누르면 직접 고른 구간을 지운다. 판 표식도 함께 올랐다."""
+    """세 그래프(주간·월간·기본통계)에 띠 자리가 있고, 단추를 누르면 직접 고른 구간을 지운다.
+
+    배선 시험이라 픽스처는 실제 홈 소스 그대로다. 재현하는 상태: 손잡이로 고른 뒤 단추를 눌러도 고른 구간이 남아 단추가 안 듣는 것.
+    변이(실제로 확인): trSetPeriod 에서 TRR[k]=null 을 지우면, 기본통계 단추에서 ST.range=null 을 지우면 빨개진다.
+    """
     html = src = HS.home_source()
     for i in ('week-range', 'month-range', 'stat-range'):
         assert '<div class="rbar" id="%s" hidden></div>' % i in html, i
@@ -83,6 +97,10 @@ def test_three_charts_have_the_bar_and_buttons_clear_it():
 
 
 def test_handles_are_touch_sized():
+    """손잡이 누름 면은 44px 이다(누름 면 하한 40px, 화면 규칙). 손잡이 위에서도 세로 스크롤은 된다.
+
+    픽스처는 실제 app.css 그대로다. 변이(실제로 확인): .rb-h 의 width:44px 를 24px 로, touch-action:pan-y 를 none 으로 바꾸면 빨개진다.
+    """
     css = _read('app.css')
     m = re.search(r'\.rb-h\{[^}]*\}', css)
     assert m and 'width:44px' in m.group(0), '손잡이 누르는 자리 44px'
@@ -184,14 +202,17 @@ def test_overlapping_handles_pick_by_press_point():
     첫 움직임 방향으로 고른다. 4차 때는 늘 방향으로 골라, 휴대폰 '1년'(사이 약 23px)에서 끝 손잡이를 왼쪽으로 끌면 시작이 움직여
     구간을 좁힐 수 없었다(코드 리뷰 5차). 픽스처: 시작 100px·끝 123px(휴대폰 주간 1년), 붙은 두 손잡이 200·205px.
 
-    변이(실제로 확인): pickHandle 의 가까운 쪽 줄을 지워 사이에서도 '?'를 돌려주게 하면, 겹칠 때 pickHandle 을 부르지 않으면 빨개진다.
+    사이의 가운데는 구간 옮기기('w')다 — 가까운 손잡이로만 보내면 좁은 구간을 옆으로 옮길 수 없었다(코드 리뷰 6차).
+    변이(실제로 확인): pickHandle 의 마지막 'return \'w\'' 를 가까운 쪽으로 바꾸면, 손잡이 6px 줄을 지우면, 겹칠 때 pickHandle 을
+    부르지 않으면 빨개진다.
     """
     src = HS.home_source()
     bar = J.fn(src, 'rangeBar')
     assert 'if(xb-xa<44) h=pickHandle(x,xa,xb);' in bar
     assert "if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }" in bar
     out = J.node('\n'.join([J.fn(src, 'pickHandle'), 'process.stdout.write(JSON.stringify(['
-                            'pickHandle(90,100,123),pickHandle(104,100,123),pickHandle(121,100,123),pickHandle(130,100,123),'
-                            'pickHandle(202,200,205)]));']))
+                            'pickHandle(90,100,123),pickHandle(104,100,123),pickHandle(111,100,123),pickHandle(121,100,123),'
+                            'pickHandle(130,100,123),pickHandle(202,200,205)]));']))
     got = json.loads(out) if isinstance(out, str) else out
-    assert got == ['a', 'a', 'b', 'b', '?'], got
+    # 가운데(111px)는 구간 옮기기 — 휴대폰 '1년'에서 구간을 옆으로 옮길 수 없던 것(코드 리뷰 6차)
+    assert got == ['a', 'a', 'w', 'b', 'b', '?'], got

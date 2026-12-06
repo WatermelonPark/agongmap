@@ -1334,12 +1334,16 @@ function rbPos(el,a,b){
     hd.setAttribute('aria-valuetext',o.text(i)); hd.setAttribute('aria-label',nm+' 시점');
   });
 }
-/* 겹친 손잡이 가운데 누른 쪽 — 시작 손잡이 왼쪽이면 'a', 끝 손잡이 오른쪽이면 'b', 사이면 가까운 쪽, 거의 붙었으면 '?'(첫 움직임으로) */
+/* 겹친 손잡이 가운데 누른 쪽 — 시작 손잡이 왼쪽이면 'a', 끝 손잡이 오른쪽이면 'b'. 사이에서는 손잡이에서 6px 안이면 그 손잡이,
+   그보다 안쪽이면 'w'(구간 옮기기). 예전엔 사이를 모두 가까운 손잡이로 보내, 휴대폰 '1년'(사이 약 23px)에서 구간을 옆으로 옮길 수
+   없었다(2026-12-06 코드 리뷰 6차). 두 손잡이가 거의 붙었으면(8px 미만) '?' — 첫 움직임 방향으로 고른다. */
 function pickHandle(x,xa,xb){
   if(x<=xa)return 'a';
   if(x>=xb)return 'b';
   if(xb-xa<8)return '?';
-  return x-xa<xb-x?'a':'b';
+  if(x-xa<=6)return 'a';
+  if(xb-x<=6)return 'b';
+  return 'w';
 }
 function rangeBar(el,o){
   if(!el)return;
@@ -1386,7 +1390,8 @@ function rangeBar(el,o){
     if(e.button!==0)return;   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
     const t=e.target.closest('[data-h]'); if(!t)return;
     /* 두 손잡이의 누름 면(44px)이 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(2026-12-06
-       코드 리뷰 4차). 겹치면 누른 자리로 고른다: 시작 손잡이 왼쪽이면 시작, 끝 손잡이 오른쪽이면 끝, 그 사이면 가까운 쪽.
+       코드 리뷰 4차). 겹치면 누른 자리로 고른다(pickHandle): 시작 손잡이 왼쪽이면 시작, 끝 손잡이 오른쪽이면 끝, 그 사이면
+       손잡이 가까이는 그 손잡이, 가운데는 구간 옮기기.
        두 손잡이가 거의 붙어(8px 미만) 가까운 쪽을 가릴 수 없을 때만 첫 움직임 방향으로 고른다('?'). 예전엔 겹치기만 하면 방향으로
        골라, 휴대폰 '1년'(두 손잡이 사이 약 23px)에서 구간을 좁힐 수 없었다(코드 리뷰 5차). */
     let h=t.dataset.h;

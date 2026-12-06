@@ -255,7 +255,10 @@ def test_permit_zone_end_within_a_month_warns():
     않으면 끝나는 날 테두리가 조용히 사라진다(2026-12-06 코드 리뷰 5차). 게이트가 아니라 경고다. 목록을 못 읽으면 그것도 알린다.
     픽스처: 2026-12-31 에 끝나는 묶음과 2027-12-31 에 끝나는 묶음, 오늘 2026-12-06(25일 전)·2026-11-01(60일 전).
 
-    변이(실제로 확인): 'if 0 <= left <= days' 를 'if False' 로 바꾸면, main 의 WARN.extend(permit_zone_warnings()) 를 지우면 빨개진다.
+    끝난 뒤에도 30일 동안은 '테두리가 사라졌다'고 알린다(코드 리뷰 6차). 픽스처 둘째 오늘: 2027-01-10(끝난 지 10일).
+
+    변이(실제로 확인): 'if 0 <= left <= days' 를 'if False' 로 바꾸면, main 의 WARN.extend(permit_zone_warnings()) 를 지우면,
+    끝난 뒤 갈래(elif -days <= left < 0)를 지우면 빨개진다.
     """
     import datetime
     src = ('const NATION_TILE={cols:1,t:[],pz:[{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a1","a2"]},'
@@ -263,6 +266,9 @@ def test_permit_zone_end_within_a_month_warns():
     w = C.permit_zone_warnings(src, datetime.date(2026, 12, 6))
     assert len(w) == 1 and '2026-12-31' in w[0] and '25일' in w[0], w
     assert C.permit_zone_warnings(src, datetime.date(2026, 11, 1)) == []
+    w = C.permit_zone_warnings(src, datetime.date(2027, 1, 10))
+    assert len(w) == 1 and '10일 전' in w[0] and '사라졌다' in w[0], w
+    assert C.permit_zone_warnings(src, datetime.date(2027, 3, 1)) == []
     assert '찾지 못했다' in C.permit_zone_warnings('const X=1;', datetime.date(2026, 12, 6))[0]
     main_src = open(C.__file__, encoding='utf-8').read()
     body = main_src[main_src.index('\ndef main('):]
