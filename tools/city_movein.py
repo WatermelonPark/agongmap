@@ -437,6 +437,13 @@ def merge(raw, city, start):
 def population(raw, name):
     """(인구, 기준 'YYYYMM'). KOSIS 행 이름은 '대구광역시'·'청주시'·'충청북도'처럼 붙는다. 같은 줄기의 이름이 여럿이면
     정확한 이름 → 광역시·특별시 → '…시' → '…군' 순으로 고른다 — 도시 광주가 경기 광주시(KOSIS 행 광주시)가 아니라 광주광역시가 되게(전수리뷰 BL2-15)."""
+    pop, prd, _nm = population_row(raw, name)
+    return pop, prd
+
+
+def population_row(raw, name):
+    """(인구, 기준 'YYYYMM', 고른 KOSIS 행 이름). 행 이름의 끝 글자가 그 도시가 시인지 군인지 알려 준다('무안군') —
+    허브 칩이 군을 '무안시'로 적던 것을 이 이름으로 가른다(2026-12-06 코드 리뷰 3차)."""
     rows, seen = {}, {}
     for x in raw['pop']:
         nm = x.get('C1_NM') or ''
@@ -452,7 +459,7 @@ def population(raw, name):
             if seen[nm] > 1:
                 # 같은 이름의 행이 둘이면 어느 시도의 것인지 모른다(고성군은 강원·경남에 다 있다). 첫 행을 쓰면 남의 인구가 된다.
                 raise KeyError('%s — 인구 행 %s 이(가) %d개라 고르지 않는다' % (label, nm, seen[nm]))
-            return int(float(rows[nm]['DT'])), rows[nm]['PRD_DE']
+            return int(float(rows[nm]['DT'])), rows[nm]['PRD_DE'], nm
     raise KeyError(label)
 
 

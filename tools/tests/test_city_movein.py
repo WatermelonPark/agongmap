@@ -355,3 +355,16 @@ def test_pre_subscription_is_dropped_when_its_block_is_listed():
                   ch('2028-12', '수원 당수지구 D3블록 공공임대', S + '당수동 당수지구 D3BL', 77, '2026-02-01')]}                            # ④
     got = sorted((r['ym'], r['n']) for r in C.merge(raw, '수원', '2026-10')['rows'])
     assert got == [('2026-11', 211), ('2027-01', 305), ('2027-12', 452), ('2028-04', 697), ('2028-06', 100), ('2028-12', 77)], got
+
+
+def test_population_row_names_the_unit():
+    """인구 행 이름의 끝 글자가 시·군을 알려 준다 — 수집기는 그 글자를 unit 으로 남긴다(2026-12-06 코드 리뷰 3차).
+
+    변이(실제로 확인): make_city_moveins.city_facts 의 unit 을 늘 '시'로 바꾸면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    raw = {'pop': [{'C1_NM': '무안군', 'DT': '90000', 'PRD_DE': '202611'}]}
+    assert C.population_row(raw, '무안') == (90000, '202611', '무안군')
+    assert C.population(raw, '무안') == (90000, '202611')
+    src = open(MCM.__file__, encoding="utf-8").read()
+    assert "'unit': '군' if pop_nm.endswith('군') else '시'" in src

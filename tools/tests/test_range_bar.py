@@ -158,3 +158,17 @@ def test_annual_years_count_when_the_range_touches_them():
     mo = [y * 12 + m for y in range(2015, 2020) for m in range(1, 13)]
     got = _run(src, 'rangeIdx(%d,i=>%s[i],{from:2016*12+1,to:2018*12+12})' % (len(mo), json.dumps(mo)))
     assert [mo[got[0]], mo[got[1]]] == [2016 * 12 + 1, 2018 * 12 + 12], got
+
+
+def test_leadtime_hides_the_bar_and_narrow_presets_keep_their_width():
+    """리드타임은 범위 막대가 없다 — 앞 데이터셋의 막대가 남으면 끌 때 drawStat 이 없는 STATS['리드타임']을 읽다 멈췄다.
+    단추가 최소 폭보다 좁게 고른 구간(월간 '3개월' = 3시점)은 그 폭을 최소로 본다 — 예전엔 손잡이를 안쪽으로 옮기면 반대쪽이
+    바깥으로 밀렸다(2026-12-06 코드 리뷰 3차).
+
+    변이(실제로 확인): drawLeadtime 의 'rb.hidden=true' 를 지우면, min 을 옛 'el._o.n>40?4:1' 로 되돌리면 빨개진다.
+    """
+    src = HS.home_source()
+    lead = J.fn(src, 'drawLeadtime')
+    assert 'rb.hidden=true' in lead and 'ST.range=null;' in lead
+    bar = J.fn(src, 'rangeBar')
+    assert 'const min=()=>Math.min(el._o.n>40?4:1,Math.max(1,el._b-el._a));' in bar

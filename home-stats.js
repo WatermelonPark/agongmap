@@ -465,6 +465,10 @@ function buildTable(D,labels,vals,idx,parsed,all){
 /* 착공→준공 리드타임 시차곡선 (시기별 비교) */
 function leadPeak(a){ let b=-1; a.forEach((v,i)=>{ if(v!=null&&(b<0||v>a[b]))b=i; }); return b<0?null:[LEADTIME.lags[b],a[b]]; }
 function drawLeadtime(){
+  /* 리드타임은 기간 단추도 범위 막대도 없다 — 앞 데이터셋의 막대가 남으면 끌 때 drawStat 이 STATS['리드타임'](없음)을 읽다
+     멈췄다(2026-12-06 코드 리뷰 3차) */
+  const rb=document.getElementById('stat-range'); if(rb){ rb.hidden=true; rb._drag=null; clearTimeout(rb._kt); }
+  ST.range=null;
   const L=LEADTIME, pOld=leadPeak(L.old), pNew=leadPeak(L.new);
   document.getElementById('stat-tbl').classList.remove('szpivot');
   document.getElementById('sec-basicmain').classList.add('single');
@@ -1356,7 +1360,9 @@ function rangeBar(el,o){
   rbPos(el,o.a,o.b);
   if(foc){ const hd=el.querySelector('.rb-h'+foc); if(hd)hd.focus(); }
   if(el._bound)return; el._bound=true;
-  const min=()=>el._o.n>40?4:1;   // 가장 좁은 구간 — 촘촘한 계열은 5시점, 연간처럼 성긴 계열은 2시점
+  /* 가장 좁은 구간 — 촘촘한 계열은 5시점, 연간처럼 성긴 계열은 2시점. 단추가 그보다 좁게 골랐으면(월간 '3개월' = 3시점) 지금 폭을
+     최소로 본다 — 예전엔 손잡이를 안쪽으로 한 칸 옮기면 반대쪽 손잡이가 바깥으로 밀려났다(2026-12-06 코드 리뷰 3차) */
+  const min=()=>Math.min(el._o.n>40?4:1,Math.max(1,el._b-el._a));
   const idxAt=x=>{ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
     return Math.max(0,Math.min(n-1,Math.round((x-bx.left)/bx.width*(n-1)))); };
   let raf=0;

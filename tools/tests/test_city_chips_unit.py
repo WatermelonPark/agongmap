@@ -192,3 +192,24 @@ def test_whole_city_chip_comes_first_and_reads_si():
     assert rows['경기'] == [('고양', '고양'), ('고양 일산동구', '일산동구'), ('고양 일산서구', '일산서구'),
                             ('수원', '수원시'), ('수원 영통구', '영통구'), ('화성 동탄구', '화성 동탄구')], rows['경기']
     assert _problems(metas) == [] and _order_problems(metas) == []
+
+
+def test_county_chip_says_gun_and_name_table_errors_stop_the_build(monkeypatch):
+    """군 도시 전체 편 칩은 '무안군'이다 — 예전엔 늘 '시'를 붙여 허브에 '무안시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차).
+    시·군은 수집기가 고른 KOSIS 인구 행 이름(city_moveins.json 의 unit)으로 가르고, 자료가 없으면 '시'다.
+    이름표를 못 읽으면 앞말 붙은 시 판정이 False 로 삼키지 않고 멈춘다(삼키면 '경기 광주'가 조용히 구 칩이 됐다).
+
+    변이(실제로 확인): whole_label 의 '(units.get(c) or \'시\')' 를 '\'시\'' 로 되돌리면, prefixed_city 에 옛 try/except 를 두르면
+    빨개진다.
+    """
+    import pytest
+    import make_city_moveins as MCM
+    assert MC.whole_label('무안', {'무안': '군'}) == '무안군'
+    assert MC.whole_label('경기 광주', {'경기 광주': '시'}) == '광주시'
+    assert MC.whole_label('수원', {}) == '수원시'
+
+    def boom(c, names=None):
+        raise RuntimeError('이름표 없음')
+    monkeypatch.setattr(MCM, 'collectable', boom)
+    with pytest.raises(RuntimeError):
+        MC.prefixed_city('경기 광주')

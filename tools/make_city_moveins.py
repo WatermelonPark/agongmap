@@ -198,7 +198,7 @@ def city_facts(city, sido, start):
     """한 도시의 입주물량 묶음. city_movein 의 병합 결과를 그대로 쓰고 숫자만 모은다."""
     raw = CMV.load(sido)
     m = CMV.merge(raw, city, start)
-    pop, prd = CMV.population(raw, city)
+    pop, prd, pop_nm = CMV.population_row(raw, city)
     by_year, by_year_gu = {}, {}
     for r in m['rows']:
         y = r['ym'][:4]
@@ -208,7 +208,7 @@ def city_facts(city, sido, start):
         by_year_gu[y][gu] = by_year_gu[y].get(gu, 0) + r['n']
     return {
         'sido': sido, 'start': start, 'occ_max': m['occ_max'], 'as_of': KST.today_iso(),
-        'pop': pop, 'pop_prd': prd,
+        'pop': pop, 'pop_prd': prd, 'unit': '군' if pop_nm.endswith('군') else '시',
         'need': MN.need(pop),
         'need_note': MN.note(),
         'by_year': by_year, 'by_year_gu': by_year_gu,

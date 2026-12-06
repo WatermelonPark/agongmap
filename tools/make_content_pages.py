@@ -934,11 +934,9 @@ def prefixed_city(c):
     도시 전체 편이 구 칩에 걸리고 '광주시' 글자도 붙지 않는다. 판정은 수집기와 같은 것을 쓴다(make_city_moveins.collectable)."""
     if ' ' not in (c or ''):
         return False
-    try:
-        import make_city_moveins as MCM
-        return MCM.collectable(c)
-    except Exception:
-        return False
+    # 이름표를 못 읽으면 멈춘다 — 예전엔 어떤 오류든 False 로 삼켜 '경기 광주'가 조용히 경기의 구 칩이 됐다(2026-12-06 코드 리뷰 3차)
+    import make_city_moveins as MCM
+    return MCM.collectable(c)
 
 
 def city_head(c):
@@ -951,9 +949,27 @@ def is_gu_chip(c):
     return ' ' in c and not c.endswith(' 전체') and not prefixed_city(c)
 
 
-def whole_label(c):
-    """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다)."""
-    return c.rpartition(' ')[2] + '시'
+def whole_label(c, units=None):
+    """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다), 군은 '무안군'.
+
+    시·군은 도시 자료(city_moveins.json)의 unit 으로 가른다 — 수집기가 고른 KOSIS 인구 행 이름의 끝 글자다. 예전엔 늘 '시'를 붙여
+    허브에 '무안시'·'홍성시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차). 자료에 unit 이 없으면(수집 전) '시'."""
+    if units is None:
+        units = _city_units()
+    return c.rpartition(' ')[2] + (units.get(c) or '시')
+
+
+_UNITS = None
+
+
+def _city_units():
+    """{도시 이름: '시'|'군'} — tools/data/city_moveins.json 의 unit. 파일이 없으면 빈 표."""
+    global _UNITS
+    if _UNITS is None:
+        p = os.path.join(ROOT, 'tools', 'data', 'city_moveins.json')
+        d = json.load(io.open(p, encoding='utf-8')) if os.path.exists(p) else {}
+        _UNITS = {k: v.get('unit') for k, v in (d.get('cities') or {}).items() if v.get('unit') in ('시', '군')}
+    return _UNITS
 
 
 def city_groups(metas):
