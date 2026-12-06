@@ -121,9 +121,43 @@ def city(data, name):
     숫자로 말하게 된다(대구 1년 적정물량 20,000 대 약 18,900세대). 그래서 적정물량·해마다 입주·비율은 시도 값을 쓰고
     (2026-11-13 대표 결정 '시도 리포트와 같게'), 단지 목록·몰리는 달·인구만 `listing` 으로 이 묶음을 읽는다.
     """
+    if '+' in name:
+        return area_sum(data, name)
     if _is_zone(name):
         return None
     return listing(data, name)
+
+
+def area_sum(data, name):
+    """생활권 합산 묶음 — `{{v:share3:과천+안양+의왕}}` 처럼 '+' 로 이은 도시들을 한 도시처럼 더한다(2026-12-06 대표 지적).
+
+    왜 여는가. 인구가 적은 도시(과천 등)는 적정물량이 작게 잡혀, 이웃 도시와 한 생활권인데도 혼자 재면 입주가 몇 배로
+    넘치는 것처럼 보인다. 입주 세대와 적정물량을 각각 더한 뒤 나눈다(비율을 평균하지 않는다). 한 해는 모든 도시의 목록이
+    그 해를 덮을 때만 더한다 — 한 곳이라도 아직 공개 전이면 그 해는 빠진 해(기다림)다. 광역시(시도 키)는 산식이 달라 받지 않는다.
+    """
+    names = [n.strip() for n in name.split('+')]
+    if len(names) < 2 or len(set(names)) != len(names) or not all(names):
+        raise TableError('%r — 생활권 합산은 서로 다른 도시 둘 이상을 + 로 잇는다(예: 과천+안양+의왕)' % name)
+    fs = []
+    for n in names:
+        if _is_zone(n):
+            raise TableError('%r 는 시도(광역시)다 — 생활권 합산에는 도시만 넣는다(산식이 다르다)' % n)
+        f = listing(data, n)
+        if not f:
+            _pending_or_error(n, '%r 는 도시 자료에 없다(생활권 합산 %r)' % (n, name))
+        fs.append(f)
+    years = sorted({y for f in fs for y in (f.get('by_year') or {})})
+    by = {}
+    for y in years:
+        if all(y in (f.get('by_year') or {}) or _listed(f, y) for f in fs):
+            by[y] = sum(int((f.get('by_year') or {}).get(y) or 0) for f in fs)
+    occ = [f.get('occ_max') for f in fs if f.get('occ_max')]
+    asof = [f.get('as_of') for f in fs if f.get('as_of')]
+    return {'need': sum(int(f['need']) for f in fs), 'pop': sum(int(f['pop']) for f in fs),
+            'pop_prd': min(f['pop_prd'] for f in fs), 'by_year': by, 'by_year_gu': {},
+            'rows': [r for f in fs for r in (f.get('rows') or [])],
+            'occ_max': min(occ) if len(occ) == len(fs) else '', 'as_of': min(asof) if asof else '',
+            'need_note': '%s 생활권 합산' % '·'.join(names), 'complexes': [c for f in fs for c in (f.get('complexes') or [])]}
 
 
 def listing(data, name):

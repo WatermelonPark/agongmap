@@ -1787,3 +1787,37 @@ def test_list_pages_are_collection_pages_and_posts_stay_articles():
         ld = first_ld(page)
         assert ld['@type'] == 'CollectionPage' and 'mainEntityOfPage' not in ld and ld['url'].startswith('https://'), ld
     assert json.loads(I_ld := MC.I.ld_pack('h', 'd', 'https://x/', 'c', '2026-11-01'))[0]['@type'] == 'Article', I_ld
+
+
+def test_area_sum_adds_moveins_and_need_before_dividing():
+    """생활권 합산 `{{v:share3:갑+을}}` 은 입주 세대와 적정물량을 **각각 더한 뒤** 나눈다(2026-12-06 대표 지적:
+    과천처럼 인구가 적은 도시는 혼자 재면 304% 로 넘쳐 보이지만, 이웃과 한 생활권으로 보면 그렇지 않다).
+
+    무엇을 바꾸면 빨개지나: 도시별 비율을 평균하면(작은 도시의 큰 비율이 그대로 끌어올린다), 한 곳이 아직
+      공개 전인 해를 0 으로 때우면(기다림이 아니라 낮은 값을 말한다), 광역시(시도 키)를 받으면(산식이 다르다).
+    픽스처: 적정물량 100 의 작은 도시(입주 900)와 1,000 의 큰 도시(입주 300)를 지어 쓴다 — 평균하면 165%,
+      더해서 나누면 36% 로 갈린다. 창의 해는 실제 자료의 기준월에서 뽑는다.
+    """
+    data = CT.load()
+    want = CT._future_years(data)
+    last = want[-1]
+    small = {'need': 100, 'pop': 12500, 'pop_prd': '202609', 'occ_max': '%s-12' % last,
+             'by_year': {y: 300 for y in want}, 'rows': []}
+    big = {'need': 1000, 'pop': 125000, 'pop_prd': '202609', 'occ_max': '%s-12' % last,
+           'by_year': {y: 100 for y in want}, 'rows': []}
+    d2 = dict(data, cities={'start': (data.get('cities') or {}).get('start'),
+                            'cities': {'작은시': small, '큰시': big}})
+    assert CT.value(d2, 'share3', ['작은시']) == '300%'
+    assert CT.value(d2, 'share3', ['작은시+큰시']) == '%d%%' % int(round(1200 / 3300.0 * 100))
+    assert CT.value(d2, 'moveins3', ['작은시+큰시']) == '1,200세대'
+    assert CT.value(d2, 'need', ['작은시+큰시']) == '1,100세대'
+    assert CT.value(d2, 'share', ['작은시+큰시', want[0]]) == '%d%%' % int(round(400 / 1100.0 * 100))
+    # 큰 도시의 목록이 마지막 해를 아직 덮지 않으면 합산도 그 해를 기다린다(0 으로 때우지 않는다).
+    thin = dict(big, by_year={y: 100 for y in want[:-1]}, occ_max='%s-06' % want[-2])
+    d3 = dict(data, cities={'start': (data.get('cities') or {}).get('start'),
+                            'cities': {'작은시': small, '큰시': thin}})
+    with pytest.raises(CT.PendingYear):
+        CT.value(d3, 'share3', ['작은시+큰시'])
+    for bad in ('작은시+작은시', '작은시+', '작은시+서울'):
+        with pytest.raises(CT.TableError):
+            CT.value(d2, 'share3', [bad])
