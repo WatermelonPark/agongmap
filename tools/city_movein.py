@@ -207,8 +207,9 @@ def in_city(addr, city, within=None, plain=False):
         # 경기 캐시에도 '광주광역시 북구 …' 행이 있다. 시도 없이 시작하는 주소는 '광주시 …' 꼴만 받는다.
         names = [city + '시', city + '군']
     if t and t[0] in names:
-        # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 광주광역시 단지다(2026-12-06 코드 리뷰 4차)
-        return not (plain and len(t) > 1 and re.fullmatch(r'[가-힣]+구', t[1]))
+        # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 광주광역시 단지다(2026-12-06 코드 리뷰 4차).
+        # '태전지구'처럼 '지구'로 끝나는 택지지구 이름은 구가 아니다(코드 리뷰 9차).
+        return not (plain and len(t) > 1 and re.fullmatch(r'[가-힣]+구', t[1]) and not t[1].endswith('지구'))
     if len(t) > 1 and t[1] in names:
         return within is None or t[0] in within
     return False

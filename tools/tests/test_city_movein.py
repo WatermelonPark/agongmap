@@ -376,11 +376,12 @@ def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
     도시 갱신이 멈춘다(2026-12-06 코드 리뷰 4차). 픽스처는 실제 이름표(홈 SGG_QNAME)를 그대로 쓴다.
 
     변이(실제로 확인): in_city 의 첫 낱말 갈래를 옛 'return True' 로 되돌리면, collectable 의 빈칸 없는 갈래를 옛 'return True' 로
-    되돌리면 빨개진다.
+    되돌리면, '지구' 예외를 지우면 빨개진다.
     """
     import make_city_moveins as MCM
     assert C.in_city('광주시 오포읍 신현리 1', '광주', plain=True)
     assert not C.in_city('광주시 광산구 신가동 1', '광주', plain=True)
+    assert C.in_city('광주시 태전지구 1블록', '광주', plain=True), "'…지구'는 택지지구 이름이지 구가 아니다(코드 리뷰 9차)"
     assert C.in_city('경기도 광주시 오포읍 1', '광주', within=('경기도', '경기'), plain=True)
     names = MCM.sgg_names()
     assert not MCM.collectable('경기', names)

@@ -208,14 +208,20 @@ def test_overlapping_handles_pick_by_press_point():
     """
     src = HS.home_source()
     bar = J.fn(src, 'rangeBar')
-    assert 'if(xb-xa<44) h=pickHandle(x,xa,xb);' in bar
+    assert 'h=pickHandle(x,xa,xb); }' in bar and 'if(xb-xa<44)' not in bar, '손잡이를 누르면 늘 누른 자리로 판정한다(코드 리뷰 9차)'
     assert "if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }" in bar
     out = J.node('\n'.join([J.fn(src, 'pickHandle'), 'process.stdout.write(JSON.stringify(['
                             'pickHandle(90,100,123),pickHandle(104,100,123),pickHandle(111,100,123),pickHandle(121,100,123),'
-                            'pickHandle(130,100,123),pickHandle(202,200,205)]));']))
+                            'pickHandle(130,100,123),pickHandle(202,200,205),'
+                            'pickHandle(310,300,350),pickHandle(325,300,350),pickHandle(340,300,350),'
+                            'pickHandle(415,400,500),pickHandle(430,400,500),pickHandle(450,400,500)]));']))
     got = json.loads(out) if isinstance(out, str) else out
     # 가운데(111px)는 구간 옮기기 — 휴대폰 '1년'에서 구간을 옆으로 옮길 수 없던 것(코드 리뷰 6차)
-    assert got == ['a', 'a', 'w', 'b', 'b', '?'], got
+    assert got[:6] == ['a', 'a', 'w', 'b', 'b', '?'], got
+    # 사이 50px(휴대폰 월간 '3년')도 가운데는 옮기기, 손잡이 가까이(12.5px 안)는 그 손잡이(코드 리뷰 9차)
+    assert got[6:9] == ['a', 'w', 'b'], got
+    # 사이가 넓으면(100px) 손잡이 누름 면 반쪽(22px)까지 손잡이
+    assert got[9:] == ['a', 'w', 'w'], got
 
 
 def test_drag_end_redraws_only_after_a_move():
@@ -229,3 +235,17 @@ def test_drag_end_redraws_only_after_a_move():
     assert 'if(raf){ cancelAnimationFrame(raf); raf=0; }' in end
     assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in end
     assert end.count('el._o.draw()') == 1
+
+
+def test_drag_ends_even_without_pointer_capture_and_size_view_drops_the_key_log():
+    """잡기(setPointerCapture)가 실패해도 막대 밖에서 손을 떼면 끌기가 끝난다 — 창에서도 pointerup 을 받는다. 남으면 기본통계 표가
+    멈췄다. 규모별로 바꾸면 키로 옮긴 뒤 기다리던 '직접' 기록을 지운다(2026-12-06 코드 리뷰 9차). 배선 시험이라 픽스처는 실제 소스다.
+
+    변이(실제로 확인): 창의 pointerup 줄을 지우면, 규모별 갈래의 rbCancelLog 를 지우면 빨개진다.
+    """
+    src = HS.home_source()
+    bar = J.fn(src, 'rangeBar')
+    assert "window.addEventListener('pointerup',end,{once:true});" in bar
+    d = J.fn(src, 'drawStat')
+    size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
+    assert "rbCancelLog('stat-range');" in size and 'rbEl._drag=null;' in size

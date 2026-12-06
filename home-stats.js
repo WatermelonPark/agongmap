@@ -258,7 +258,8 @@ function chartFailNote(key){
 function drawStat(){
   const rbEl=document.getElementById('stat-range');
   if(ST.ds==='규모별'){
-    if(rbEl)rbEl.hidden=true;   // 규모별은 표뿐이다 — 기간은 단추로만
+    if(rbEl){ rbEl.hidden=true; rbEl._drag=null; }   // 규모별은 표뿐이다 — 기간은 단추로만
+    rbCancelLog('stat-range');   // 키로 옮긴 직후 바꿔도 '직접' 기록이 남지 않게(drawLeadtime 과 같은 처리, 코드 리뷰 9차)
     /* 직접 고른 구간은 규모별 표가 쓰지 않는다 — 지우고 단추 불을 ST.years 에 맞춘다. 예전엔 단추가 다 꺼진 채 표는 옛 단추 값으로
        잘려 있었다(2026-12-06 코드 리뷰) */
     ST.range=null;
@@ -1336,15 +1337,17 @@ function rbPos(el,a,b){
     hd.setAttribute('aria-valuetext',o.text(i)); hd.setAttribute('aria-label',nm+' 시점');
   });
 }
-/* 겹친 손잡이 가운데 누른 쪽 — 시작 손잡이 왼쪽이면 'a', 끝 손잡이 오른쪽이면 'b'. 사이에서는 손잡이에서 6px 안이면 그 손잡이,
-   그보다 안쪽이면 'w'(구간 옮기기). 예전엔 사이를 모두 가까운 손잡이로 보내, 휴대폰 '1년'(사이 약 23px)에서 구간을 옆으로 옮길 수
-   없었다(2026-12-06 코드 리뷰 6차). 두 손잡이가 거의 붙었으면(8px 미만) '?' — 첫 움직임 방향으로 고른다. */
+/* 손잡이를 눌렀을 때 실제로 잡을 것 — 시작 손잡이 왼쪽이면 'a', 끝 손잡이 오른쪽이면 'b'. 사이에서는 손잡이에서 z px 안이면 그
+   손잡이, 그보다 안쪽이면 'w'(구간 옮기기). z 는 사이 폭의 4분의 1(6~22px) — 넓으면 손잡이 누름 면 반쪽(22px)이고, 좁을수록 가운데
+   옮기는 자리를 남긴다. 예전엔 사이를 모두 가까운 손잡이로 보내(6차), 그 뒤엔 사이가 44px 미만일 때만 이 판정을 써(8차) 사이가
+   44~56px 인 구간(휴대폰 월간 '3년')을 옆으로 옮길 수 없었다(2026-12-06 코드 리뷰 9차). 거의 붙었으면(8px 미만) '?' — 첫 움직임으로. */
 function pickHandle(x,xa,xb){
   if(x<=xa)return 'a';
   if(x>=xb)return 'b';
-  if(xb-xa<8)return '?';
-  if(x-xa<=6)return 'a';
-  if(xb-x<=6)return 'b';
+  const g=xb-xa; if(g<8)return '?';
+  const z=Math.min(22,Math.max(6,g/4));
+  if(x-xa<=z)return 'a';
+  if(xb-x<=z)return 'b';
   return 'w';
 }
 function rangeBar(el,o){
@@ -1399,9 +1402,12 @@ function rangeBar(el,o){
     let h=t.dataset.h;
     if(h!=='w'){ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
       const xa=n>1?bx.left+bx.width*el._a/(n-1):bx.left, xb=n>1?bx.left+bx.width*el._b/(n-1):bx.left, x=e.clientX;
-      if(xb-xa<44) h=pickHandle(x,xa,xb); }
+      h=pickHandle(x,xa,xb); }
     el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
+    /* 잡기가 실패하면 막대 밖에서 손을 뗄 때 pointerup 이 오지 않아 끌기가 끝나지 않았다(그동안 기본통계 표가 멈춘다) — 창에서도 받는다
+       (2026-12-06 코드 리뷰 9차). end 는 끌기가 이미 끝났으면 그냥 돌아간다. */
+    window.addEventListener('pointerup',end,{once:true}); window.addEventListener('pointercancel',end,{once:true});
     e.preventDefault();
   });
   el.addEventListener('pointermove',e=>{
