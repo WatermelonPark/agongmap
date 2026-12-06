@@ -165,21 +165,33 @@ def test_leadtime_hides_the_bar_and_narrow_presets_keep_their_width():
     단추가 최소 폭보다 좁게 고른 구간(월간 '3개월' = 3시점)은 그 폭을 최소로 본다 — 예전엔 손잡이를 안쪽으로 옮기면 반대쪽이
     바깥으로 밀렸다(2026-12-06 코드 리뷰 3차).
 
+    최소 폭은 구간이 손잡이 밖에서 바뀔 때만 정한다 — 움직일 때마다 지금 폭으로 다시 재면 한 번 넓힌 뒤 단추 폭으로 돌아갈 수
+    없었다(코드 리뷰 5차).
+
     변이(실제로 확인): drawLeadtime 의 'rb.hidden=true' 를 지우면, min 을 옛 'el._o.n>40?4:1' 로 되돌리면 빨개진다.
     """
     src = HS.home_source()
     lead = J.fn(src, 'drawLeadtime')
     assert 'rb.hidden=true' in lead and 'ST.range=null;' in lead
     bar = J.fn(src, 'rangeBar')
-    assert 'const min=()=>Math.min(el._o.n>40?4:1,Math.max(1,el._b-el._a));' in bar
+    assert 'const min=()=>el._floor;' in bar
+    assert 'if(el._floor==null||o.a!==el._a||o.b!==el._b)el._floor=Math.min(N>40?4:1,Math.max(1,o.b-o.a));' in bar
 
 
-def test_overlapping_handles_pick_by_first_move():
-    """두 손잡이가 누름 면(44px) 안에서 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(월간 '3개월',
-    2026-12-06 코드 리뷰 4차). 겹치면 '?'로 두고 첫 움직임 방향으로 고른다.
+def test_overlapping_handles_pick_by_press_point():
+    """두 손잡이의 누름 면(44px)이 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(월간 '3개월',
+    2026-12-06 코드 리뷰 4차). 겹치면 누른 자리로 고른다 — 시작 왼쪽은 시작, 끝 오른쪽은 끝, 사이는 가까운 쪽. 거의 붙었을 때(8px 미만)만
+    첫 움직임 방향으로 고른다. 4차 때는 늘 방향으로 골라, 휴대폰 '1년'(사이 약 23px)에서 끝 손잡이를 왼쪽으로 끌면 시작이 움직여
+    구간을 좁힐 수 없었다(코드 리뷰 5차). 픽스처: 시작 100px·끝 123px(휴대폰 주간 1년), 붙은 두 손잡이 200·205px.
 
-    변이(실제로 확인): pointerdown 의 'h=\'?\'' 갈래를 지우면 빨개진다.
+    변이(실제로 확인): pickHandle 의 가까운 쪽 줄을 지워 사이에서도 '?'를 돌려주게 하면, 겹칠 때 pickHandle 을 부르지 않으면 빨개진다.
     """
-    bar = J.fn(HS.home_source(), 'rangeBar')
-    assert "if(n>1&&W*(el._b-el._a)/(n-1)<44)h='?';" in bar
+    src = HS.home_source()
+    bar = J.fn(src, 'rangeBar')
+    assert 'if(xb-xa<44) h=pickHandle(x,xa,xb);' in bar
     assert "if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }" in bar
+    out = J.node('\n'.join([J.fn(src, 'pickHandle'), 'process.stdout.write(JSON.stringify(['
+                            'pickHandle(90,100,123),pickHandle(104,100,123),pickHandle(121,100,123),pickHandle(130,100,123),'
+                            'pickHandle(202,200,205)]));']))
+    got = json.loads(out) if isinstance(out, str) else out
+    assert got == ['a', 'a', 'b', 'b', '?'], got

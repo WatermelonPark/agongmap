@@ -1625,6 +1625,7 @@ def main():
         r = supply_value_fail(name, D, tbl, since)
         if r:
             fails.append(r)
+    WARN.extend(permit_zone_warnings())
     _emit_warnings(WARN, SUMMARY)
     _gate(fails)
 
@@ -1640,6 +1641,34 @@ ADV_UNWATCHED = {
     'holidays': '공휴일 달력 — 배치가 실패해도 지난 목록을 유지하고, 연 단위로만 바뀐다',
     'aged30': '30년 넘은 아파트 — 배치가 받지 않는 시딩 자료다',
 }
+
+
+def permit_zone_warnings(src=None, today=None, days=30):
+    """토지거래허가구역 금색 테두리(홈 NATION_TILE.pz)의 지정 묶음 가운데 끝나는 날이 days 일 안에 드는 것을 알린다.
+
+    pz 는 손으로 고치는 목록이라, 연장·해제가 나도 아무도 고치지 않으면 끝나는 날 테두리가 조용히 사라진다(지정이 이어져도).
+    날짜가 지나서 생기는 일은 게이트가 아니라 감시 경고로 알린다는 규칙을 따른다(2026-12-06 코드 리뷰 5차). 목록을 못 읽으면 그것도 알린다."""
+    today = today or TODAY
+    try:
+        src = src if src is not None else HS.home_source()
+        m = re.search(r'pz:(\[.*?\])\};', src)
+        groups = json.loads(m.group(1)) if m else None
+    except Exception as e:      # 감시를 멈추지 않는다 — 알림 한 줄로 남긴다
+        return ['토지거래허가구역 목록(NATION_TILE.pz)을 읽지 못했다(%s)' % e]
+    if groups is None:
+        return ['토지거래허가구역 목록(NATION_TILE.pz)을 홈 스크립트에서 찾지 못했다']
+    out = []
+    for g in groups:
+        try:
+            end = datetime.date.fromisoformat(g['to'])
+        except (KeyError, TypeError, ValueError):
+            out.append('토지거래허가구역 묶음의 끝나는 날을 읽지 못했다: %r' % (g,))
+            continue
+        left = (end - today).days
+        if 0 <= left <= days:
+            out.append('토지거래허가구역 묶음(%s~%s, %d곳)이 %d일 뒤 끝난다 — 연장·해제 공고를 보고 home-app.js 의 pz 를 고칠 것'
+                       % (g.get('from'), g['to'], len(g.get('codes') or []) + len(g.get('pre') or []), left))
+    return out
 
 
 def _emit_warnings(warns, summary=None):
