@@ -41,16 +41,17 @@ def test_heal_does_not_throw_on_top_of_a_running_batch():
     """이미 도는 갱신이 있으면 던지지 않는다 — 대기 런은 그룹당 하나라 뒤에 던진 것이 앞 회차를 취소한다.
 
     세는 조회 자체가 실패해도(API 오류) 던지지 않는다 — 예전엔 '|| echo 0' 이라 실패가 '도는 것 없음'이 됐다(2026-12-06 코드 리뷰).
-    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강, 조회 실패 갈래를 옛 '|| echo 0' 으로 되돌리면 빨강.
+    한 번 더 물어보고도 못 세면 잡을 빨갛게 끝낸다 — 초록으로 끝나면 재시작을 못 한 것이 보이지 않았다(코드 리뷰 2차).
+    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강, 조회 실패 갈래를 옛 '|| echo 0' 으로 되돌리면 빨강, 못 세는 갈래를 exit 0 으로 바꾸면 빨강.
     """
     heal = _job(_code('watchdog.yml'), 'heal')
-    busy = heal.find('BUSY=$(gh run list --workflow update-cloud.yml')
+    busy = heal.find('count_busy() { gh run list --workflow update-cloud.yml')
     run = heal.find('gh workflow run update-cloud.yml')
     assert 0 <= busy < run, '도는 갱신을 세는 검사가 던지기 앞에 없다'
-    seg = heal[busy - 20:run]
-    assert re.search(r'if ! BUSY=\$\(gh run list [^\n]*\); then\n(?:.*\n)*?\s+exit 0', seg), '조회가 실패하면 그만둬야 한다'
+    seg = heal[busy:run]
+    assert "BUSY=$(count_busy) || { sleep 20; BUSY=$(count_busy); } || BUSY=''" in seg, '조회가 실패하면 한 번 더 묻고, 그래도 실패면 빈 값'
     assert '|| echo 0' not in heal
-    assert re.search(r'\*\[!0-9\]\*\)[^\n]*exit 0', seg), '숫자가 아니면 그만둬야 한다'
+    assert re.search(r"''\|\*\[!0-9\]\*\)[^\n]*exit 1;", seg), '못 세거나 숫자가 아니면 빨갛게 그만둬야 한다'
     assert re.search(r'if \[ "\$BUSY" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', seg), '도는 갱신이 있을 때 그만두지 않는다'
 
 

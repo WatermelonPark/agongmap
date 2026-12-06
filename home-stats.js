@@ -180,7 +180,7 @@ function initStats(){
   STATS_BOUND=true;
   // 기간 프리셋
   document.querySelectorAll('#period-seg button').forEach(b=>b.addEventListener('click',()=>{
-    ST.years=+b.dataset.y; ST.range=null;
+    ST.years=+b.dataset.y; ST.range=null; rbCancelLog('stat-range');
     document.querySelectorAll('#period-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
     drawStat();
   }));
@@ -272,9 +272,11 @@ function drawStat(){
   // 기간 필터
   let idx=parsed.map((p,i)=>i);
   const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
+  /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 주므로 끝은 pk, 시작은 그 해 1월 */
+  const isYr=p=>!/[.\/]/.test(p.label), kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i]), kHi=i=>pk(parsed[i]);
   if(ST.range&&NP>1){
     /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
-    const w=rangeIdx(NP,i=>pk(parsed[i]),ST.range);
+    const w=rangeIdx(NP,kLo,ST.range,kHi);
     if(w)idx=idx.filter(i=>i>=w[0]&&i<=w[1]); else ST.range=null;   // 겹치지 않으면 단추 규칙으로
   }
   if(!ST.range&&ST.years>0){
@@ -300,8 +302,7 @@ function drawStat(){
     `※ ${D.note?D.note+'. ':''}가공 없는 원자료다.`;
   /* 범위 막대는 차트 라이브러리와 무관하다 — 그래프보다 먼저 그린다 */
   if(idx.length)rangeBar(rbEl,{n:NP,ys:all,yearAt:i=>String(parsed[i].y),a:idx[0],b:idx[idx.length-1],text:i=>_ymLong(parsed[i].label),
-    /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 줘, 그대로 두면 월간으로 옮길 때 시작 해의 1~11월이 빠졌다 */
-    set:(x,y)=>{ const yr=p=>!/[.\/]/.test(p.label); ST.range={from:yr(parsed[x])?parsed[x].y*12+1:pk(parsed[x]),to:pk(parsed[y])}; },
+    set:(x,y)=>{ ST.range={from:kLo(x),to:kHi(y)}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
   if(needChart(()=>drawStat())){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
@@ -1287,7 +1288,10 @@ function renderTrPeriods(k,have){
     '<button type="button" class="'+(!TRR[k]&&TRPE[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
     +p[0]+'</button>').join('');
 }
+/* 키로 손잡이를 옮긴 뒤 0.8초 안에 기간 단추를 누르면, 기다리던 '직접' 기록이 단추 기록 뒤에 남았다(2026-12-06 코드 리뷰 2차) */
+function rbCancelLog(id){ const el=document.getElementById(id); if(el)clearTimeout(el._kt); }
 function trSetPeriod(k,i){
+  rbCancelLog(k+'-range');
   TRP[k]=i; TRR[k]=null; drawTrendChart(k);
   track('stats_period',{section:k,period:TREND[k].periods[i][0]});
 }
@@ -1299,11 +1303,14 @@ const TR_COL={ma:'#c0392b',je:'#6c4ab6',wo:'#1f8a70'};
    띠의 선은 매매 변동률을 쌓은 것(누적) — 주간 변동률 그대로는 잔물결뿐이라 어디가 오른 때고 내린 때인지 보이지 않는다.
    기간 단추를 누르면 손잡이가 그 자리로 가고, 손잡이를 끌면 단추 불이 꺼진다(TRR). 손잡이는 role=slider 라 ← → 로도 움직인다. */
 /* 고른 구간 {from,to}가 가리키는 [시작, 끝] 칸. key(i)는 i번째 시점의 비교 값(주간·월간은 시점 글자, 기본통계는 해×12+달).
+   시점 하나가 기간을 덮으면(연간 = 그 해 1~12월) key 는 그 시작, keyEnd 는 끝 — 구간과 조금이라도 겹치는 해는 넣는다. 예전엔 끝 하나로만
+   견줘, 월간에서 2015.06~2020.03 을 고르고 연간으로 바꾸면 2020년이 빠졌다(2026-12-06 코드 리뷰 2차).
    자료와 두 시점 이상 겹치지 않으면 null — 부른 쪽이 고른 구간을 지우고 기간 단추 규칙으로 돌아간다. 예전엔 겹치지 않아도
    맨 앞 두 시점을 돌려줘, 2013~2016 을 고른 채 시군구(2023~)로 바꾸면 엉뚱한 첫 두 주만 그렸다(2026-12-06 코드 리뷰). */
-function rangeIdx(N,key,r){
+function rangeIdx(N,key,r,keyEnd){
+  const end=keyEnd||key;
   let a=0,b=N-1;
-  while(a<N&&key(a)<r.from)a++;
+  while(a<N&&end(a)<r.from)a++;
   while(b>=0&&key(b)>r.to)b--;
   return b-a>=1?[a,b]:null;
 }
@@ -1360,6 +1367,7 @@ function rangeBar(el,o){
     if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
     return true; };
   el.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
     const t=e.target.closest('[data-h]'); if(!t)return;
     el._drag={h:t.dataset.h,i0:idxAt(e.clientX),a:el._a,b:el._b}; el._moved=false;
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
@@ -1373,7 +1381,7 @@ function rangeBar(el,o){
     else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
   });
   const end=()=>{ if(!el._drag)return; el._drag=null; el._o.draw(); if(el._moved)el._o.done(); };
-  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;
     const n=el._o.n, big=Math.max(1,Math.round(n/20));

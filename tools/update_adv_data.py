@@ -1081,9 +1081,10 @@ def fetch_weekly_sido_history():
             if k is not None:
                 need[k] = cid_of[k]
         # 지역마다 따로 본다 — 개수로만 보면 시도 몇 곳이 빠져도 통과해, 붙인 수백 주가 그 칸만 영구히 비었다(2026-12-06 코드 리뷰).
-        # 전남광주는 통합 마디가 없어도 두 조각이 다 있으면 된다(rone_sido_value 가 가중평균한다).
-        miss = [n for n in WEEKLY_REGIONS if rone_sido_key(cid_of, n) is None
-                and not (n == _GJ_NEW and all(rone_sido_key(cid_of, g) is not None for g in _GJ_OLD))]
+        # 전남광주는 두 조각(광주·전남)이 늘 있어야 한다 — 통합 전 주에는 조각만 있어(rone_sido_value 가 가중평균) 한 조각이라도 빠지면
+        # 통합 마디가 있어도 옛 주 칸이 모두 빈다(2026-12-06 코드 리뷰 2차). 통합 마디 자체는 없어도 된다.
+        miss = [n for n in WEEKLY_REGIONS if n != _GJ_NEW and rone_sido_key(cid_of, n) is None]
+        miss += [g for g in _GJ_OLD if rone_sido_key(cid_of, g) is None]
         if miss:
             raise RuntimeError('R-ONE %s: 시도 마디를 못 찾았다(%s)' % (tbl, ', '.join(miss)))
         m = {}

@@ -392,12 +392,14 @@ def test_period_button_kst_quarter_and_stale_sgg_file():
     재현한 실제 상태(전수리뷰 H2 overflow 세 건): 보이는 '3년'을 눌러도 '전체'로 바뀜(have 150 < 156), 기기 시간대로 분기를 셈,
     옛 파일이 새 주 행을 되돌림. 픽스처: 주간 150행, 고정 시각 2030-12-31T15:30Z, 최신 2031-01-13 대 옛 파일 2031-01-06.
 
-    변이(실제로 확인): renderTrPeriods 의 되돌림 조건을 옛 `cur[1]>have` 로, occFut 를 기기 시간대(getFullYear·getMonth)로,
-    ensureSggHist 의 날짜 비교를 빼면 빨개진다(③은 node 가 TZ=UTC 일 때 ②와 함께).
+    변이(실제로 확인): renderTrPeriods 의 되돌림 조건을 늘 참(`if(true)`)으로, occFut 를 기기 시간대(getFullYear·getMonth)로,
+    ensureSggHist 의 날짜 비교를 빼면 빨개진다(③은 node 가 TZ=UTC 일 때 ②와 함께). 옛 `cur[1]>have` 조건은 이제 '전체'가 감춰져
+    되돌아갈 칸이 고른 칸 자신이라 결과가 같다(2026-12-06 코드 리뷰 2차에서 확인).
     """
     got = JS.node(_stats_js(r"""
 ADV.weekly={rows:Array.from({length:150},(_,i)=>({p:'w'+i}))};
-TRP.week=2; renderTrPeriods('week'); OUT.kept=TRP.week;
+TRP.week=1; renderTrPeriods('week'); OUT.kept1=TRPE.week;
+TRP.week=2; renderTrPeriods('week'); OUT.kept=TRPE.week;   // 실제로 켜지는 칸(TRP 는 renderTrPeriods 가 덮지 않는다)
 OUT.has3y=document.getElementById('week-period').innerHTML.indexOf('3년')>=0;
 const RD=Date; Date.now=()=>RD.UTC(2030,11,31,15,30);
 OUT.fut=[occFut('2031Q1'), occFut('2031Q2'), occFut('2030Q4')];
@@ -407,7 +409,7 @@ globalThis.fetch=()=>Promise.resolve({ok:true,json:()=>({ADV:{weekly:{sgg:{codes
 await ensureSggHist();
 OUT.wk=ADV.weekly.sgg.rows.map(r=>r.p); OUT.mo=ADV.monthly.sgg.rows.length;
 """))
-    assert got['kept'] == 2 and got['has3y'], got
+    assert got['kept'] == 2 and got['kept1'] == 1 and got['has3y'], got
     assert got['fut'] == [False, True, False], got['fut']
     assert got['wk'] == ['2031-01-13'] and got['mo'] == 2, got
 

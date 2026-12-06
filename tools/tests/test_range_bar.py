@@ -10,6 +10,7 @@
   - rangeIdx 의 'key(a)<r.from' 을 '<=' 로 바꾸면 시작 시점이 한 칸 밀려 빨개지고, 'b-a>=1?[a,b]:null' 을 늘 [a,b] 로
     돌려주게 하면(겹치지 않는 구간도 맨 앞 두 칸을 그린다, 2026-12-06 코드 리뷰) 빨개진다.
   - trSetPeriod 에서 TRR[k]=null 을 지우면(단추를 눌러도 직접 고른 구간이 남는다) 빨개진다.
+  - rangeIdx 의 'const end=keyEnd||key' 를 'const end=key' 로 바꾸면(연간 계열이 해 전체를 덮지 않는다) 빨개진다.
   - app.css .rb-h 의 width:44px 를 24px 로 줄이면 빨개진다.
 """
 import io
@@ -121,7 +122,8 @@ def test_basic_stats_drag_and_size_pivot_rules():
     assert 'maintainAspectRatio:false,animation:false' in d
     size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
     assert 'ST.range=null;' in size
-    assert 'parsed[x].y*12+1' in d, '연간 시점의 시작은 그 해 1월'
+    assert 'kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i])' in d, '연간 시점의 시작은 그 해 1월'
+    assert 'rangeIdx(NP,kLo,ST.range,kHi)' in d and 'ST.range={from:kLo(x),to:kHi(y)}' in d
 
 
 def test_handle_events_are_counted_only_when_the_range_moves():
@@ -132,3 +134,27 @@ def test_handle_events_are_counted_only_when_the_range_moves():
     bar = J.fn(HS.home_source(), 'rangeBar')
     assert 'if(el._moved)el._o.done();' in bar
     assert 'el._kt=setTimeout(()=>el._o.done(),800)' in bar and 'el._o.done();\n    const hd' not in bar
+    # 끌기가 남으면 기본통계 표가 멈춘다 — 주 단추만 받고, 포인터를 놓쳐도 끝낸다(코드 리뷰 2차)
+    assert "if(e.button!==0)return;" in bar and "addEventListener('lostpointercapture',end)" in bar
+    # 기간 단추는 기다리던 키 기록을 지운다
+    src = HS.home_source()
+    assert "rbCancelLog(k+'-range');" in J.fn(src, 'trSetPeriod')
+    assert "ST.range=null; rbCancelLog('stat-range');" in src
+
+
+def test_annual_years_count_when_the_range_touches_them():
+    """연간 계열(해=1~12월)은 고른 구간과 조금이라도 겹치는 해를 넣는다 — 월간에서 2015.06~2020.03 을 고르고 연간으로 바꾸면
+    2015~2020 이 나와야 한다. 예전엔 끝 달(해×12+12)로만 견줘 2020년이 빠졌다(2026-12-06 코드 리뷰 2차).
+
+    변이(실제로 확인): rangeIdx 의 'const end=keyEnd||key' 를 'const end=key' 로 바꾸면 빨개진다.
+    """
+    src = HS.home_source()
+    ys = list(range(2013, 2023))
+    lo = 'i=>%s[i]*12+1' % json.dumps(ys)
+    hi = 'i=>%s[i]*12+12' % json.dumps(ys)
+    got = _run(src, 'rangeIdx(%d,%s,{from:2015*12+6,to:2020*12+3},%s)' % (len(ys), lo, hi))
+    assert [ys[got[0]], ys[got[1]]] == [2015, 2020], got
+    # 연간에서 고른 2016~2018 은 월간으로 가도 해 전체(1월~12월)
+    mo = [y * 12 + m for y in range(2015, 2020) for m in range(1, 13)]
+    got = _run(src, 'rangeIdx(%d,i=>%s[i],{from:2016*12+1,to:2018*12+12})' % (len(mo), json.dumps(mo)))
+    assert [mo[got[0]], mo[got[1]]] == [2016 * 12 + 1, 2018 * 12 + 12], got

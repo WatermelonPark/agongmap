@@ -124,9 +124,11 @@ def test_region_filter_that_is_ignored_stops_the_run(monkeypatch):
 
 def test_backfill_stops_when_a_region_is_missing_or_empty(monkeypatch):
     """시도 마디를 하나라도 못 찾거나 한 지역이 빈손이면 멈춘다 — 개수로만 보던 검사는 몇 곳이 빠져도 통과해, 붙인 수백 주가
-    그 칸만 영구히 비었다(2026-12-06 코드 리뷰). 전남광주는 통합 마디가 없어도 두 조각이 다 있으면 된다.
+    그 칸만 영구히 비었다(2026-12-06 코드 리뷰). 전남광주는 통합 마디가 없어도 되지만 두 조각은 늘 있어야 한다 — 통합 전 주에는
+    조각만 있어, 통합 마디가 있어도 조각 하나가 빠지면 옛 주 칸이 빈다(코드 리뷰 2차).
 
-    변이(실제로 확인): miss 검사를 지우면 첫 경우가, 'if not got' 검사를 지우면 둘째 경우가 빨개진다.
+    변이(실제로 확인): miss 검사를 지우면 첫 경우가, 'if not got' 검사를 지우면 둘째 경우가, 조각 검사 줄(miss += …)을 지우면
+    셋째 경우가 빨개진다.
     """
     import pytest
     base = {n: 100 + i for i, n in enumerate(U.WEEKLY_REGIONS) if n not in ('지방', '전남광주')}
@@ -148,4 +150,9 @@ def test_backfill_stops_when_a_region_is_missing_or_empty(monkeypatch):
     monkeypatch.setattr(U, '_rone_recent_rows', recent_of(base))
     monkeypatch.setattr(U, '_rone_cls_rows', lambda tbl, cid, cycle='WK': [] if cid == base['세종'] else rows(tbl, cid))
     with pytest.raises(RuntimeError, match='세종'):
+        U.fetch_weekly_sido_history()
+    monkeypatch.setattr(U, '_rone_cls_rows', rows)
+    half = dict(base); half['전남광주'] = 301; half.pop('전남광주>광주')
+    monkeypatch.setattr(U, '_rone_recent_rows', recent_of(half))
+    with pytest.raises(RuntimeError, match='광주'):
         U.fetch_weekly_sido_history()
