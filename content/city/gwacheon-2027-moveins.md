@@ -15,8 +15,6 @@ key:
     value: "{{v:moveins3:과천+안양+의왕}}"
 city:
   - 과천
-  - 안양
-  - 의왕
 topic: moveins
 sources:
   - 한국부동산원 입주예정물량정보
