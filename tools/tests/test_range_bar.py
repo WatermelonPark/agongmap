@@ -282,7 +282,8 @@ def test_handles_follow_the_move_and_the_bar_reports_its_real_limits():
     assert "if(!raf&&(typeof Chart!=='undefined'||!el._drag))raf=requestAnimationFrame(()=>{ raf=0; if(!el.hidden)el._o.draw(); });" in bar, '키 이동은 늘 그리고, 숨은 막대는 그리지 않는다(코드 리뷰 12차)'
     pos = J.fn(src, 'rbPos')
     assert "['.rb-hb',b,'끝',Math.min(N-1,a+F),N-1]" in pos and "hd.setAttribute('aria-valuemin',lo)" in pos
-    assert "if(k==='week'&&n>52)return" in J.fn(src, 'drawTrendChart')
+    tr = J.fn(src, 'drawTrendChart')   # 주간 눈금은 해를 넘기면 '연.월' — 수(n>52)로 가르면 1년 보기(52주)가 '월/일'로 남았다(20차)
+    assert "if(k==='week'&&spansYear)return" in tr and 'String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4)' in tr
     css = _read('app.css')
     assert '.rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--brand)}' in css
 

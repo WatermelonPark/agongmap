@@ -1506,6 +1506,7 @@ function drawTrendChart(k){
   if(n&&Array.isArray(rows[n-1].wo))dsets.push(
     {label:'월세',data:rows.map(r=>(r.wo||[])[ri]),borderColor:TR_COL.wo,fill:false,borderDash:[5,3],
       borderWidth:1.5,pointRadius:n>40?0:3,pointHoverRadius:5,tension:.18,spanGaps:true});
+  const spansYear=n>1&&String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4);
   const chart=mkChart(T.chart,{type:'line',
     data:{labels:rows.map(r=>T.lab(r.p)),datasets:dsets},
     options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
@@ -1516,7 +1517,7 @@ function drawTrendChart(k){
           maxTicksLimit:Math.max(8,Math.ceil(n/5)),font:{size:11},
           /* 축은 짧게(04-06), 정확한 날짜는 툴팁이 책임진다 */
           callback:function(v){const l=this.getLabelForValue(v);/* 주간 눈금 '월/일'은 한 해를 넘기면 어느 해인지 알 수 없다 — 그때는 '연.월' */
-            if(k==='week'&&n>52)return l.replace(/^(\d+)\.(\d+)\.\d+$/,'$1.$2');
+            if(k==='week'&&spansYear)return l.replace(/^(\d+)\.(\d+)\.\d+$/,'$1.$2');   // 수가 아니라 해를 넘기는지로(1년 보기 52주도 넘긴다, 20차)
             return T.tick?T.tick(l):l;}}},
         y:{grid:{color:c=>c.tick.value===0?INK:GRID,lineWidth:c=>c.tick.value===0?1.2:1},
           ticks:{callback:v=>String(+Number(v).toFixed(3)),maxTicksLimit:6,padding:2,font:{size:11}},title:{display:false}}}}});

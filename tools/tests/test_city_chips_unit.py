@@ -241,7 +241,7 @@ def test_prefixed_city_shows_its_short_name_beside_the_sido_tag():
     assert MC.shown_name('경기 광주') == '광주' and MC.shown_name('수원') == '수원' and MC.shown_name('부천 원미구') == '부천 원미구'
     src = open(MC.__file__, encoding='utf-8').read()
     assert "'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name'])," in src
-    assert "near = [{'name': shown_name(r['name'])" in src
+    assert "near = [{'name': r['name'], 'href'" in src, '가까운 도시 줄은 시도 꼬리표가 없어 이름 그대로다(20차)'
 
 
 def test_prefixed_city_chip_without_whole_post_drops_the_prefix():
@@ -278,3 +278,21 @@ def test_zone_report_cards_drop_the_prefix_but_hub_cards_keep_it():
     z, h = MC.card(meta, True), MC.card(meta)
     assert '<span class="kc-chip">광주</span>' in z and '<span class="kc-chip">경기 광주</span>' in h
     assert 'data-city="경기 광주"' in z and 'data-city="경기 광주"' in h
+
+
+def test_city_units_follow_the_root_and_the_file():
+    """도시 단위 표는 부른 root 의 파일을 읽고, 파일이 바뀌면 다시 읽는다 — 처음 한 번만 저장소 것을 읽어 두면 다른 root·다시 쓴
+    파일에서 군이 '…시'로 섰다(2026-12-07 코드 리뷰 20차). 픽스처: 임시 root 에 무안 '군' 하나, 고친 뒤 '시'.
+
+    변이(실제로 확인): _city_units 의 열쇠를 경로만으로(수정 시각 없이) 되돌리면 빨개진다.
+    """
+    import json, os, tempfile, time
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, 'tools', 'data'))
+    p = os.path.join(d, 'tools', 'data', 'city_moveins.json')
+    json.dump({'cities': {'무안': {'unit': '군'}}}, open(p, 'w', encoding='utf-8'))
+    assert MC._city_units(d) == {'무안': '군'}
+    json.dump({'cities': {'무안': {'unit': '시'}}}, open(p, 'w', encoding='utf-8'))
+    t = time.time() + 5
+    os.utime(p, (t, t))
+    assert MC._city_units(d) == {'무안': '시'}

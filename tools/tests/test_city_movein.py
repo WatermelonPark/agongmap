@@ -453,6 +453,7 @@ def test_twin_city_takes_the_ambiguous_abbreviated_address():
     assert not C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within, twin=True)
     assert C.in_city('광주시 광산구 신가동 1', '광주', within, twin=True)
     assert C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within=('경기도', '경기'), plain=True, area=True), '경기 청약홈 행(19차)'
+    assert C.in_city('광주 탄벌동 1', '광주', within=('경기도', '경기'), plain=True, area=True), '청약홈 행은 맨이름도(20차)'
     assert C.in_city('대구시 신서혁신도시 A-1블록', '대구')
 
 

@@ -979,17 +979,20 @@ def whole_label(c, units=None):
     return c.rpartition(' ')[2] + (units.get(c) or '시')
 
 
-_UNITS = None
+_UNITS = {}
 
 
-def _city_units():
-    """{도시 이름: '시'|'군'} — tools/data/city_moveins.json 의 unit. 파일이 없으면 빈 표."""
-    global _UNITS
-    if _UNITS is None:
-        p = os.path.join(ROOT, 'tools', 'data', 'city_moveins.json')
-        d = json.load(io.open(p, encoding='utf-8')) if os.path.exists(p) else {}
-        _UNITS = {k: v.get('unit') for k, v in (d.get('cities') or {}).items() if v.get('unit') in ('시', '군')}
-    return _UNITS
+def _city_units(root=ROOT):
+    """{도시 이름: '시'|'군'} — <root>/tools/data/city_moveins.json 의 unit. 파일이 없으면 빈 표.
+
+    경로와 파일 수정 시각으로 기억한다 — 처음 한 번만 저장소 것을 읽어 두면 다른 root 로 부르거나 같은 실행에서 파일을 다시
+    쓴 뒤에도 옛 단위를 썼다(코드 리뷰 20차)."""
+    p = os.path.join(root, 'tools', 'data', 'city_moveins.json')
+    key = (p, os.path.getmtime(p) if os.path.exists(p) else None)
+    if key not in _UNITS:
+        d = json.load(io.open(p, encoding='utf-8')) if key[1] is not None else {}
+        _UNITS[key] = {k: v.get('unit') for k, v in (d.get('cities') or {}).items() if v.get('unit') in ('시', '군')}
+    return _UNITS[key]
 
 
 def city_groups(metas):
@@ -1354,7 +1357,8 @@ def place_block(meta, board):
         return ''
     year = me['rows'][0]['y']
     group = [r for r in board if (r['sido'] if me['sido'] else (not r['sido'] and r['zone'] == me['zone'])) and r['rows'][0]['pct'] is not None]
-    near = [{'name': shown_name(r['name']), 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
+    # 가까운 도시 줄은 시도 꼬리표 없이 이름과 첫해 숫자만 적는다 — 앞말을 떼면 '경기 광주'가 광주광역시로 읽혔다(코드 리뷰 20차)
+    near = [{'name': r['name'], 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
             for r in near_rows(me, board)]
     return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (shown_name(me['name']), me['rows'][0]['pct']),
                          [(shown_name(r['name']), r['rows'][0]['pct']) for r in group], near, year)

@@ -33,6 +33,10 @@ def test_heal_restarts_the_batch_on_the_same_condition_as_the_mail():
     cond = re.search(r'    if: (.*)', heal).group(1)
     assert cond == re.search(r'    if: (.*)', notify).group(1), cond
     assert "github.event_name == 'schedule'" in cond and 'failure()' not in cond, cond
+    # 마지막 판정만 본다 — recheck 가 시간 초과로 빨개진 뒤 recheck2 가 통과하면 다시 시작하지 않는다(2026-12-07 코드 리뷰 20차).
+    # 변이(실제로 확인): 옛 'needs.recheck.result == 'failure' || …' 로 되돌리면 빨개진다.
+    assert "(needs.recheck2.result == 'skipped' && needs.recheck.result == 'failure')" in cond, cond
+    assert "(needs.recheck.result == 'failure' ||" not in cond, cond
     assert re.search(r'    permissions:\n      actions: write', heal), 'actions: write 가 없으면 던지지 못한다'
     assert 'gh workflow run update-cloud.yml --ref main' in heal
 

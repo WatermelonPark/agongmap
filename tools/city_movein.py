@@ -271,7 +271,9 @@ def _in_city_head(t, city, within, plain, twin, area):
         # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'는 광역시 단지다(2026-12-06 코드 리뷰 4차)
         if short_owner(second) == 'metro' and second.endswith('구'):
             return False
-        if area or not _is_metro(city):
+        if area:
+            return True     # 청약홈 행은 시도가 정해져 맨이름('광주 탄벌동 …')도 이 시다 — 광역시 쪽 area 와 같이(20차)
+        if not _is_metro(city):
             return t[0] != city or short_owner(second) == 'twin'   # 맨이름은 읍·면이 붙을 때만(17차)
         return {'twin': True, 'metro': False}.get(short_owner(second))      # 전국 표: 같은 이름 광역시와 가른다(19차)
     names = [city + x for x in _SUFFIX]
