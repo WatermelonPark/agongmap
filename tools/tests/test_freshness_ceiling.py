@@ -270,7 +270,20 @@ def test_permit_zone_end_within_a_month_warns():
     w = C.permit_zone_warnings(src, datetime.date(2027, 1, 10))
     assert len(w) == 1 and '10일 전' in w[0] and '시점의 지도부터' in w[0], w
     assert C.permit_zone_warnings(src, datetime.date(2027, 3, 1)) == []
-    assert '찾지 못했다' in C.permit_zone_warnings('const X=1;', datetime.date(2026, 12, 6))[0]
+    assert '못했다' in C.permit_zone_warnings('const X=1;', datetime.date(2026, 12, 6))[0], '목록을 못 읽어도 감시를 멈추지 않고 알린다'
     main_src = open(C.__file__, encoding='utf-8').read()
     body = main_src[main_src.index('\ndef main('):]
     assert 'WARN.extend(permit_zone_warnings())' in body[:body.index('\ndef ', 5)]
+
+
+def test_permit_zone_warning_reads_the_list_with_the_generator_parser():
+    """감시는 지정 목록을 생성기와 같은 파서(make_weekly_page.nation_tile)로 읽는다 — 따로 정규식으로 읽으면 한쪽만 깨질 수 있다
+    (같은 대상을 재는 코드는 한 벌, 2026-12-06 코드 리뷰 12차). 픽스처는 실제 홈 소스다.
+
+    변이(실제로 확인): permit_zone_warnings 에 옛 정규식 읽기를 되살리면 빨개진다.
+    """
+    import inspect
+    body = inspect.getsource(C.permit_zone_warnings)
+    assert "MW.nation_tile(src).get('pz')" in body and 're.search' not in body
+    import make_weekly_page as MW
+    assert MW.nation_tile().get('pz'), '실제 홈 소스에 지정 목록이 있다'

@@ -229,3 +229,16 @@ def test_prefixed_city_chip_sorts_by_its_shown_name():
              _post('d', '구리', ['구리'])]
     rows = dict(MC.city_groups(metas))
     assert rows['경기'] == ['고양', '광명', '경기 광주', '구리'], rows['경기']
+
+
+def test_prefixed_city_shows_its_short_name_beside_the_sido_tag():
+    """비교표·가까운 도시처럼 시도 꼬리표가 바로 옆에 붙는 자리는 앞말 붙은 시를 '광주'로 적는다 — '경기 광주 경기'로 겹치고 허브 칩
+    ('광주시')과도 갈렸다(2026-12-06 코드 리뷰 12차). 거르는 값·글 제목에서 이름 떼기는 원래 이름 그대로다. 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): 비교표 행의 'name': shown_name(r['name']) 을 r['name'] 으로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    assert MC.shown_name('경기 광주') == '광주' and MC.shown_name('수원') == '수원' and MC.shown_name('부천 원미구') == '부천 원미구'
+    src = open(MC.__file__, encoding='utf-8').read()
+    assert "'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name'])," in src
+    assert "near = [{'name': shown_name(r['name'])" in src

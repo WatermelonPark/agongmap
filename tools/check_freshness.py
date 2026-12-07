@@ -1650,10 +1650,9 @@ def permit_zone_warnings(src=None, today=None, days=30):
     날짜가 지나서 생기는 일은 게이트가 아니라 감시 경고로 알린다는 규칙을 따른다(2026-12-06 코드 리뷰 5차). 목록을 못 읽으면 그것도 알린다."""
     today = today or TODAY
     try:
-        src = src if src is not None else HS.home_source()
-        m = re.search(r'pz:(\[.*?\])\};', src)
-        groups = json.loads(m.group(1)) if m else None
-    except Exception as e:      # 감시를 멈추지 않는다 — 알림 한 줄로 남긴다
+        # 생성기와 같은 파서로 읽는다(make_weekly_page.nation_tile) — 같은 목록을 두 방식으로 읽으면 한쪽만 깨질 수 있다(코드 리뷰 12차)
+        groups = MW.nation_tile(src).get('pz')
+    except (Exception, SystemExit) as e:      # 감시를 멈추지 않는다 — 알림 한 줄로 남긴다(nation_tile 은 못 찾으면 SystemExit)
         return ['토지거래허가구역 목록(NATION_TILE.pz)을 읽지 못했다(%s)' % e]
     if groups is None:
         return ['토지거래허가구역 목록(NATION_TILE.pz)을 홈 스크립트에서 찾지 못했다']

@@ -278,9 +278,25 @@ def test_handles_follow_the_move_and_the_bar_reports_its_real_limits():
     bar = J.fn(src, 'rangeBar')
     assert 'set(Math.min(d.a+(i-d.i0),d.b-M),d.b)' in bar and 'set(d.a,Math.max(d.b+(i-d.i0),d.a+M))' in bar
     assert "window.removeEventListener('pointerup',wEnd);" in bar and '{once:true}' not in bar
-    assert "if(!raf&&typeof Chart!=='undefined')raf=" in bar
+    assert "if(!raf&&(typeof Chart!=='undefined'||!el._drag))raf=requestAnimationFrame(()=>{ raf=0; if(!el.hidden)el._o.draw(); });" in bar, '키 이동은 늘 그리고, 숨은 막대는 그리지 않는다(코드 리뷰 12차)'
     pos = J.fn(src, 'rbPos')
     assert "['.rb-hb',b,'끝',Math.min(N-1,a+F),N-1]" in pos and "hd.setAttribute('aria-valuemin',lo)" in pos
     assert "if(k==='week'&&n>52)return" in J.fn(src, 'drawTrendChart')
     css = _read('app.css')
     assert '.rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--brand)}' in css
+
+
+def test_hiding_the_bar_aborts_the_drag_completely():
+    """막대를 감추는 쪽(리드타임·규모별)은 끌기를 끊는 함수(_abort)를 부른다 — 끌기만 지우면 기다리던 프레임 그리기가 옛 데이터셋의
+    drawStat 을 불러 STATS['리드타임'](없음)을 읽다 멈췄고 창의 귀도 남았다(2026-12-06 코드 리뷰 12차). 배선 시험이라 픽스처는 실제 소스다.
+
+    변이(실제로 확인): _abort 의 cancelAnimationFrame 을 지우면, drawLeadtime 이 _abort 를 부르지 않으면 빨개진다.
+    """
+    src = HS.home_source()
+    bar = J.fn(src, 'rangeBar')
+    ab = bar[bar.index('el._abort=()=>'):]
+    ab = ab[:ab.index('};') + 2]
+    assert 'cancelAnimationFrame(raf)' in ab and "window.removeEventListener('pointerup',wEnd)" in ab and 'clearTimeout(el._kt)' in ab
+    assert 'if(rb._abort)rb._abort();' in J.fn(src, 'drawLeadtime')
+    d = J.fn(src, 'drawStat')
+    assert 'if(rbEl._abort)rbEl._abort();' in d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]

@@ -947,6 +947,12 @@ def city_head(c):
     return c if prefixed_city(c) else c.split(' ')[0]
 
 
+def shown_name(c):
+    """화면에 적는 도시 이름 — 앞말 붙은 시는 앞말을 뗀다('경기 광주' → '광주'). 시도 꼬리표가 바로 옆에 붙는 자리(비교표·가까운
+    도시)에서 '경기 광주 경기'로 겹치고 허브 칩('광주시')과도 갈렸다(2026-12-06 코드 리뷰 12차). 거르는 값·주소는 이름 그대로 둔다."""
+    return c.rpartition(' ')[2] if prefixed_city(c) else c
+
+
 def shown_head(c):
     """칩 줄 세우기에 쓰는 시 이름 — city_head 와 같되 앞말 붙은 시는 화면에 보이는 이름('경기 광주' → '광주')."""
     h = city_head(c)
@@ -1345,10 +1351,10 @@ def place_block(meta, board):
         return ''
     year = me['rows'][0]['y']
     group = [r for r in board if (r['sido'] if me['sido'] else (not r['sido'] and r['zone'] == me['zone'])) and r['rows'][0]['pct'] is not None]
-    near = [{'name': r['name'], 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
+    near = [{'name': shown_name(r['name']), 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
             for r in near_rows(me, board)]
-    return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (me['name'], me['rows'][0]['pct']),
-                         [(r['name'], r['rows'][0]['pct']) for r in group], near, year)
+    return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (shown_name(me['name']), me['rows'][0]['pct']),
+                         [(shown_name(r['name']), r['rows'][0]['pct']) for r in group], near, year)
 
 
 def _wide(body_html):
@@ -1476,7 +1482,7 @@ def city_index(posts_meta, data):
     for r in board:
         p = r['rows'][0]['pct']
         by.setdefault(r['zone'], []).append((p is None, p or 0, r['name'], {
-            'name': r['name'], 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name']),
+            'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name']),
             'years': r['rows'], 'date': r['date']}))
     groups = [(SZ.disp(z), [x[3] for x in sorted(by[z], key=lambda x: x[:3])]) for z in SZ.DISPLAY_ORDER if z in by]
     notes = ['해마다 입주 ÷ 한 해 적정물량입니다. 시·군은 공개된 입주 예정 목록과 인구로 잡은 적정물량, 시도는 착공 추정과 시도 리포트의 적정물량으로 '

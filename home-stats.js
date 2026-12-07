@@ -258,7 +258,7 @@ function chartFailNote(key){
 function drawStat(){
   const rbEl=document.getElementById('stat-range');
   if(ST.ds==='규모별'){
-    if(rbEl){ rbEl.hidden=true; rbEl._drag=null; }   // 규모별은 표뿐이다 — 기간은 단추로만
+    if(rbEl){ rbEl.hidden=true; if(rbEl._abort)rbEl._abort(); else rbEl._drag=null; }   // 규모별은 표뿐이다 — 기간은 단추로만
     rbCancelLog('stat-range');   // 키로 옮긴 직후 바꿔도 '직접' 기록이 남지 않게(drawLeadtime 과 같은 처리, 코드 리뷰 9차)
     /* 직접 고른 구간은 규모별 표가 쓰지 않는다 — 지우고 단추 불을 ST.years 에 맞춘다. 예전엔 단추가 다 꺼진 채 표는 옛 단추 값으로
        잘려 있었다(2026-12-06 코드 리뷰) */
@@ -470,7 +470,7 @@ function leadPeak(a){ let b=-1; a.forEach((v,i)=>{ if(v!=null&&(b<0||v>a[b]))b=i
 function drawLeadtime(){
   /* 리드타임은 기간 단추도 범위 막대도 없다 — 앞 데이터셋의 막대가 남으면 끌 때 drawStat 이 STATS['리드타임'](없음)을 읽다
      멈췄다(2026-12-06 코드 리뷰 3차) */
-  const rb=document.getElementById('stat-range'); if(rb){ rb.hidden=true; rb._drag=null; clearTimeout(rb._kt); }
+  const rb=document.getElementById('stat-range'); if(rb){ rb.hidden=true; if(rb._abort)rb._abort(); else rb._drag=null; clearTimeout(rb._kt); }
   ST.range=null;
   const L=LEADTIME, pOld=leadPeak(L.old), pNew=leadPeak(L.new);
   document.getElementById('stat-tbl').classList.remove('szpivot');
@@ -1392,9 +1392,10 @@ function rangeBar(el,o){
     x=Math.max(0,Math.min(x,n-1-M)); y=Math.max(x+M,Math.min(y,n-1));
     if(x===el._a&&y===el._b)return false;
     el._moved=true; rbPos(el,x,y); el._o.set(x,y);
-    /* 그래프 라이브러리를 기다리는 동안은 프레임마다 그리지 않는다 — 그릴 때마다 기다림이 하나씩 쌓여, 도착하면 수십 번 연달아
-       표까지 새로 지었다(코드 리뷰 11차). 끌기가 끝나면 end 가 한 번 그린다. */
-    if(!raf&&typeof Chart!=='undefined')raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
+    /* 끄는 동안 그래프 라이브러리를 기다리는 중이면 프레임마다 그리지 않는다 — 그릴 때마다 기다림이 하나씩 쌓여, 도착하면 수십 번
+       연달아 표까지 새로 지었다(코드 리뷰 11차). 끌기가 끝나면 end 가 한 번 그린다. 키로 옮길 때는 end 가 없으니 늘 그린다 — 라이브러리
+       없이도 표는 돌아야 한다(#53, 코드 리뷰 12차). 막대가 숨었으면(데이터셋을 바꿨으면) 그리지 않는다. */
+    if(!raf&&(typeof Chart!=='undefined'||!el._drag))raf=requestAnimationFrame(()=>{ raf=0; if(!el.hidden)el._o.draw(); });
     return true; };
   el.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
@@ -1437,6 +1438,10 @@ function rangeBar(el,o){
     if(raf){ cancelAnimationFrame(raf); raf=0; }
     if(el._moved){ el._o.draw(); el._o.done(); } };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
+  /* 막대를 감추는 쪽(리드타임·규모별)이 부르는 끊기 — 끌기·기다리던 프레임 그리기·창의 귀·키 기록을 모두 치운다. 끌기만 지우면 남은
+     프레임이 옛 데이터셋의 drawStat 을 불러 STATS['리드타임'](없음)을 읽다 멈췄다(2026-12-06 코드 리뷰 12차). */
+  el._abort=()=>{ el._drag=null; if(raf){ cancelAnimationFrame(raf); raf=0; }
+    window.removeEventListener('pointerup',wEnd); window.removeEventListener('pointercancel',wEnd); clearTimeout(el._kt); };
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;
     const n=el._o.n, big=Math.max(1,Math.round(n/20));
