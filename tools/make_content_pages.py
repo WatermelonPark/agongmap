@@ -1038,20 +1038,20 @@ def whole_city_names(metas):
     return out
 
 
-def _chip_label(c, names, whole=frozenset()):
+def _chip_label(c, names, whole=frozenset(), units=None):
     """지역 칩 글자 — 바로 앞에 그 시의 칩이 있는 구는 구 이름만('부천' 다음의 '원미구'). 거르는 값(data-city)은 이름 그대로다.
 
     도시 전체 편의 칩(whole_city_names)은 '대구시'·'세종시'·'수원시'로 쓴다(2026-11-19 대표 — 광역시도 행정 명칭
     '대구광역시' 대신 짧게). 그 시의 구 칩('수성구')은 구 글이 있을 때만 서고 시 칩 바로 뒤에 붙는다(city_groups 정렬)."""
     if c in whole and not is_gu_chip(c):
-        return whole_label(c)
+        return whole_label(c, units)   # units 를 받으면 그 자료의 시·군으로(다른 root·자료로 구울 때, 코드 리뷰 24차)
     if prefixed_city(c):
         return shown_name(c)   # 시도 줄 안이라 앞말을 뗀다 — '경기' 줄에 '경기 광주'로 겹쳤다(코드 리뷰 16차). data-city 는 이름 그대로
     head, _, rest = c.partition(' ')
     return rest if rest and head in names and not rest.endswith('전체') else c
 
 
-def city_chips(metas, total_label='글'):
+def city_chips(metas, total_label='글', units=None):
     """'지역으로 찾기' — 첫 줄은 '전체'와 시도 단추, 시도를 누르면 그 시도의 도시 칩 줄이 그 아래에 열린다(FILTER_JS).
 
     휴대폰에서 시도별 도시 칩을 모두 펼친 벽이 한 화면을 넘어, 섹션 목록 첫 화면에 글이 한 편도 보이지 않았다(2026-11-19 대표 지적
@@ -1079,7 +1079,7 @@ def city_chips(metas, total_label='글'):
         rows.append('<div class="cf-g" data-sido="%s"><em>%s</em><span class="cf-c">%s</span></div>' % (
             html.escape(sido), html.escape(sido), ''.join(
                 '<button type="button" class="rchip" data-city="%s">%s</button>'
-                % (html.escape(c), html.escape(_chip_label(c, names, whole))) for c in cities)))
+                % (html.escape(c), html.escape(_chip_label(c, names, whole, units))) for c in cities)))
     # 거른 수 줄은 거를 때만 보인다(hidden) — 전체일 때는 '전체' 칩이 이미 편수를 말한다.
     return ('<nav class="cityf" aria-label="지역으로 찾기"><div class="cf-s">%s</div>%s</nav><p class="cf-n" hidden>%s %d편</p>'
             % (''.join(head), ''.join(rows), html.escape(total_label), len(metas)))

@@ -296,3 +296,13 @@ def test_city_units_follow_the_root_and_the_file():
     t = time.time() + 5
     os.utime(p, (t, t))
     assert MC._city_units(d) == {'무안': '시'}
+
+
+def test_chip_labels_can_take_the_units_of_the_data_being_built():
+    """칩 글자의 시·군은 넘겨받은 자료(units)로 정할 수 있다 — 늘 저장소 파일만 읽어 다른 root·자료로 구우면 그 자료와 어긋났다
+    (2026-12-07 코드 리뷰 24차). 픽스처: 칠곡을 '군'으로 적은 자료.
+
+    변이(실제로 확인): _chip_label 이 units 를 whole_label 에 넘기지 않으면 빨개진다.
+    """
+    assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '군'}) == '칠곡군'
+    assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '시'}) == '칠곡시'
