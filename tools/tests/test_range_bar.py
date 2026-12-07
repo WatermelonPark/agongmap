@@ -186,11 +186,12 @@ def test_leadtime_hides_the_bar_and_narrow_presets_keep_their_width():
     최소 폭은 구간이 손잡이 밖에서 바뀔 때만 정한다 — 움직일 때마다 지금 폭으로 다시 재면 한 번 넓힌 뒤 단추 폭으로 돌아갈 수
     없었다(코드 리뷰 5차).
 
-    변이(실제로 확인): drawLeadtime 의 'rb.hidden=true' 를 지우면, min 을 옛 'el._o.n>40?4:1' 로 되돌리면 빨개진다.
+    변이(실제로 확인): drawLeadtime 의 'rb.hidden=true' 를 지우면, min 을 옛 'el._o.n>40?4:1' 로 되돌리면, drawLeadtime 에
+    'ST.range=null;' 을 되살리면(고른 기간이 지워지던 것, 코드 리뷰 18차) 빨개진다.
     """
     src = HS.home_source()
     lead = J.fn(src, 'drawLeadtime')
-    assert 'rb.hidden=true' in lead and 'ST.range=null;' in lead
+    assert 'rb.hidden=true' in lead and 'ST.range=null' not in lead   # 고른 구간은 리드타임을 다녀와도 남는다(18차)
     bar = J.fn(src, 'rangeBar')
     assert 'const min=()=>el._floor;' in bar
     assert 'if(el._floor==null||o.a!==el._a||o.b!==el._b)el._floor=Math.min(N>40?4:1,Math.max(1,o.b-o.a));' in bar

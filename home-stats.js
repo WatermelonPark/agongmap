@@ -476,7 +476,8 @@ function drawLeadtime(){
   /* 리드타임은 기간 단추도 범위 막대도 없다 — 앞 데이터셋의 막대가 남으면 끌 때 drawStat 이 STATS['리드타임'](없음)을 읽다
      멈췄다(2026-12-06 코드 리뷰 3차) */
   const rb=document.getElementById('stat-range'); if(rb){ rb.hidden=true; if(rb._abort)rb._abort(); else rb._drag=null; clearTimeout(rb._kt); }
-  ST.range=null;
+  /* 고른 구간(ST.range)은 지우지 않는다 — 막대를 감추고 끊는 것으로 멈춤은 막혔고, 지우면 리드타임을 보고 돌아올 때 고른 기간이
+     단추 기간으로 바뀌었다(2026-12-07 코드 리뷰 18차). 다음 데이터셋과 겹치지 않으면 drawStat 이 버린다. */
   const L=LEADTIME, pOld=leadPeak(L.old), pNew=leadPeak(L.new);
   document.getElementById('stat-tbl').classList.remove('szpivot');
   document.getElementById('sec-basicmain').classList.add('single');

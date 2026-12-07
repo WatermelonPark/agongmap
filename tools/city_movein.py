@@ -202,11 +202,41 @@ def _is_metro(city):
     return (city + '광역시') in U.BUBBLE_SHORT
 
 
-def in_city(addr, city, within=None, plain=False):
+def _merged_heads(city):
+    """주소 첫 낱말이 통합 시도 이름이고 둘째가 구면 이 도시인가 — 통합된 옛 광역시(광주)만. 통합 시도의 구는 옛 광역시의
+    구뿐이다(전남에는 구가 없다). 정본은 merge_regions.SRC·DST_FULL."""
+    import merge_regions as MR
+    return (MR.DST_FULL,) if city in MR.SRC and _is_metro(city) else ()
+
+
+def has_twin(raw, city, within):
+    """같은 이름의 다른 시도 시가 있는가(광주광역시 ↔ 경기도 광주시) — 캐시의 전국 입주예정물량정보에 '<다른 시도> <이름>시' 주소가
+    있으면. 손 목록 없이 원천에서 본다(2026-12-07 코드 리뷰 18차)."""
+    if within is None:
+        return False
+    for r in raw.get('occ') or ():
+        t = (r.get('주소') or '').split()[:2]
+        if len(t) > 1 and t[1] in (city + '시', city + '군') and t[0] not in within:
+            return True
+    return False
+
+
+def in_city(addr, city, within=None, plain=False, twin=False):
     """주소의 앞 두 낱말 가운데 하나가 그 도시인가. 글자 포함으로 보면 '해운대구'가 '대구'에 걸린다(10-16 대구 편 실측:
     부산 해운대구 단지 924세대가 대구로 들어왔다). within(시도 이름들)을 주면 둘째 낱말에서 맞은 도시는 첫 낱말이 그 시도일
     때만 받는다 — '경기도 광주시'가 광주(광주광역시)로 들어오지 않게(전수리뷰 BL2-15). 첫 낱말이 곧 도시('광주광역시')면 받는다."""
-    t = (addr or '').split()[:2]
+    hit = _in_city_head((addr or '').split()[:2], city, within, plain, twin)
+    if hit is None:
+        # 첫 두 낱말로 못 정하면 괄호 안 주소로 본다 — '광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동)'은 특구 이름이
+        # 앞에 와서 광주 목록에서 빠졌다(18차)
+        m = re.search(r'\(([^()]+)\)', addr or '')
+        hit = bool(m) and bool(_in_city_head(m.group(1).split()[:2], city, within, plain, twin))
+    return hit
+
+
+def _in_city_head(t, city, within, plain, twin):
+    """in_city 의 몸통 — 앞 두 낱말 t 로 판정한다. 받으면 True, 이 도시 꼴이 아니면 None(괄호 주소를 더 볼 수 있다), 이 도시
+    꼴이지만 거르면 False."""
     names = [city + x for x in _SUFFIX]
     # 읍·면이 시 이름 바로 뒤에 오면 광역시 단지가 아니다 — 광역시의 읍·면은 늘 군(달성군·기장군 등) 아래에 있다
     eupmyeon = len(t) > 1 and bool(re.fullmatch(r'[가-힣]+[읍면]', t[1]))
@@ -225,23 +255,36 @@ def in_city(addr, city, within=None, plain=False):
         # 같은 광역시 단지가 빠져(17차) 읍·면만 거른다. 광역시 여부는 시도 이름 정본에서 본다.
         if eupmyeon and t[0] in (city, city + '시') and _is_metro(city):
             return False
+        # 같은 이름의 다른 시도 시가 있으면(twin, has_twin) 줄임 꼴은 구·군이 붙을 때만 광역시 몫이다 — '광주시 탄벌동 …'(경기 광주
+        # 청약홈 실측)은 앞말로 가른 쪽이 받는다. 쌍둥이가 없으면 받는다('대구시 신서혁신도시 …', 17차)(18차)
+        if twin and t[0] in (city, city + '시') and _is_metro(city) and not (
+                len(t) > 1 and re.fullmatch(r'[가-힣]+[구군]', t[1]) and not t[1].endswith('지구')):
+            return False
         return True
+    if not plain and len(t) > 1 and t[0] in _merged_heads(city):
+        return bool(re.fullmatch(r'[가-힣]+구', t[1])) and not t[1].endswith('지구')
     if len(t) > 1 and t[1] in names:
         return within is None or t[0] in within
-    return False
+    return None
 
 
 def within_of(raw):
     """캐시(raw)의 시도 키로 주소 첫 낱말이 될 수 있는 이름들(전체·짧은 이름). 키가 없으면 None(거르지 않는다)."""
+    import merge_regions as MR
     sido = raw.get('sido')
-    return (full_names(sido) + source_names(sido)) if sido else None
+    if not sido:
+        return None
+    return full_names(sido) + source_names(sido) + ((MR.DST_FULL,) if sido == MR.DST else ())
 
 
 def gu_of(addr, city):
-    t = (addr or '').split()
-    for i, w in enumerate(t[:2]):
-        if w in [city + x for x in _SUFFIX] and i + 1 < len(t) and re.fullmatch(r'[가-힣]+[구군]', t[i + 1]):
-            return t[i + 1]
+    m = re.search(r'\(([^()]+)\)', addr or '')
+    for a in (addr, m.group(1) if m else None):     # 괄호 안 주소도 본다(특구 이름이 앞에 오는 공고, 18차)
+        t = (a or '').split()
+        heads = [city + x for x in _SUFFIX] + list(_merged_heads(city))
+        for i, w in enumerate(t[:2]):
+            if w in heads and i + 1 < len(t) and re.fullmatch(r'[가-힣]+[구군]', t[i + 1]):
+                return t[i + 1]
     return ''
 
 
@@ -360,15 +403,16 @@ def merge(raw, city, start):
     plain = bool(head)
     if plain and within is not None and head not in within:
         raise KeyError('%s — 앞말 %s 이(가) 이 캐시의 시도(%s)가 아니다' % (label, head, raw.get('sido')))
-    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain) and (r.get('입주예정월') or '') >= start]
-    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain)),
+    twin = not plain and _is_metro(city) and has_twin(raw, city, within)
+    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain, twin) and (r.get('입주예정월') or '') >= start]
+    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain, twin)),
                 key=lambda c: (c.get('RCRIT_PBLANC_DE') or '', c.get('HOUSE_NM') or '', c.get('TOT_SUPLY_HSHLDCO') or ''))
     rows = [dict(ym=r['입주예정월'], name=r['아파트명'], gu=gu_of(r['주소'], city), addr=r['주소'],
                  n=int(r['세대수'] or 0), kind=r['사업유형'], src='입주예정물량정보', note='') for r in occ]
     # 청약홈 주소의 '구' 는 부동산원 목록에 나온 구일 때만 구다. gu_of 는 '…구' 로 끝나는 낱말을 모두 구로 읽어 '성남낙생지구'·
     # '고덕국제화계획지구' 같은 택지지구 이름을 구로 세웠다(11-20 성남 2029년 '성남낙생지구' 933세대가 구 칸에 섰다). 끝 글자로 거르면
     # 용인 '수지구' 가 빠지므로, 구 목록을 손으로 적지 않고 그 도시 부동산원 행의 구에서 센다.
-    known_gu = {gu_of(r.get('주소'), city) for r in raw['occ'] if in_city(r.get('주소'), city, within, plain)} - {''}
+    known_gu = {gu_of(r.get('주소'), city) for r in raw['occ'] if in_city(r.get('주소'), city, within, plain, twin)} - {''}
 
     def ch_gu(addr):
         g = gu_of(addr, city)

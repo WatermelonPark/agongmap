@@ -407,3 +407,40 @@ def test_metro_abbreviated_address_needs_a_gu_or_gun():
     assert C.in_city('대구시 달성군 다사읍 1', '대구')
     assert C.in_city('광주광역시 북구 운암동 1', '광주')
     assert C.in_city('이천시 부발읍 아미리 1', '이천')
+
+
+def test_merged_sido_and_parenthesized_addresses_count_for_their_city():
+    """통합 뒤 원천은 '전남광주통합특별시 북구 …'·'전남광주통합특별시 진도군 …'으로 적고, 첨단3지구는 '광주연구개발특구 … (광주광역시
+    북구 월출동)'처럼 특구 이름이 앞에 온다 — 첫 두 낱말만 보던 판정이 광주·진도 목록에서 이 공고들을 뺐다(전남광주 캐시 실측:
+    올 뉴 챔피언스시티 1차 3,216세대·첨단3지구 A6 638세대, 2026-12-07 코드 리뷰 18차). 괄호가 장성군이면 광주가 아니다.
+    픽스처는 전남광주 캐시 청약홈 주소 그대로다.
+
+    변이(실제로 확인): within_of 의 DST_FULL 을 빼면(진도), in_city 의 _merged_heads 갈래를 지우면(북구), 괄호 주소 갈래를
+    지우면(첨단3지구) 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    assert C.in_city('전남광주통합특별시 북구 임동 100-1 일원', '광주', within)
+    assert C.in_city('전남광주통합특별시 진도군 진도읍 교동리 618번지 일원', '진도', within)
+    assert not C.in_city('전남광주통합특별시 진도군 진도읍 교동리 618번지 일원', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A6블록(전남광주통합특별시 북구 월출동) ', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', within)
+    assert not C.in_city('광주연구개발특구 첨단3지구 A8블록(전라남도 장성군 진원면) ', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A8블록(전라남도 장성군 진원면) ', '장성', within)
+    assert C.gu_of('전남광주통합특별시 북구 임동 100-1 일원', '광주') == '북구'
+    assert C.gu_of('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주') == '북구'
+
+
+def test_twin_city_takes_the_ambiguous_abbreviated_address():
+    """같은 이름의 다른 시도 시가 있으면(경기도 광주시) '광주시 <동>' 줄임 주소는 그 시 몫이다 — 광역시 쪽도 받아 같은 세대가 두
+    도시에 세어질 수 있었다(경기 캐시 청약홈 실측 '광주시 탄벌동 532-2번지 일원', 2026-12-07 코드 리뷰 18차). 쌍둥이는 캐시의
+    전국 입주 표에 '<다른 시도> 광주시' 주소가 있는지로 본다(전남광주 캐시에 5행). 쌍둥이가 없는 대구는 줄임 꼴을 받는다.
+
+    변이(실제로 확인): in_city 의 twin 갈래를 지우면, has_twin 이 늘 False 를 돌려주면 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    raw = {'sido': '전남광주', 'occ': [{'주소': '경기도 광주시 오포읍 1'}]}
+    assert C.has_twin(raw, '광주', within) and not C.has_twin(raw, '대구', within)
+    assert not C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within, twin=True)
+    assert C.in_city('광주시 광산구 신가동 1', '광주', within, twin=True)
+    assert C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within=('경기도', '경기'), plain=True)
+    assert C.in_city('대구시 신서혁신도시 A-1블록', '대구')
