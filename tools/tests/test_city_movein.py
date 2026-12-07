@@ -381,7 +381,8 @@ def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
     import make_city_moveins as MCM
     assert C.in_city('광주시 오포읍 신현리 1', '광주', plain=True)
     assert not C.in_city('광주시 광산구 신가동 1', '광주', plain=True)
-    assert C.in_city('광주시 태전지구 1블록', '광주', plain=True), "'…지구'는 택지지구 이름이지 구가 아니다(코드 리뷰 9차)"
+    assert C.in_city('광주시 태전지구 1블록', '광주', plain=True, area=True), \
+        "'…지구'는 택지지구 이름이지 구가 아니다(코드 리뷰 9차) — 경기 청약홈 행은 시도가 정해져 받는다(19차)"
     assert C.in_city('경기도 광주시 오포읍 1', '광주', within=('경기도', '경기'), plain=True)
     names = MCM.sgg_names()
     assert not MCM.collectable('경기', names)
@@ -390,18 +391,27 @@ def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
 
 
 def test_metro_abbreviated_address_needs_a_gu_or_gun():
-    """광역시를 '<이름>시'로 줄여 적은 주소는 구·군이 붙을 때만 광역시 몫이다 — '광주시 오포읍 …'(경기 광주 단지)이 광주광역시에도
-    들어가 같은 세대가 두 도시에 세어졌다(2026-12-07 코드 리뷰 15차, 앞말로 가른 쪽 규칙의 거울). 광역시의 군(달성군)과 광역시
-    전체 이름, 광역시가 아닌 도시의 '<이름>시 <읍>'은 그대로 받는다. 픽스처는 입주예정물량정보 주소 꼴이다.
+    """같은 이름의 광역시와 다른 시도 시(광주 ↔ 경기 광주)가 있을 때, 전국 표(입주예정물량정보) 행의 줄임 주소('광주시 X')는
+    둘째 낱말로 가른다 — 구·군은 광역시, 읍·면은 다른 시도 시, 동·택지지구는 정하지 않는다(괄호 주소로 정하거나 넣지 않고
+    알린다). '광주시 오포읍 …'이 두 도시에 함께 세어지던 것(15차)의 거울 규칙이다. 쌍둥이가 없는 광역시(대구)는 줄임 주소를
+    그대로 받는다 — 읍·면까지 거르면 '대구시 다사읍 …'이 빠졌다(19차). 청약홈 행(area)은 공급 지역으로 시도가 정해져 줄임
+    주소도 그 캐시의 도시다 — '광주 첨단3지구 …'가 광주에서 빠지던 것(19차). 픽스처는 입주예정물량정보·청약홈 주소 꼴이다.
 
-    변이(실제로 확인): in_city 의 거울 규칙 줄(if eupmyeon and … _is_metro(city))을 지우면, 15차의 '구·군만 받기'로 되돌리면,
-    plain 의 맨이름 받기([city] if eupmyeon)를 지우면 빨개진다. 원천(입주예정물량정보 703행, 2026-12-07)에는 광역시를 줄여 적은
-    주소가 한 건도 없어 지금 숫자는 바뀌지 않는다 — 원천이 꼴을 바꿀 때를 막는 규칙이다.
+    변이(실제로 확인): 광역시 갈래의 'and twin and not area' 에서 twin 을 빼면(대구 다사읍), area 를 빼면(첨단3지구),
+    short_owner 의 읍·면 갈래를 지우면 빨개진다. 원천(입주예정물량정보 703행, 2026-12-07)에는 광역시를 줄여 적은 주소가 한 건도
+    없어 지금 숫자는 바뀌지 않는다 — 원천이 꼴을 바꿀 때를 막는 규칙이다.
     """
-    assert not C.in_city('광주시 오포읍 신현리 1', '광주')
-    assert not C.in_city('광주 오포읍 신현리 1', '광주'), '맨이름도 같은 거울 규칙(17차)'
+    assert not C.in_city('광주시 오포읍 신현리 1', '광주', twin=True)
+    assert not C.in_city('광주 오포읍 신현리 1', '광주', twin=True), '맨이름도 같은 규칙(17차)'
     assert C.in_city('광주 오포읍 신현리 1', '광주', plain=True), '그 행은 경기 광주가 받는다(17차)'
-    assert C.in_city('대구시 신서혁신도시 A-1블록', '대구'), '구·군이 없어도 읍·면이 아니면 광역시 몫(17차 — 원천 703행엔 이 꼴이 없다)'
+    assert C.in_city('대구시 신서혁신도시 A-1블록', '대구'), '쌍둥이가 없으면 받는다(17차)'
+    assert C.in_city('대구시 다사읍 1', '대구'), '쌍둥이가 없으면 읍·면도 받는다(19차)'
+    assert C.in_city('광주 첨단3지구 A7블록', '광주', twin=True, area=True), '청약홈 행은 시도가 정해져 있다(19차)'
+    assert not C.in_city('광주시 효천지구 1', '광주', twin=True) and not C.in_city('광주시 효천지구 1', '광주', plain=True), \
+        '전국 표의 동·택지지구 줄임 주소는 어느 쪽도 받지 않는다(19차)'
+    assert C.ambiguous_short('광주시 효천지구 1', '광주', False, True)
+    assert not C.ambiguous_short('광주시 효천지구 1블록(광주광역시 남구 행암동)', '광주', False, True)
+    assert C.in_city('광주시 효천지구 1블록(광주광역시 남구 행암동)', '광주', twin=True)
     assert C.in_city('광주시 첨단지구 1블록', '광주')
     assert C.in_city('광주시 광산구 신가동 1', '광주')
     assert C.in_city('대구시 달성군 다사읍 1', '대구')
@@ -442,5 +452,22 @@ def test_twin_city_takes_the_ambiguous_abbreviated_address():
     assert C.has_twin(raw, '광주', within) and not C.has_twin(raw, '대구', within)
     assert not C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within, twin=True)
     assert C.in_city('광주시 광산구 신가동 1', '광주', within, twin=True)
-    assert C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within=('경기도', '경기'), plain=True)
+    assert C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within=('경기도', '경기'), plain=True, area=True), '경기 청약홈 행(19차)'
     assert C.in_city('대구시 신서혁신도시 A-1블록', '대구')
+
+
+def test_merged_metro_population_is_the_sum_of_its_gu_rows():
+    """통합 뒤 KOSIS 주민등록인구에는 '광주광역시' 줄이 없다 — 광역시를 '<이름>시' 줄로 내려 찾으면 '광주시'(경기 광주, 40만)를
+    골라 적정물량이 3.5배 작아졌다(2026-12-07 코드 리뷰 19차). 통합된 옛 광역시는 통합 시도 아래 구 줄의 합이다(전남에는 구가
+    없다). 픽스처: 전남광주 캐시 인구 표의 꼴(통합 시도 12, 구 12210~12330, 경기 광주시 41610, 목포시 12110).
+
+    변이(실제로 확인): population_row 의 광역시 갈래(elif _is_metro(name))를 지우면 빨개진다.
+    """
+    pop = [{'C1': '12', 'C1_NM': '전남광주통합특별시', 'DT': '3154398', 'PRD_DE': '202609'},
+           {'C1': '12110', 'C1_NM': '목포시', 'DT': '198797', 'PRD_DE': '202609'},
+           {'C1': '12210', 'C1_NM': '동구', 'DT': '105222', 'PRD_DE': '202609'},
+           {'C1': '12300', 'C1_NM': '북구', 'DT': '416528', 'PRD_DE': '202609'},
+           {'C1': '41610', 'C1_NM': '광주시', 'DT': '401476', 'PRD_DE': '202609'}]
+    assert C.population_row({'pop': pop}, '광주') == (105222 + 416528, '202609', '광주광역시')
+    assert C.population_row({'pop': pop}, '경기 광주') == (401476, '202609', '광주시')
+    assert C.population_row({'pop': pop}, '목포') == (198797, '202609', '목포시')

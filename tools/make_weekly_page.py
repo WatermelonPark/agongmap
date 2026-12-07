@@ -258,7 +258,8 @@ def permit_in(at, zones=None):
     if not n:
         return None
     k = d[:n]
-    on = [z for z in zones if re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
+    on = [z for z in zones if isinstance(z.get('from'), str) and isinstance(z.get('to'), str)       # 날짜를 못 읽는 묶음은 건너뛴다(19차)
+          and re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:
         return None
     # codes 없이 pre 만 적은 묶음(서울 전역)도 받는다 — 홈 (z.codes||[]) 와 같이(코드 리뷰 16차)

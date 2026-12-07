@@ -501,7 +501,7 @@ function permitIn(at){
   const d=String(at==null?'':at).replace(/\D/g,''), n=d.length>=8?8:d.length>=6?6:0;
   if(!n)return null;
   const k=d.slice(0,n), cut=s=>s.replace(/\D/g,'').slice(0,n);
-  const on=(NATION_TILE.pz||[]).filter(z=>cut(z.from)<=k&&k<=cut(z.to));
+  const on=(NATION_TILE.pz||[]).filter(z=>typeof z.from==='string'&&typeof z.to==='string'&&cut(z.from)<=k&&k<=cut(z.to));   // 날짜를 못 읽는 묶음은 건너뛴다(감시가 알린다, 19차)
   if(!on.length)return null;
   return c=>on.some(z=>(z.codes||[]).indexOf(c)>=0||(z.pre||[]).some(p=>c.indexOf(p)===0));   // codes 없이 pre 만 적은 묶음도 받는다(코드 리뷰 16차)
 }

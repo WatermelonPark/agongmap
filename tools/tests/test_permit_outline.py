@@ -160,3 +160,20 @@ def test_group_with_only_a_prefix_does_not_break_the_map():
     f = MW.permit_in('2027-03', [{'from': '2027-01-01', 'to': '2027-12-31', 'pre': ['a7']}])
     assert f('a7020202') and not f('a80101')
     assert "(z.codes||[]).indexOf(c)" in HS.home_source()
+
+
+def test_group_with_an_unreadable_date_is_skipped_and_reported():
+    """from 을 빠뜨린 묶음은 지도·생성기가 건너뛰고 감시가 알린다 — 예전엔 cut(z.from)·z['from'] 에서 멈춰 홈 지도와 발행 배치가
+    함께 멈췄고 감시는 to 만 봐 조용했다(2026-12-07 코드 리뷰 19차). 픽스처: from 없는 묶음 하나와 정상 묶음 하나.
+
+    변이(실제로 확인): permit_in 의 isinstance 검사를 지우면(KeyError), 감시의 from 읽기를 지우면 빨개진다.
+    """
+    import datetime
+    import check_freshness as CF
+    zones = [{'to': '2027-12-31', 'codes': ['a1']}, {'from': '2027-01-01', 'to': '2027-12-31', 'codes': ['a2']}]
+    f = MW.permit_in('2027-03', zones)
+    assert f('a2') and not f('a1')
+    src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones)
+    w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
+    assert len(w) == 1 and 'from' in w[0], w
+    assert "typeof z.from==='string'&&typeof z.to==='string'" in HS.home_source()

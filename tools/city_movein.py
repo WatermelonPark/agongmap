@@ -209,6 +209,16 @@ def _merged_heads(city):
     return (MR.DST_FULL,) if city in MR.SRC and _is_metro(city) else ()
 
 
+def ambiguous_short(addr, city, plain, twin):
+    """전국 표 행의 줄임 주소가 같은 이름의 두 시 가운데 어느 쪽인지 정할 수 없는가(short_owner 가 None 이고 괄호 주소도 못 정함)."""
+    t = (addr or '').split()[:2]
+    pair = (plain or twin) and _is_metro(city)
+    if not pair or not t or t[0] not in (city, city + '시') or short_owner(t[1] if len(t) > 1 else '') is not None:
+        return False
+    m = re.search(r'\(([^()]+)\)', addr or '')
+    return not (m and _in_city_head(m.group(1).split()[:2], city, None, plain, twin, False) is not None)
+
+
 def has_twin(raw, city, within):
     """같은 이름의 다른 시도 시가 있는가(광주광역시 ↔ 경기도 광주시) — 캐시의 전국 입주예정물량정보에 '<다른 시도> <이름>시' 주소가
     있으면. 손 목록 없이 원천에서 본다(2026-12-07 코드 리뷰 18차)."""
@@ -221,48 +231,58 @@ def has_twin(raw, city, within):
     return False
 
 
-def in_city(addr, city, within=None, plain=False, twin=False):
+def in_city(addr, city, within=None, plain=False, twin=False, area=False):
     """주소의 앞 두 낱말 가운데 하나가 그 도시인가. 글자 포함으로 보면 '해운대구'가 '대구'에 걸린다(10-16 대구 편 실측:
     부산 해운대구 단지 924세대가 대구로 들어왔다). within(시도 이름들)을 주면 둘째 낱말에서 맞은 도시는 첫 낱말이 그 시도일
-    때만 받는다 — '경기도 광주시'가 광주(광주광역시)로 들어오지 않게(전수리뷰 BL2-15). 첫 낱말이 곧 도시('광주광역시')면 받는다."""
-    hit = _in_city_head((addr or '').split()[:2], city, within, plain, twin)
+    때만 받는다 — '경기도 광주시'가 광주(광주광역시)로 들어오지 않게(전수리뷰 BL2-15). 첫 낱말이 곧 도시('광주광역시')면 받는다.
+
+    area: 행의 시도가 이미 정해진 원천인가 — 청약홈 행은 공급 지역(SUBSCRPT_AREA_CODE_NM)으로 받아 캐시마다 그 시도 것뿐이다.
+    이때는 줄임 주소('광주시 …')도 이 캐시의 그 도시다. twin: 같은 이름의 다른 시도 시가 있는가(has_twin) — 전국 표(입주예정물량
+    정보) 행의 줄임 주소만 그때 가른다(줄임 주소 규칙은 short_owner, 2026-12-07 코드 리뷰 19차)."""
+    hit = _in_city_head((addr or '').split()[:2], city, within, plain, twin, area)
     if hit is None:
         # 첫 두 낱말로 못 정하면 괄호 안 주소로 본다 — '광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동)'은 특구 이름이
         # 앞에 와서 광주 목록에서 빠졌다(18차)
         m = re.search(r'\(([^()]+)\)', addr or '')
-        hit = bool(m) and bool(_in_city_head(m.group(1).split()[:2], city, within, plain, twin))
+        hit = bool(m) and bool(_in_city_head(m.group(1).split()[:2], city, within, plain, twin, area))
     return hit
 
 
-def _in_city_head(t, city, within, plain, twin):
-    """in_city 의 몸통 — 앞 두 낱말 t 로 판정한다. 받으면 True, 이 도시 꼴이 아니면 None(괄호 주소를 더 볼 수 있다), 이 도시
-    꼴이지만 거르면 False."""
-    names = [city + x for x in _SUFFIX]
-    # 읍·면이 시 이름 바로 뒤에 오면 광역시 단지가 아니다 — 광역시의 읍·면은 늘 군(달성군·기장군 등) 아래에 있다
-    eupmyeon = len(t) > 1 and bool(re.fullmatch(r'[가-힣]+[읍면]', t[1]))
+def short_owner(second):
+    """같은 이름의 광역시와 다른 시도 시가 함께 있을 때, 시도 없이 줄여 적은 주소('광주시 X …')의 주인 — 둘째 낱말 X 로 가른다.
+    'metro'(구·군 — 광역시의 구·군), 'twin'(읍·면 — 광역시의 읍·면은 늘 군 아래라 바로 오지 않는다), None(동·택지지구 등 —
+    어느 쪽인지 모른다. 괄호 주소로 정하거나 넣지 않고 알린다). '…지구'는 택지지구 이름이지 구가 아니다(코드 리뷰 9차)."""
+    if re.fullmatch(r'[가-힣]+[구군]', second or '') and not second.endswith('지구'):
+        return 'metro'
+    if re.fullmatch(r'[가-힣]+[읍면]', second or ''):
+        return 'twin'
+    return None
+
+
+def _in_city_head(t, city, within, plain, twin, area):
+    """in_city 의 몸통 — 앞 두 낱말 t 로 판정한다. 받으면 True, 이 도시 꼴이 아니거나 정할 수 없으면 None(괄호 주소를 더 볼 수
+    있다), 이 도시 꼴이지만 다른 시 몫이면 False."""
+    second = t[1] if len(t) > 1 else ''
     if plain:
-        # 앞말로 가른 시('경기 광주')다. 광역시 꼴과 맨이름은 같은 이름의 광역시이므로 받지 않는다 — 입주예정물량정보는 전국 표라
-        # 경기 캐시에도 '광주광역시 북구 …' 행이 있다. 시도 없이 시작하는 주소는 '광주시 …' 꼴만 받는다. 맨이름은 바로 뒤가 읍·면일
-        # 때만 받는다('광주 오포읍 …' — 광역시 쪽 거울 규칙이 내준 행, 코드 리뷰 17차).
-        names = [city + '시', city + '군'] + ([city] if eupmyeon else [])
+        # 앞말로 가른 시('경기 광주')다. 광역시 꼴('광주광역시')은 같은 이름의 광역시이므로 받지 않는다 — 입주예정물량정보는 전국
+        # 표라 경기 캐시에도 '광주광역시 북구 …' 행이 있다. 시도 없이 시작하는 주소는 '<이름>시·군'과 맨이름 꼴을 본다.
+        if not t or t[0] not in (city, city + '시', city + '군'):
+            return None if not (len(t) > 1 and t[1] in (city + '시', city + '군')) else (within is None or t[0] in within)
+        # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'는 광역시 단지다(2026-12-06 코드 리뷰 4차)
+        if short_owner(second) == 'metro' and second.endswith('구'):
+            return False
+        if area or not _is_metro(city):
+            return t[0] != city or short_owner(second) == 'twin'   # 맨이름은 읍·면이 붙을 때만(17차)
+        return {'twin': True, 'metro': False}.get(short_owner(second))      # 전국 표: 같은 이름 광역시와 가른다(19차)
+    names = [city + x for x in _SUFFIX]
     if t and t[0] in names:
-        # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 광주광역시 단지다(2026-12-06 코드 리뷰 4차).
-        # '태전지구'처럼 '지구'로 끝나는 택지지구 이름은 구가 아니다(코드 리뷰 9차).
-        if plain:
-            return not (len(t) > 1 and re.fullmatch(r'[가-힣]+구', t[1]) and not t[1].endswith('지구'))
-        # 거울 규칙: 광역시를 줄여 적은 주소('<이름>시'·맨이름) 바로 뒤가 읍·면이면 광역시 몫이 아니다 — '광주시 오포읍 …'은 경기 광주
-        # 단지인데 광주광역시에도 들어가 같은 세대가 두 도시에 세어졌다(코드 리뷰 15차). 구·군만 받게 좁히면 '대구시 신서혁신도시 …'
-        # 같은 광역시 단지가 빠져(17차) 읍·면만 거른다. 광역시 여부는 시도 이름 정본에서 본다.
-        if eupmyeon and t[0] in (city, city + '시') and _is_metro(city):
-            return False
-        # 같은 이름의 다른 시도 시가 있으면(twin, has_twin) 줄임 꼴은 구·군이 붙을 때만 광역시 몫이다 — '광주시 탄벌동 …'(경기 광주
-        # 청약홈 실측)은 앞말로 가른 쪽이 받는다. 쌍둥이가 없으면 받는다('대구시 신서혁신도시 …', 17차)(18차)
-        if twin and t[0] in (city, city + '시') and _is_metro(city) and not (
-                len(t) > 1 and re.fullmatch(r'[가-힣]+[구군]', t[1]) and not t[1].endswith('지구')):
-            return False
+        if t[0] in (city, city + '시') and _is_metro(city) and twin and not area:
+            # 전국 표의 줄임 주소는 같은 이름의 다른 시도 시가 있을 때만 가른다 — 없으면 '대구시 다사읍 …'도 대구 몫이다(19차)
+            return {'metro': True, 'twin': False}.get(short_owner(second))
         return True
     if not plain and len(t) > 1 and t[0] in _merged_heads(city):
-        return bool(re.fullmatch(r'[가-힣]+구', t[1])) and not t[1].endswith('지구')
+        # 통합 시도 이름 + 구는 옛 광역시다. 구가 아니면 정하지 않고 괄호 주소를 본다(19차)
+        return True if short_owner(second) == 'metro' and second.endswith('구') else None
     if len(t) > 1 and t[1] in names:
         return within is None or t[0] in within
     return None
@@ -405,7 +425,12 @@ def merge(raw, city, start):
         raise KeyError('%s — 앞말 %s 이(가) 이 캐시의 시도(%s)가 아니다' % (label, head, raw.get('sido')))
     twin = not plain and _is_metro(city) and has_twin(raw, city, within)
     occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain, twin) and (r.get('입주예정월') or '') >= start]
-    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain, twin)),
+    # 전국 표에서 어느 시인지 정할 수 없는 줄임 주소는 넣지 않고 알린다 — 조용히 한쪽에 넣으면 남의 세대가 된다(19차)
+    amb = [r.get('주소') for r in raw['occ'] if (r.get('입주예정월') or '') >= start and ambiguous_short(r.get('주소'), city, plain, twin)]
+    if amb:
+        print('WARN: %s — 어느 시인지 모르는 줄임 주소 %d건은 넣지 않았다: %s' % (label, len(amb), amb[:3]), file=sys.stderr)
+    # 청약홈 행은 공급 지역으로 받아 이 캐시의 시도 것뿐이다(area) — 줄임 주소도 이 도시다(19차)
+    ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain, twin, area=True)),
                 key=lambda c: (c.get('RCRIT_PBLANC_DE') or '', c.get('HOUSE_NM') or '', c.get('TOT_SUPLY_HSHLDCO') or ''))
     rows = [dict(ym=r['입주예정월'], name=r['아파트명'], gu=gu_of(r['주소'], city), addr=r['주소'],
                  n=int(r['세대수'] or 0), kind=r['사업유형'], src='입주예정물량정보', note='') for r in occ]
@@ -516,6 +541,17 @@ def population_row(raw, name):
     cands = (name, name + '특별시', name + '광역시', name + '특별자치시', name + '시', name + '군')
     if head:
         cands = (name + '시', name + '군')      # 앞말로 가른 시('경기 광주')는 같은 이름의 광역시 줄을 고르지 않는다
+    elif _is_metro(name):
+        # 광역시는 '<이름>시'·'<이름>군' 줄로 내려가지 않는다 — 통합 뒤 KOSIS 에 '광주광역시' 줄이 없어져 '광주시'(경기 광주,
+        # 40만)를 골랐다(2026-12-07 코드 리뷰 19차). 통합된 옛 광역시는 통합 시도 아래 구 줄의 합이다(전남에는 구가 없다).
+        cands = cands[:4]
+        merged = [x for x in raw['pop'] if (x.get('C1_NM') or '') in _merged_heads(name)]
+        if merged and not any(nm in rows for nm in cands):
+            code = str(merged[0].get('C1') or '')
+            gus = [x for x in raw['pop'] if str(x.get('C1') or '').startswith(code) and str(x.get('C1')) != code
+                   and short_owner(x.get('C1_NM') or '') == 'metro' and (x.get('C1_NM') or '').endswith('구')]
+            if gus:
+                return sum(int(float(x['DT'])) for x in gus), gus[0]['PRD_DE'], name + '광역시'
     for nm in cands:
         if nm in rows:
             if seen[nm] > 1:

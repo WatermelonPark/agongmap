@@ -1682,8 +1682,9 @@ def permit_zone_warnings(src=None, today=None, days=30):
     for g in groups:
         try:
             end = datetime.date.fromisoformat(g['to'])
+            datetime.date.fromisoformat(g['from'])     # 시작하는 날도 읽혀야 지도가 그 묶음을 그린다(못 읽으면 건너뛴다, 19차)
         except (KeyError, TypeError, ValueError):
-            out.append('토지거래허가구역 묶음의 끝나는 날을 읽지 못했다: %r' % (g,))
+            out.append('토지거래허가구역 묶음의 날짜(from·to)를 읽지 못했다 — 지도가 이 묶음을 건너뛴다: %r' % (g,))
             continue
         if _pz_continued(g, end, groups):
             continue    # 연장을 새 묶음으로 적었다 — 옛 묶음은 기록이라 날짜를 고치지 않는다(코드 리뷰 15차)
