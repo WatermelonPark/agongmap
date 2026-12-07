@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """단지 글 '위치' 그림(content/danji/img/<slug>-place.svg) — 사람이 돌린다(네트워크). 자료는 tools/data/place_specs.json.
 
-왜 우리가 그리나(2026-12-01 대표 결정): 글에는 우리가 그린 그림만 싣는다. 지도 자료는 OpenStreetMap(© OpenStreetMap 기여자, ODbL)이고 길·물·공원·
+왜 우리가 그리나(2026-12-01 대표 결정, 12-08 에 캡처도 허용으로 풀렸지만 위치 그림은 계속 쓴다): 사이트 색으로 그린 위치 그림이다. 지도 자료는 OpenStreetMap(© OpenStreetMap 기여자, ODbL)이고 길·물·공원·
 단지 경계·역·학교만 사이트 색으로 그린다. 화면에는 저작자 표기를 그림 밑에 적는다(content_blocks.place_map).
 
 그림에는 글자를 넣지 않는다. 이름표는 SVG 의 <metadata> 에 자리(너비·높이에 대한 비율)로 적어 두고 생성기가 HTML 로 얹는다 — SVG 글자는 휴대폰 폭에서
