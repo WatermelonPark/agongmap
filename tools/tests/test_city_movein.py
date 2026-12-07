@@ -489,13 +489,18 @@ def test_brackets_are_read_only_when_the_head_is_not_an_address():
     assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', C.within_of({'sido': '전남광주'}))
 
 
-def test_twin_is_seen_from_a_short_address_with_a_town():
-    """광역시 바로 아래에는 읍·면이 없다 — 전국 표에 '경기도 광주시 …' 전체 꼴이 없고 '광주시 곤지암읍 …' 줄임 꼴만 있어도 쌍둥이다.
-    못 보면 그 행을 광주광역시가 받아 경기 광주와 두 번 세어졌다(2026-12-07 코드 리뷰 22차). 픽스처: 줄임 꼴 한 행뿐인 전국 표.
+def test_twin_is_seen_from_the_population_table():
+    """쌍둥이는 전국 인구 표의 '<이름>시·군' 줄로도 본다 — 입주 표에 '경기도 광주시 …' 전체 꼴이 없으면 못 봐 '광주시 곤지암읍 …'을
+    광주광역시가 받았다(2026-12-07 코드 리뷰 22차). 줄임 주소 뒤 읍·면을 증거로 삼으면 '대구시 다사읍 …'(달성군)이 대구의 쌍둥이
+    증거가 되어 대구가 제 단지를 잃었다(23차). 픽스처: 전남광주 캐시 인구 표의 꼴(경기 광주시 41610 줄, 대구광역시 줄).
 
-    변이(실제로 확인): has_twin 의 읍·면 갈래를 지우면 빨개진다.
+    변이(실제로 확인): has_twin 의 인구 표 줄을 지우면(광주), 22차 읍·면 증거를 되살리면(대구) 빨개진다.
     """
     within = C.within_of({'sido': '전남광주'})
-    raw = {'sido': '전남광주', 'occ': [{'주소': '광주시 곤지암읍 1'}]}
+    pop = [{'C1': '41610', 'C1_NM': '광주시'}, {'C1': '22', 'C1_NM': '대구광역시'}]
+    raw = {'sido': '전남광주', 'occ': [{'주소': '광주시 곤지암읍 1'}], 'pop': pop}
     assert C.has_twin(raw, '광주', within)
-    assert not C.has_twin({'sido': '전남광주', 'occ': [{'주소': '광주광역시 북구 1'}]}, '광주', within)
+    rd = {'sido': '대구', 'occ': [{'주소': '대구시 다사읍 1'}, {'주소': '대구광역시 수성구 1'}], 'pop': pop}
+    wd = C.within_of({'sido': '대구'})
+    assert not C.has_twin(rd, '대구', wd)
+    assert C.in_city('대구시 다사읍 1', '대구', wd, False, C.has_twin(rd, '대구', wd))

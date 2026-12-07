@@ -228,11 +228,10 @@ def has_twin(raw, city, within):
         t = (r.get('주소') or '').split()[:2]
         if len(t) > 1 and t[1] in (city + '시', city + '군') and t[0] not in within:
             return True
-        # 광역시 바로 아래에는 읍·면이 없다 — '광주시 곤지암읍 …'처럼 줄임 주소 뒤가 읍·면인 행도 다른 시도 시가 있다는 증거다.
-        # 전체 꼴 행이 하나도 없으면 쌍둥이를 못 보고 그 행을 광역시가 받아, 경기 광주와 두 번 세어졌다(코드 리뷰 22차)
-        if len(t) > 1 and t[0] in (city, city + '시') and short_owner(t[1]) == 'twin':
-            return True
-    return False
+    # 전국 인구 표(KOSIS)에 '<이름>시·군' 줄이 있으면 같은 이름의 다른 시도 시다 — 광역시는 '<이름>광역시' 줄로 나오고, 통합된
+    # 광주는 통합 시도 아래 구 줄로 나온다. 입주 표에 전체 꼴 행이 하나도 없어도 쌍둥이를 본다(코드 리뷰 22차). 줄임 주소 뒤
+    # 읍·면을 증거로 삼으면 군이 있는 광역시('대구시 다사읍 …')가 제 단지를 잃었다(23차).
+    return any((x.get('C1_NM') or '') in (city + '시', city + '군') for x in raw.get('pop') or ())
 
 
 def in_city(addr, city, within=None, plain=False, twin=False, area=False):
