@@ -260,9 +260,8 @@ function drawStat(){
   if(ST.ds==='규모별'){
     if(rbEl){ rbEl.hidden=true; if(rbEl._abort)rbEl._abort(); else rbEl._drag=null; }   // 규모별은 표뿐이다 — 기간은 단추로만
     rbCancelLog('stat-range');   // 키로 옮긴 직후 바꿔도 '직접' 기록이 남지 않게(drawLeadtime 과 같은 처리, 코드 리뷰 9차)
-    /* 직접 고른 구간은 규모별 표가 쓰지 않는다 — 지우고 단추 불을 ST.years 에 맞춘다. 예전엔 단추가 다 꺼진 채 표는 옛 단추 값으로
-       잘려 있었다(2026-12-06 코드 리뷰) */
-    ST.range=null;
+    /* 직접 고른 구간은 규모별 표가 쓰지 않는다 — 단추 불을 ST.years 에 맞춘다. 예전엔 단추가 다 꺼진 채 표는 옛 단추 값으로
+       잘려 있었다(2026-12-06 코드 리뷰). 구간 자체는 지우지 않는다 — 규모별을 보고 돌아오면 고른 기간이 사라졌다(22차) */
     document.querySelectorAll('#period-seg button').forEach(x=>x.classList.toggle('on',+x.dataset.y===ST.years));
     if(!STATS['규모별']){ ensureSizeStats().then(drawStat).catch(()=>{}); return; }
     drawSizePivot();return;
@@ -275,19 +274,24 @@ function drawStat(){
   const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
   /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 주므로 끝은 pk, 시작은 그 해 1월 */
   const isYr=p=>!/[.\/]/.test(p.label), kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i]), kHi=i=>pk(parsed[i]);
-  if(ST.range&&NP<3)ST.range=null;   // 막대가 서지 않는 계열(세 시점 미만, rangeBar 와 같은 문턱) — 남겨 두면 단추가 모두 꺼진 채였다(코드 리뷰 7차·11차)
-  if(ST.range&&NP>1){
+  /* 이번 그리기에 쓰는 구간(rng) — 쓸 수 없으면 이번만 단추 규칙으로 그리고 ST.range 는 남긴다. 지우면 짧은 계열이나 겹치지 않는
+     계열을 한 번 보고 돌아올 때 고른 기간이 사라졌다(코드 리뷰 22차). 막대가 서지 않는 계열(세 시점 미만)은 단추 불을 켠다(7차·11차). */
+  let rng=NP<3?null:ST.range;
+  if(rng&&NP>1){
     /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
-    const w=rangeIdx(NP,kLo,ST.range,kHi);
-    if(w)idx=idx.filter(i=>i>=w[0]&&i<=w[1]); else ST.range=null;   // 겹치지 않으면 단추 규칙으로
+    const w=rangeIdx(NP,kLo,rng,kHi);
+    if(w)idx=idx.filter(i=>i>=w[0]&&i<=w[1]); else rng=null;   // 겹치지 않으면 이번은 단추 규칙으로
   }
-  if(!ST.range&&ST.years>0){
+  if(!rng&&ST.years>0){
     const last=parsed[parsed.length-1];
     const cutY=last.y-ST.years, cutM=last.m;
     idx=idx.filter(i=>parsed[i].y>cutY||(parsed[i].y===cutY&&parsed[i].m>=cutM));
   }
-  document.querySelectorAll('#period-seg button').forEach(x=>x.classList.toggle('on',!ST.range&&+x.dataset.y===ST.years));
+  document.querySelectorAll('#period-seg button').forEach(x=>x.classList.toggle('on',!rng&&+x.dataset.y===ST.years));
   const labels=idx.map(i=>parsed[i].label);
+  // 기간 줄은 그래프 라이브러리와 무관하다 — 기다리기 전에 적는다(못 받으면 막대와 글이 어긋났다, 코드 리뷰 22차)
+  document.getElementById('prange').innerHTML=labels.length?
+    `<b>${_ymLong(labels[0])}</b> ~ <b>${_ymLong(labels[labels.length-1])}</b> · ${labels.length}개 시점`:'데이터 없음';
   const rawFirst=dsFirst(raw);
   const all=parsed.map((p,i)=>dsV(raw[i],i,rawFirst));   // 진짜 0인 달을 차트가 건너뛰지 않게
   const vals=idx.map(i=>all[i]);
@@ -348,9 +352,6 @@ function drawStat(){
       });
     }}]
   });
-  // 기간 표시
-  document.getElementById('prange').innerHTML=labels.length?
-    `<b>${_ymLong(labels[0])}</b> ~ <b>${_ymLong(labels[labels.length-1])}</b> · ${labels.length}개 시점`:'데이터 없음';
 }
 function fmtN(v,dec){return (v==null||isNaN(v))?'-':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:dec==null?2:dec});}
 /* PC 표 모드: 전 지역(광역시도) 매트릭스 — 투자지표 인허가 표와 같은 형식 */
@@ -1284,7 +1285,7 @@ function trPeriodHidden(periods,have){
   const dup=periods.some(p=>p[1]>0&&have>=p[1]*0.95&&have<=p[1]);
   return periods.map(p=>p[1]>0?have<p[1]*0.95:dup);
 }
-function renderTrPeriods(k,have){
+function renderTrPeriods(k,have,noRange){
   const T=TREND[k], el=document.getElementById(k+'-period'); if(!el||!T.periods)return;
   if(have==null){ const W=trendData(k); have=W&&W.rows?W.rows.length:0; }
   const cur=T.periods[TRP[k]];
@@ -1298,7 +1299,7 @@ function renderTrPeriods(k,have){
   TRPE[k]=e;
   el.innerHTML=T.periods.map((p,i)=>
     hid(p)?'':
-    '<button type="button" class="'+(!TRR[k]&&TRPE[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
+    '<button type="button" class="'+((noRange||!TRR[k])&&TRPE[k]===i?'on':'')+'" onclick="trSetPeriod(&#39;'+k+'&#39;,'+i+')">'
     +p[0]+'</button>').join('');
 }
 /* 키로 손잡이를 옮긴 뒤 0.8초 안에 기간 단추를 누르면, 기다리던 '직접' 기록이 단추 기록 뒤에 남았다(2026-12-06 코드 리뷰 2차) */
@@ -1488,7 +1489,8 @@ function drawTrendChart(k){
   const pi=shortSgg?TRP[k]:TRPE[k], cnt=(T.periods&&T.periods[pi])?T.periods[pi][1]:0;
   /* 보이는 구간 [a,b] — 범위 막대로 고른 구간(TRR)이 있으면 그것, 없으면 기간 단추(끝에서 cnt 개) */
   let a=shortSgg||!cnt?0:Math.max(0,N-cnt), b=N-1;
-  if(TRR[k]&&!shortSgg){ const w=trRangeIdx(P.rows,TRR[k]); if(w){ a=w[0]; b=w[1]; } else { TRR[k]=null; renderTrPeriods(k,N); } }
+  /* 겹치지 않으면(짧은 시군구) 이번만 단추 기간으로 그리고 TRR 은 남긴다 — 지우면 시군구를 보고 돌아올 때 고른 기간이 사라졌다(22차) */
+  if(TRR[k]&&!shortSgg){ const w=trRangeIdx(P.rows,TRR[k]); if(w){ a=w[0]; b=w[1]; } else renderTrPeriods(k,N,true); }
   const rows=P.rows.slice(a,b+1);
   const n=rows.length;
   renderTrRange(k,P,a,b,shortSgg);

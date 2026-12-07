@@ -228,6 +228,10 @@ def has_twin(raw, city, within):
         t = (r.get('주소') or '').split()[:2]
         if len(t) > 1 and t[1] in (city + '시', city + '군') and t[0] not in within:
             return True
+        # 광역시 바로 아래에는 읍·면이 없다 — '광주시 곤지암읍 …'처럼 줄임 주소 뒤가 읍·면인 행도 다른 시도 시가 있다는 증거다.
+        # 전체 꼴 행이 하나도 없으면 쌍둥이를 못 보고 그 행을 광역시가 받아, 경기 광주와 두 번 세어졌다(코드 리뷰 22차)
+        if len(t) > 1 and t[0] in (city, city + '시') and short_owner(t[1]) == 'twin':
+            return True
     return False
 
 

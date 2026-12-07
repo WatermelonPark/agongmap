@@ -487,3 +487,15 @@ def test_brackets_are_read_only_when_the_head_is_not_an_address():
     assert C.in_city('경기도 화성시 동탄면 1', '화성', within)
     assert C.in_city('경기도 용인고림지구 H5BL(경기도 용인시 처인구 고림동 646-2 일원)', '용인', within),         '시도 뒤가 택지지구면 괄호를 본다(경기 캐시 실측 — 용인 고진역 대광로제비앙 860세대)'
     assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', C.within_of({'sido': '전남광주'}))
+
+
+def test_twin_is_seen_from_a_short_address_with_a_town():
+    """광역시 바로 아래에는 읍·면이 없다 — 전국 표에 '경기도 광주시 …' 전체 꼴이 없고 '광주시 곤지암읍 …' 줄임 꼴만 있어도 쌍둥이다.
+    못 보면 그 행을 광주광역시가 받아 경기 광주와 두 번 세어졌다(2026-12-07 코드 리뷰 22차). 픽스처: 줄임 꼴 한 행뿐인 전국 표.
+
+    변이(실제로 확인): has_twin 의 읍·면 갈래를 지우면 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    raw = {'sido': '전남광주', 'occ': [{'주소': '광주시 곤지암읍 1'}]}
+    assert C.has_twin(raw, '광주', within)
+    assert not C.has_twin({'sido': '전남광주', 'occ': [{'주소': '광주광역시 북구 1'}]}, '광주', within)

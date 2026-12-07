@@ -145,7 +145,7 @@ def test_stat_bar_hides_without_points_and_city_chip_answers_are_cached():
     변이(실제로 확인): drawStat 의 'else if(rbEl)rbEl.hidden=true;' 를 지우면, prefixed_city 의 lru_cache 를 떼면 빨개진다.
     """
     d = J.fn(HS.home_source(), 'drawStat')
-    assert 'else if(rbEl)rbEl.hidden=true;' in d and 'if(ST.range&&NP<3)ST.range=null;' in d
+    assert 'else if(rbEl)rbEl.hidden=true;' in d and 'let rng=NP<3?null:ST.range;' in d   # 지우지 않고 이번만 단추 규칙(22차)
     import make_content_pages as MC
     assert hasattr(MC.prefixed_city, 'cache_clear')
 

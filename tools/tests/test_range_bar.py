@@ -130,18 +130,28 @@ def test_picked_period_survives_a_short_region(tmp_path=None):
 
 
 def test_basic_stats_drag_and_size_pivot_rules():
-    """기본통계: 끄는 동안은 표를 다시 짓지 않고 차트 애니메이션이 없다. 규모별로 가면 직접 고른 구간을 지운다. 연간 시점은 해 전체.
+    """기본통계: 끄는 동안은 표를 다시 짓지 않고 차트 애니메이션이 없다. 규모별·짧은 계열·겹치지 않는 계열은 이번 그리기만 단추
+    규칙으로 그리고 고른 구간(ST.range)은 남긴다 — 지우면 그 화면을 한 번 보고 돌아올 때 고른 기간이 사라졌다(2026-12-07 코드 리뷰
+    22차, 리드타임은 18차). 연간 시점은 해 전체. 기간 줄(#prange)은 그래프 라이브러리를 기다리기 전에 적는다(22차).
 
     변이(실제로 확인): drawStat 의 'if(!dragging){ buildTable' 을 조건 없이 부르게 하면, statChart 옵션의 animation:false 를 지우면,
-          규모별 갈래의 'ST.range=null;' 을 지우면 각각 빨개진다.
+          겹치지 않을 때 'else rng=null;' 을 옛 'else ST.range=null;' 로 되돌리면, 규모별 갈래에 'ST.range=null;' 을 되살리면,
+          #prange 쓰기를 needChart 뒤로 옮기면 각각 빨개진다.
     """
     d = J.fn(HS.home_source(), 'drawStat')
     assert 'if(!dragging){ buildTable(D,labels,vals,idx,parsed,all); buildMatrix(D,idx,parsed); }' in d
     assert 'maintainAspectRatio:false,animation:false' in d
     size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
-    assert 'ST.range=null;' in size
+    assert 'ST.range=null' not in size
+    assert 'ST.range=null' not in d, '쓸 수 없는 화면에서도 고른 구간은 지우지 않는다(22차)'
+    assert 'let rng=NP<3?null:ST.range;' in d and 'rangeIdx(NP,kLo,rng,kHi)' in d and 'else rng=null;' in d
+    assert "x.classList.toggle('on',!rng&&+x.dataset.y===ST.years)" in d
+    assert 0 <= d.index("getElementById('prange')") < d.index("if(needChart(statRedraw,'stat'))")
+    tr = J.fn(HS.home_source(), 'drawTrendChart')
+    assert 'else renderTrPeriods(k,N,true);' in tr and 'TRR[k]=null' not in tr, '시장동향도 겹치지 않으면 TRR 을 남긴다(22차)'
+    assert '(noRange||!TRR[k])&&TRPE[k]===i' in J.fn(HS.home_source(), 'renderTrPeriods')
     assert 'kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i])' in d, '연간 시점의 시작은 그 해 1월'
-    assert 'rangeIdx(NP,kLo,ST.range,kHi)' in d and 'ST.range={from:kLo(x),to:kHi(y)}' in d
+    assert 'ST.range={from:kLo(x),to:kHi(y)}' in d
 
 
 def test_handle_events_are_counted_only_when_the_range_moves():

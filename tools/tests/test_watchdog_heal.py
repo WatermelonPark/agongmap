@@ -55,6 +55,9 @@ def test_heal_does_not_throw_on_top_of_a_running_batch():
     seg = heal[busy:run]
     assert "BUSY=$(count_busy) || { sleep 20; BUSY=$(count_busy); } || BUSY=''" in seg, '조회가 실패하면 한 번 더 묻고, 그래도 실패면 빈 값'
     assert '|| echo 0' not in heal
+    # 35분 잠든 뒤 갱신을 던지는 재시도 런도 센다 — 안 세면 그 위에 하나 더 던졌다(2026-12-07 코드 리뷰 22차).
+    # 변이(실제로 확인): update-cloud-retry.yml 세기를 지우면 빨개진다.
+    assert 'gh run list --workflow update-cloud-retry.yml' in seg
     assert re.search(r"''\|\*\[!0-9\]\*\)[^\n]*exit 1;", seg), '못 세거나 숫자가 아니면 빨갛게 그만둬야 한다'
     assert re.search(r'if \[ "\$BUSY" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', seg), '도는 갱신이 있을 때 그만두지 않는다'
 
