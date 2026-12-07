@@ -950,7 +950,8 @@ def zone_tile(nation, z):
     x1, y1 = max(x[2] for x in own), max(x[3] for x in own)
     t = [x for x in nation['t'] if x0 <= x[2] <= x1 and y0 <= x[3] <= y1 and (has(x[0]) or x[0] != 'a0')]   # 전국 칸은 전국 장에만
     return {'cols': x1 - x0 + 1, 'rows': y1 - y0 + 1, 't': [[c, nm, x - x0, y - y0, h] for c, nm, x, y, h in t],
-            'dim': [x[0] for x in t if not has(x[0])]}
+            'dim': [x[0] for x in t if not has(x[0])],
+            'pz': nation.get('pz') or []}     # 테두리·범례가 받은 타일의 지정 목록을 읽게(sgg_map_svg·permit_key, 코드 리뷰 27차)
 
 
 def zone_map(z, k, S, tile, ctx):

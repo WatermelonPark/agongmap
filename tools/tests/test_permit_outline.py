@@ -226,3 +226,15 @@ def test_permit_legend_follows_the_drawn_outline_on_home_maps():
     app, stats = io_read('home-app.js'), io_read('home-stats.js')
     assert "var pzk=svg.indexOf('data-pz')>=0?permitKey(s.p):'';" in app
     assert "const pzk=svg.indexOf('data-pz')>=0?permitKey(row.p):'';" in stats
+
+
+def test_sido_zone_tile_carries_the_zone_list():
+    """시도 리포트의 잘라 낸 타일도 지정 목록(pz)을 싣는다 — 없으면 테두리·범례가 프로세스가 처음 읽은 홈 목록으로 넘어가
+    '받은 타일의 목록을 쓴다'(25차)가 시도 리포트에서 작동하지 않았다(2026-12-07 코드 리뷰 27차). 픽스처: 실제 전국 타일에 지정 목록만 바꿔 넣는다.
+
+    변이(실제로 확인): zone_tile 의 'pz' 를 지우면 빨개진다.
+    """
+    import make_sido_pages as SP
+    pz = [{'from': '2026-01-01', 'to': '2026-12-31', 'codes': ['zz']}]
+    tile = SP.zone_tile(dict(MW.nation_tile(), pz=pz), '서울')
+    assert tile is not None and tile['pz'] == pz

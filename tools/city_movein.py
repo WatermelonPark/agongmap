@@ -272,6 +272,8 @@ def _in_city_head(t, city, within, plain, twin, area):
         if not t or t[0] not in (city, city + '시', city + '군'):
             if len(t) > 1 and t[1] in (city + '시', city + '군'):
                 return within is None or t[0] in within
+            if len(t) > 1 and t[1] == city and within is not None and t[0] in within:
+                return True     # 이 시도 이름 뒤 맨이름('경기 광주 탄벌동 …')도 이 시다 — 앞말 없는 도시의 '경기 수원 …'과 같이(27차)
             return False if _head_is_place(t) else None     # 머리가 이미 시·군·구를 가리키면 괄호를 보지 않는다(21차)
         # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'는 광역시 단지다(2026-12-06 코드 리뷰 4차)
         if short_owner(second) == 'metro' and second.endswith('구'):

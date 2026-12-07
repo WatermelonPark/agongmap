@@ -520,3 +520,17 @@ def test_ambiguous_address_warning_shows_in_the_actions_run(monkeypatch, capsys)
     monkeypatch.delenv('GITHUB_ACTIONS')
     C.merge(raw, '광주', '2026-10')
     assert capsys.readouterr().err.startswith('WARN: 광주')
+
+
+def test_prefixed_city_takes_its_bare_name_after_the_sido():
+    """앞말로 가른 시('경기 광주')는 시도 이름 뒤 맨이름 주소('경기 광주 탄벌동 …', '경기도 광주 오포읍 …')도 받는다 — '광주시'·
+    '광주군'만 받아 이런 꼴의 단지가 경고 없이 빠졌다(2026-12-07 코드 리뷰 27차). 앞말 없는 도시의 '경기 수원 영통동'과 같은 규칙.
+    다른 시도 이름 뒤 맨이름('광주광역시'의 '전남 광주 …')은 받지 않는다.
+
+    변이(실제로 확인): 새 갈래(t[1] == city)를 지우면 빨개진다.
+    """
+    w = ('경기도', '경기')
+    assert C.in_city('경기 광주 탄벌동 1', '광주', w, plain=True, area=True)
+    assert C.in_city('경기도 광주 오포읍 1', '광주', w, plain=True)
+    assert not C.in_city('전남 광주 북구 1', '광주', w, plain=True)
+    assert C.in_city('경기 수원 영통동', '수원', w)
