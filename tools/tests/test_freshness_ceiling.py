@@ -304,3 +304,17 @@ def test_permit_zone_extended_as_a_new_group_does_not_warn():
     assert C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, full), day) == []
     w = C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, part), day)
     assert len(w) == 1 and '2026-12-31' in w[0], w
+
+
+def test_permit_zone_continued_by_a_prefix_does_not_warn():
+    """뒤 묶음이 옛 칸을 앞머리(pre)로 덮어도 이어받은 것이다 — 서울 네 구 묶음(2025-03-24~10-19)을 다음 날 서울 전역(pre a7)
+    묶음이 이었는데 칸 목록만 견줘 '끝났다'를 알렸다(2026-12-07 코드 리뷰 16차). 덮는 규칙은 permitIn 과 같다.
+    픽스처: 실제 pz 첫 두 묶음의 꼴(네 칸 → 앞머리 a7), 오늘은 끝난 지 10일.
+
+    변이(실제로 확인): covered 를 'c in hc' 로 되돌리면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2025-03-24","to":"2025-10-19","codes":["a7020202","a7010103"]}'
+    nxt = '{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a80101"]}'
+    src = 'const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, nxt)
+    assert C.permit_zone_warnings(src, datetime.date(2025, 10, 29)) == []

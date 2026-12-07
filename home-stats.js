@@ -1404,8 +1404,8 @@ function rangeBar(el,o){
     if(!raf&&(typeof Chart!=='undefined'||!el._drag))raf=requestAnimationFrame(()=>{ raf=0; if(!el.hidden)el._o.draw(); });
     return true; };
   el.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;
-    if(el._drag)return;   // 끄는 중에 다른 손가락이 닿으면 무시한다 — 끌기를 덮어써 구간이 두 손가락 사이를 오갔다(2026-12-06 코드 리뷰 10차)   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
+    if(e.button!==0)return;   // 오른쪽 단추는 메뉴가 pointerup 을 삼켜 끌기가 안 끝났다 — 그동안 기본통계 표가 멈췄다(2026-12-06 코드 리뷰 2차)
+    if(el._drag)return;   // 끄는 중에 다른 손가락이 닿으면 무시한다 — 끌기를 덮어써 구간이 두 손가락 사이를 오갔다(2026-12-06 코드 리뷰 10차)
     const t=e.target.closest('[data-h]'); if(!t)return;
     /* 두 손잡이의 누름 면(44px)이 겹치면 위에 놓인 끝 손잡이만 잡혀, 오른쪽 끝에서는 시작 손잡이를 끌 수 없었다(2026-12-06
        코드 리뷰 4차). 겹치면 누른 자리로 고른다(pickHandle): 시작 손잡이 왼쪽이면 시작, 끝 손잡이 오른쪽이면 끝, 그 사이면

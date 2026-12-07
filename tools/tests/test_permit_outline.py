@@ -148,3 +148,15 @@ def test_stat_bar_hides_without_points_and_city_chip_answers_are_cached():
     assert 'else if(rbEl)rbEl.hidden=true;' in d and 'if(ST.range&&NP<3)ST.range=null;' in d
     import make_content_pages as MC
     assert hasattr(MC.prefixed_city, 'cache_clear')
+
+
+def test_group_with_only_a_prefix_does_not_break_the_map():
+    """codes 없이 pre 만 적은 묶음도 테두리를 그린다 — 예전엔 z.codes.indexOf / z['codes'] 에서 멈춰 시군구 지도와 주간·시도
+    페이지 생성이 함께 멈췄다(2026-12-07 코드 리뷰 16차). 픽스처: 서울 전역 묶음 하나(pre a7), 시점 2027-03.
+
+    변이(실제로 확인): permit_in 을 z['codes'] 로 되돌리면 빨개진다(KeyError).
+    """
+    import make_weekly_page as MW
+    f = MW.permit_in('2027-03', [{'from': '2027-01-01', 'to': '2027-12-31', 'pre': ['a7']}])
+    assert f('a7020202') and not f('a80101')
+    assert "(z.codes||[]).indexOf(c)" in HS.home_source()

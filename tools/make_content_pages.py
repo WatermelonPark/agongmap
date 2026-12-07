@@ -1040,7 +1040,7 @@ def _chip_label(c, names, whole=frozenset()):
     if c in whole and not is_gu_chip(c):
         return whole_label(c)
     if prefixed_city(c):
-        return c
+        return shown_name(c)   # 시도 줄 안이라 앞말을 뗀다 — '경기' 줄에 '경기 광주'로 겹쳤다(코드 리뷰 16차). data-city 는 이름 그대로
     head, _, rest = c.partition(' ')
     return rest if rest and head in names and not rest.endswith('전체') else c
 

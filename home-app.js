@@ -503,7 +503,7 @@ function permitIn(at){
   const k=d.slice(0,n), cut=s=>s.replace(/\D/g,'').slice(0,n);
   const on=(NATION_TILE.pz||[]).filter(z=>cut(z.from)<=k&&k<=cut(z.to));
   if(!on.length)return null;
-  return c=>on.some(z=>z.codes.indexOf(c)>=0||(z.pre||[]).some(p=>c.indexOf(p)===0));
+  return c=>on.some(z=>(z.codes||[]).indexOf(c)>=0||(z.pre||[]).some(p=>c.indexOf(p)===0));   // codes 없이 pre 만 적은 묶음도 받는다(코드 리뷰 16차)
 }
 /* 금색 테두리의 뜻 한 줄 — 지도 아래 범례에 붙인다. 그 시점에 묶인 곳이 없으면 빈 글자(파이썬 거울 make_weekly_page.permit_key). */
 function permitKey(at){

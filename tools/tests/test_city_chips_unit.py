@@ -242,3 +242,14 @@ def test_prefixed_city_shows_its_short_name_beside_the_sido_tag():
     src = open(MC.__file__, encoding='utf-8').read()
     assert "'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name'])," in src
     assert "near = [{'name': shown_name(r['name'])" in src
+
+
+def test_prefixed_city_chip_without_whole_post_drops_the_prefix():
+    """시 전체 편이 없는 앞말 붙은 시의 칩도 앞말을 뗀다 — 경기 줄 안에 '경기 광주'로 시도 이름이 겹쳤다(2026-12-07 코드 리뷰
+    16차). 시 전체 편이 없는 다른 시('고양')처럼 맨이름이다. 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): _chip_label 의 앞말 갈래를 'return c' 로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    assert MC._chip_label('경기 광주', {'경기 광주', '고양'}) == '광주'
+    assert MC._chip_label('고양', {'경기 광주', '고양'}) == '고양'

@@ -261,7 +261,8 @@ def permit_in(at, zones=None):
     on = [z for z in zones if re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:
         return None
-    return lambda c: any(c in z['codes'] or any(c.startswith(q) for q in z.get('pre', ())) for z in on)
+    # codes 없이 pre 만 적은 묶음(서울 전역)도 받는다 — 홈 (z.codes||[]) 와 같이(코드 리뷰 16차)
+    return lambda c: any(c in (z.get('codes') or ()) or any(c.startswith(q) for q in (z.get('pre') or ())) for z in on)
 
 
 def permit_key(at, codes=None):

@@ -1654,8 +1654,11 @@ def _pz_continued(g, end, groups):
             a, b = datetime.date.fromisoformat(h['from']), datetime.date.fromisoformat(h['to'])
         except (KeyError, TypeError, ValueError):
             continue
-        if a <= nxt and b > end and set(g.get('codes') or ()) <= set(h.get('codes') or ()) \
-                and set(g.get('pre') or ()) <= set(h.get('pre') or ()):
+        hc, hp = set(h.get('codes') or ()), tuple(h.get('pre') or ())
+        # 덮였는가는 permitIn 과 같은 규칙 — 칸 목록에 있거나 앞머리로 시작하면(서울 전역 묶음이 옛 네 구를 앞머리로 잇는다, 16차)
+        covered = lambda c: c in hc or c.startswith(hp)
+        if a <= nxt and b > end and all(covered(c) for c in (g.get('codes') or ())) \
+                and all(p in hp or p.startswith(hp) for p in (g.get('pre') or ())):
             return True
     return False
 
