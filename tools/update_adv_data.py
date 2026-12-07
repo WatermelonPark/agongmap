@@ -1113,12 +1113,13 @@ def fetch_weekly_sido_history():
     def chg(a, b):
         return None if (a in (None, 0) or b is None) else round((b / a - 1) * 100, 4)
 
+    # 변동은 두 표 모두에서 prev 가 cur 바로 앞 조사일일 때만 셈한다. 한 표에만 빠진 주가 있으면 교집합의 이웃이 그 표에서는
+    # 두 조사 사이라 한 주 변동이 아니다 — 빈칸으로 둔다(코드 리뷰 29차). 원천이 명절 주를 두 표 모두 건너뛴 곳은 바로 앞
+    # 조사일이 맞으므로 값을 둔다 — 매주 받는 길(fetch_weekly_rone)과 같은 규칙이다(31차).
+    before = {k: dict(zip(sorted(by[k])[1:], sorted(by[k]))) for k in ('maega', 'jeonse')}
+
     def week_apart(prev, cur):
-        # 한 표에 빠진 주가 있으면 이웃 두 날짜가 2주 이상 벌어진다 — 그 변동을 한 주 변동으로 영구 기록에 넣지 않는다(코드 리뷰 29차)
-        try:
-            return (datetime.date.fromisoformat(cur) - datetime.date.fromisoformat(prev)).days == 7
-        except ValueError:
-            return False
+        return all(before[k].get(cur) == prev for k in before)
 
     rows = [{'p': cur,
              'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) if ok else None

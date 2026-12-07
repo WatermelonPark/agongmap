@@ -562,3 +562,15 @@ def test_new_town_head_reads_the_bracketed_address():
     assert C.in_city('충북혁신도시 B3블록(충청북도 진천군 덕산읍)', '진천', ('충청북도', '충북'))
     assert not C.in_city('위례신도시 A2-5블록(경기도 하남시 학암동)', '성남', ('경기도', '경기'))
     assert not C.in_city('경기도 오산시 세교동 (화성 동탄 인근)', '화성', ('경기도', '경기'))
+
+
+def test_planned_town_and_island_heads_read_the_bracketed_address():
+    """'송도국제도시'·'원주기업도시'·'영종도'처럼 행정 이름이 아닌 머리 낱말은 괄호 주소로 도시를 정한다 — '…도시'·'…도'로 끝나
+    행정 이름으로 읽혀 괄호를 보지 않고 빠졌다(2026-12-08 코드 리뷰 31차). 시도 이름('경기도')은 여전히 행정 이름이다.
+
+    변이(실제로 확인): 제외 목록을 '신도시'로 되돌리면, '…도'를 늘 행정 이름으로 보면 빨개진다.
+    """
+    assert C.in_city('송도국제도시 F20블록(인천광역시 연수구 송도동)', '인천', ('인천광역시', '인천'))
+    assert C.in_city('원주기업도시 A1블록(강원특별자치도 원주시 지정면)', '원주', ('강원특별자치도', '강원'))
+    assert C.in_city('영종도 A1블록(인천광역시 중구 운서동)', '인천', ('인천광역시', '인천'))
+    assert C._admin_name('경기도') and not C._admin_name('영종도') and not C._admin_name('송도국제도시')
