@@ -352,7 +352,7 @@ jobs:
   # 손으로 돌린 회차(workflow_dispatch)는 보는 사람이 화면에서 확인하므로 보내지 않는다.
   notify:
     needs: [freshness, recheck, recheck2, alert]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.recheck2.result == 'failure' || needs.recheck2.result == 'cancelled' || (needs.recheck2.result == 'skipped' && needs.recheck.result == 'failure') || needs.alert.result == 'failure') }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.recheck2.result == 'failure' || needs.recheck2.result == 'cancelled' || (needs.recheck2.result == 'skipped' && (needs.recheck.result == 'failure' || needs.recheck.result == 'cancelled')) || needs.alert.result == 'failure') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -393,7 +393,7 @@ jobs:
   # 원천 표 ID 변경처럼 갱신으로 풀리지 않는 실패에도 한 번 돌지만, 그때는 '커밋 없음'으로 끝나 무해하다.
   heal:
     needs: [freshness, recheck, recheck2, alert]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.recheck2.result == 'failure' || needs.recheck2.result == 'cancelled' || (needs.recheck2.result == 'skipped' && needs.recheck.result == 'failure') || needs.alert.result == 'failure') }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.recheck2.result == 'failure' || needs.recheck2.result == 'cancelled' || (needs.recheck2.result == 'skipped' && (needs.recheck.result == 'failure' || needs.recheck.result == 'cancelled')) || needs.alert.result == 'failure') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

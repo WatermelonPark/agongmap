@@ -143,10 +143,10 @@ def test_stat_bar_hides_without_points_and_city_chip_answers_are_cached():
     고른 구간은 지우지 않는다(다른 데이터셋으로 돌아오면 구간이 살아 있게, 22차).
     콘텐츠 칩: 앞말 붙은 시 판정은 이름마다 기억한다(홈 소스를 수천 번 다시 읽던 것). 배선 시험이라 픽스처는 실제 소스다.
 
-    변이(실제로 확인): drawStat 의 'else if(rbEl)rbEl.hidden=true;' 를 지우면, prefixed_city 의 lru_cache 를 떼면 빨개진다.
+    변이(실제로 확인): drawStat 의 'else if(rbEl){ … rbEl.hidden=true; }' 를 지우면, prefixed_city 의 lru_cache 를 떼면 빨개진다.
     """
     d = J.fn(HS.home_source(), 'drawStat')
-    assert 'else if(rbEl)rbEl.hidden=true;' in d and 'let rng=NP<3?null:ST.range;' in d   # 지우지 않고 이번만 단추 규칙(22차)
+    assert 'else if(rbEl){ if(rbEl._abort)rbEl._abort(); else rbEl._drag=null; rbEl.hidden=true; }' in d and 'let rng=NP<3?null:ST.range;' in d   # 지우지 않고 이번만 단추 규칙(22차)
     import make_content_pages as MC
     assert hasattr(MC.prefixed_city, 'cache_clear')
 

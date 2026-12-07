@@ -306,3 +306,22 @@ def test_chip_labels_can_take_the_units_of_the_data_being_built():
     """
     assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '군'}) == '칠곡군'
     assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '시'}) == '칠곡시'
+
+
+def test_prefixed_city_answer_follows_the_home_name_table(monkeypatch):
+    """앞말 붙은 시 판정의 기억은 홈 소스(이름표 SGG_QNAME)가 바뀌면 새로 시작한다 — 프로세스 내내 첫 답을 써 이름표를 고친
+    뒤에도 옛 칩이 섰다(2026-12-08 코드 리뷰 29차). 픽스처: 수집기 판정과 홈 소스 수정 시각을 바꿔 넣는다.
+
+    변이(실제로 확인): prefixed_city 가 _home_stamp() 대신 고정값을 넘기면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    MC.prefixed_city.cache_clear()
+    monkeypatch.setattr(MC, '_home_stamp', lambda: ('v1',))
+    monkeypatch.setattr(MCM, 'collectable', lambda c, names=None: True)
+    assert MC.prefixed_city('경기 광주')
+    monkeypatch.setattr(MCM, 'collectable', lambda c, names=None: False)
+    assert MC.prefixed_city('경기 광주'), '같은 이름표면 기억한 답'
+    monkeypatch.setattr(MC, '_home_stamp', lambda: ('v2',))
+    assert not MC.prefixed_city('경기 광주'), '이름표가 바뀌면 다시 묻는다'
+    monkeypatch.undo()
+    MC.prefixed_city.cache_clear()

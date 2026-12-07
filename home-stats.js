@@ -312,7 +312,7 @@ function drawStat(){
   if(idx.length)rangeBar(rbEl,{n:NP,ys:all,yearAt:i=>String(parsed[i].y),a:idx[0],b:idx[idx.length-1],text:i=>_ymLong(parsed[i].label),
     set:(x,y)=>{ ST.range={from:kLo(x),to:kHi(y)}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
-  else if(rbEl)rbEl.hidden=true;   // 그릴 시점이 없으면 앞 데이터셋의 막대를 남기지 않는다(2026-12-06 코드 리뷰 7차)
+  else if(rbEl){ if(rbEl._abort)rbEl._abort(); else rbEl._drag=null; rbEl.hidden=true; }   // 그릴 시점이 없으면 앞 데이터셋의 막대를 남기지 않는다(코드 리뷰 7차) — 끌기·키보드 기록 타이머도 멈춘다(29차)
   if(needChart(statRedraw,'stat')){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
      고아 차트가 남아 이후 모든 생성이 실패한다 — 실소유 차트를 찾아 파괴한다. */

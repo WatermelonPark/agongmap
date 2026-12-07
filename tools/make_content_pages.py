@@ -931,8 +931,21 @@ def city_sido(name):
         return None
 
 
-@functools.lru_cache(maxsize=None)
+def _home_stamp():
+    """홈 소스 파일들의 수정 시각 — 이름표(SGG_QNAME)를 고치면 prefixed_city 의 기억이 새로 시작한다(코드 리뷰 29차)."""
+    return tuple(os.path.getmtime(p) if os.path.exists(p) else None
+                 for p in (os.path.join(HS.ROOT, r) for r in (HS.HOME,) + tuple(HS.EXTERNAL)))
+
+
 def prefixed_city(c):
+    """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주') — 답은 이름과 홈 소스 수정 시각으로 기억한다(_prefixed_city)."""
+    if ' ' not in (c or ''):
+        return False
+    return _prefixed_city(c, _home_stamp())
+
+
+@functools.lru_cache(maxsize=None)
+def _prefixed_city(c, _stamp):
     """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주'). 빈칸이 있어도 구가 아니라 시 하나다.
 
     칩은 빈칸으로 시와 구를 갈라 왔다('부천 원미구'의 앞말이 시). 앞말 붙은 시를 그 규칙으로 읽으면 경기의 구 하나로 읽혀
@@ -943,6 +956,9 @@ def prefixed_city(c):
     # 이름마다 답을 기억한다 — 부를 때마다 홈 소스 전체를 다시 읽어(한 번 약 26ms) 칩 정렬·이웃 글 찾기에서 수천 번 돌았다(코드 리뷰 7차).
     import make_city_moveins as MCM
     return MCM.collectable(c)
+
+
+prefixed_city.cache_clear = _prefixed_city.cache_clear     # 시험이 판정을 바꿔 볼 때 비운다
 
 
 def city_head(c):

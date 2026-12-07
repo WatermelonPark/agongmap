@@ -1113,10 +1113,19 @@ def fetch_weekly_sido_history():
     def chg(a, b):
         return None if (a in (None, 0) or b is None) else round((b / a - 1) * 100, 4)
 
+    def week_apart(prev, cur):
+        # 한 표에 빠진 주가 있으면 이웃 두 날짜가 2주 이상 벌어진다 — 그 변동을 한 주 변동으로 영구 기록에 넣지 않는다(코드 리뷰 29차)
+        try:
+            return (datetime.date.fromisoformat(cur) - datetime.date.fromisoformat(prev)).days == 7
+        except ValueError:
+            return False
+
     rows = [{'p': cur,
-             'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) for r in WEEKLY_REGIONS],
-             'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) for r in WEEKLY_REGIONS]}
-            for prev, cur in zip(dates, dates[1:])]
+             'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) if ok else None
+                    for r in WEEKLY_REGIONS],
+             'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) if ok else None
+                    for r in WEEKLY_REGIONS]}
+            for prev, cur in zip(dates, dates[1:]) for ok in (week_apart(prev, cur),)]
     return {'regions': WEEKLY_REGIONS, 'rows': rows}
 
 

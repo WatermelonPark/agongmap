@@ -35,10 +35,12 @@ def test_heal_restarts_the_batch_on_the_same_condition_as_the_mail():
     assert "github.event_name == 'schedule'" in cond and 'failure()' not in cond, cond
     # 마지막 판정만 본다 — recheck 가 시간 초과로 빨개진 뒤 recheck2 가 통과하면 다시 시작하지 않는다(2026-12-07 코드 리뷰 20차).
     # 변이(실제로 확인): 옛 'needs.recheck.result == 'failure' || …' 로 되돌리면 빨개진다.
-    assert "(needs.recheck2.result == 'skipped' && needs.recheck.result == 'failure')" in cond, cond
+    assert "(needs.recheck2.result == 'skipped' && (needs.recheck.result == 'failure' || needs.recheck.result == 'cancelled'))" in cond, cond
     # 시간 상한에 걸린 recheck2 는 'cancelled' 다 — 그것도 빨간 판정(23차). 변이(실제로 확인): 이 조건을 지우면 빨개진다.
     assert "needs.recheck2.result == 'cancelled'" in cond, cond
-    assert "(needs.recheck.result == 'failure' ||" not in cond, cond
+    assert "'schedule' && (needs.recheck.result" not in cond, cond     # 옛 꼴: recheck 빨강만으로 알리던 머리
+    # recheck 가 fail 을 쓴 뒤 시간 상한에 걸려 'cancelled' 면 recheck2 는 건너뛴다 — 그것도 빨간 판정(29차).
+    # 변이(실제로 확인): 'cancelled' 를 빼면 빨개진다.
     assert re.search(r'    permissions:\n      actions: write', heal), 'actions: write 가 없으면 던지지 못한다'
     assert 'gh workflow run update-cloud.yml --ref main' in heal
 
