@@ -1518,7 +1518,7 @@ def build_index(sec, posts_meta, data=None):
             '<h1>%s</h1><p class="cmeta">%s</p></div></header>'
             '<section><div class="wrap">%s%s%s</div></section>%s'
             % (REPORTS_DIR, html.escape(REPORTS_TITLE), html.escape(name), html.escape(q), html.escape(desc),
-               section_chips(sec), '' if table else city_chips(posts_meta), items, FILTER_JS if posts_meta and not table else ''))
+               section_chips(sec), '' if table else city_chips(posts_meta, units=_city_units()), items, FILTER_JS if posts_meta and not table else ''))
     lastmod = max([m['updated'] for m in posts_meta], default=None)
     page = I.fill(I.SHELL, title=html.escape('%s | 아공맵' % name), ogtitle=html.escape(name),
                   desc=html.escape(desc), url=url, body=body,
@@ -1599,7 +1599,7 @@ def build_reports(all_metas, data=None):
             '<section class="hub-city"><div class="wrap"><h2 class="rh2">지역으로 찾기</h2>%s</div></section>%s'
             '<section class="hub-recent"><div class="wrap"><h2 class="rh2">최근 글</h2>%s</div></section>%s'
             % (html.escape(REPORTS_TITLE), html.escape(REPORTS_NAME), html.escape(REPORTS_DESC), FIND_BOX,
-               questions_block(all_metas), city_chips(all_metas), basic_row(),
+               questions_block(all_metas), city_chips(all_metas, units=_city_units()), basic_row(),
                cards_grid(newest, fold=HUB_FIRST, compact='klist') if newest else '<p>아직 글이 없습니다.</p>', FILTER_JS))
     url = '%s/%s/' % (SITE, REPORTS_DIR)
     lastmod = max([m['updated'] for m in all_metas], default=None)

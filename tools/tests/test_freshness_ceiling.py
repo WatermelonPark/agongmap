@@ -331,3 +331,22 @@ def test_permit_zone_group_without_codes_is_never_continued():
            '{"from":"2027-01-01","to":"2027-12-31","codes":["a1"]}]};')
     w = C.permit_zone_warnings(src, datetime.date(2026, 12, 20))
     assert len(w) == 1 and '2026-12-31' in w[0], w
+
+
+def test_permit_zone_continued_by_two_groups_or_by_listed_codes_does_not_warn():
+    """연장을 두 묶음으로 나눠 적어도 합쳐서 덮으면 이어진 것이다. 옛 앞머리(pre)가 새 묶음 칸 목록에 그대로 있어도 덮인다
+    (2026-12-07 코드 리뷰 25차). 두 묶음 가운데 하나라도 빠진 칸이 있으면 여전히 알린다.
+    픽스처: 2026-12-31 에 끝나는 묶음(앞머리 b1 + 두 칸)과 2027-01-01 에 시작하는 묶음 둘(a1 / a2·b1).
+
+    변이(실제로 확인): 묶음마다 따로 견주던 옛 꼴(한 묶음이 혼자 다 덮어야 이어진 것)로 되돌리면, 앞머리 검사를
+    'p in hp or p.startswith(hp)'(칸 목록을 보지 않는 꼴)로 되돌리면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2026-01-01","to":"2026-12-31","pre":["b1"],"codes":["a1","a2"]}'
+    one = '{"from":"2027-01-01","to":"2027-12-31","codes":["a1"]}'
+    two = '{"from":"2027-01-01","to":"2027-06-30","codes":["a2","b1"]}'
+    lack = '{"from":"2027-01-01","to":"2027-06-30","codes":["a2"]}'
+    day = datetime.date(2026, 12, 20)
+    assert C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s,%s]};' % (old, one, two), day) == []
+    w = C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s,%s]};' % (old, one, lack), day)
+    assert len(w) == 1 and '2026-12-31' in w[0], w

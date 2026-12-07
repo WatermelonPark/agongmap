@@ -457,7 +457,9 @@ def merge(raw, city, start):
     # 전국 표에서 어느 시인지 정할 수 없는 줄임 주소는 넣지 않고 알린다 — 조용히 한쪽에 넣으면 남의 세대가 된다(19차)
     amb = [r.get('주소') for r in raw['occ'] if (r.get('입주예정월') or '') >= start and ambiguous_short(r.get('주소'), city, plain, twin)]
     if amb:
-        print('WARN: %s — 어느 시인지 모르는 줄임 주소 %d건은 넣지 않았다: %s' % (label, len(amb), amb[:3]), file=sys.stderr)
+        # GitHub Actions 에서는 실행 화면 주석으로도 띄운다 — 표준 오류 한 줄은 아무도 읽지 않았다(코드 리뷰 25차)
+        print('%s%s — 어느 시인지 모르는 줄임 주소 %d건은 넣지 않았다: %s'
+              % ('::warning::' if os.environ.get('GITHUB_ACTIONS') else 'WARN: ', label, len(amb), amb[:3]), file=sys.stderr)
     # 청약홈 행은 공급 지역으로 받아 이 캐시의 시도 것뿐이다(area) — 줄임 주소도 이 도시다(19차)
     ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain, twin, area=True)),
                 key=lambda c: (c.get('RCRIT_PBLANC_DE') or '', c.get('HOUSE_NM') or '', c.get('TOT_SUPLY_HSHLDCO') or ''))

@@ -1058,7 +1058,12 @@ def _rone_cls_rows(tbl, cls_id, cycle='WK'):
         got += page
         p += 1
         time.sleep(0.15)
-    return got
+    # 서버가 지역 필터를 반쯤만 들어 남의 지역 행이 섞여 와도 그 지역 것만 돌려준다 — 섞인 행이 이 지역 값으로 저장되면
+    # 과거분이 다른 지역 숫자로 덮인다(코드 리뷰 25차). 버린 행이 있으면 로그에 남긴다.
+    mine = [r for r in got if str(r.get('CLS_ID')) == str(cls_id)]
+    if len(mine) != len(got):
+        print('  ⚠️ R-ONE %s CLS_ID=%s: 다른 지역 행 %d건을 버렸다' % (tbl, cls_id, len(got) - len(mine)))
+    return mine
 
 
 def fetch_weekly_sido_history():

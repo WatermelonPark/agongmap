@@ -266,9 +266,10 @@ def permit_in(at, zones=None):
     return lambda c: any(c in (z.get('codes') or ()) or any(c.startswith(q) for q in (z.get('pre') or ())) for z in on)
 
 
-def permit_key(at, codes=None):
-    """금색 테두리의 뜻 한 줄(홈 permitKey 의 거울). codes(잘라 낸 지도의 칸 코드)를 주면 그 안에 묶인 칸이 있을 때만."""
-    f = permit_in(at)
+def permit_key(at, codes=None, tile=None):
+    """금색 테두리의 뜻 한 줄(홈 permitKey 의 거울). codes(잘라 낸 지도의 칸 코드)를 주면 그 안에 묶인 칸이 있을 때만.
+    tile 은 지도를 그린 타일이다 — sgg_map_svg 처럼 그 타일의 지정 목록(pz)을 읽어, 테두리와 설명 줄이 다른 목록을 보지 않게 한다(코드 리뷰 25차)."""
+    f = permit_in(at, tile['pz'] if tile is not None and 'pz' in tile else None)
     if not f or (codes is not None and not any(f(c) for c in codes)):
         return ''
     return PERMIT_KEY
@@ -865,6 +866,7 @@ def build(W, Q):
     # 모두 걷고 결론 제목과 시군구 지도만 둔다(2026-10-02·10-03 대표 요청). 뼈대 <style> 은 손으로 관리하는 자리라 지도
     # 규칙(MAP_CSS)은 HEAD 표식 안에 싣는다(배치가 매주 다시 쓴다).
     svg, sp = week_map(W)
+    pk = permit_key(sp, tile=nation_tile())    # week_map 이 그린 타일과 같은 목록으로
     cap_when = '' if sp == p else ' · %s 조사 기준' % md(sp)
     # 홈 주간 시세 지도 범례와 같은 말: 두 줄이면 '위 = 매매 · 아래 = 전세'(2026-10-20)
     two = bool(W['sgg']['rows'][-1].get('je'))
@@ -886,7 +888,7 @@ def build(W, Q):
         '    <div class="mm-cap"><span><i style="background:#3a7bd5"></i>하락</span>'
         '<span><i style="background:#e0564a"></i>상승</span><span>시군구 %s</span>'
         '<span>지역을 누르면 주간 그래프<span class="mm-swipe"> · 옆으로 밀어 전체 보기</span></span>%s'
-        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, permit_key(sp) and '<span>%s</span>' % permit_key(sp)),   # 시세 탭 순위 보기(2026-10-10)
+        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, pk and '<span>%s</span>' % pk),   # 시세 탭 순위 보기(2026-10-10)
         '  </div>',
         '  <script>(function(){%sdocument.querySelectorAll(".minimap .mm-scroll").forEach(cueBox);})();</script>' % CUE_JS,
     ])

@@ -504,3 +504,19 @@ def test_twin_is_seen_from_the_population_table():
     wd = C.within_of({'sido': '대구'})
     assert not C.has_twin(rd, '대구', wd)
     assert C.in_city('대구시 다사읍 1', '대구', wd, False, C.has_twin(rd, '대구', wd))
+
+
+def test_ambiguous_address_warning_shows_in_the_actions_run(monkeypatch, capsys):
+    """어느 시인지 모르는 줄임 주소를 버렸다는 알림은 GitHub Actions 에서 실행 화면 주석(::warning::)으로 뜬다 — 표준 오류의
+    'WARN:' 한 줄은 아무도 읽지 않았다(2026-12-07 코드 리뷰 25차). 픽스처: 쌍둥이 근거(경기도 광주시 주소)와 줄임 주소 한 줄.
+
+    변이(실제로 확인): 앞말을 늘 'WARN: '로 되돌리면 빨개진다.
+    """
+    raw = {'sido': '전남광주', 'ch': [], 'pop': [],
+           'occ': [occ('2027-03', '오포 단지', '경기도 광주시 오포읍 1', 900), occ('2027-04', '줄임 단지', '광주시 효천지구 1', 300)]}
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    C.merge(raw, '광주', '2026-10')
+    assert capsys.readouterr().err.startswith('::warning::광주')
+    monkeypatch.delenv('GITHUB_ACTIONS')
+    C.merge(raw, '광주', '2026-10')
+    assert capsys.readouterr().err.startswith('WARN: 광주')

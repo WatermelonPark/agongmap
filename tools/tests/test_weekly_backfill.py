@@ -128,11 +128,25 @@ def test_region_filter_that_is_ignored_stops_the_run(monkeypatch):
     monkeypatch.setattr(U, 'http_json', lambda url: next(full))
     with pytest.raises(RuntimeError):
         U._rone_cls_rows('T', 50008)
-    pages = iter([{'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i} for i in range(1000)]}]},
-                  {'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i} for i in range(200)]}]}])
+    pages = iter([{'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i, 'CLS_ID': 50008} for i in range(1000)]}]},
+                  {'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i, 'CLS_ID': '50008'} for i in range(200)]}]}])
     monkeypatch.setattr(U, 'http_json', lambda url: next(pages))
     monkeypatch.setattr(U.time, 'sleep', lambda s: None)
     assert len(U._rone_cls_rows('T', 50008)) == 1200
+
+
+def test_region_rows_keep_only_the_asked_region(monkeypatch):
+    """지역 필터가 반쯤만 들어 남의 지역 행이 섞여 와도 물은 지역(CLS_ID) 것만 돌려준다 — 섞인 행이 이 지역 과거분으로
+    저장되면 다른 지역 숫자로 덮인다(2026-12-07 코드 리뷰 25차). 픽스처: 한 쪽에 50008 두 행과 50009 한 행.
+
+    변이(실제로 확인): 마지막 거르기를 지우고 got 을 그대로 돌려주면 빨개진다.
+    """
+    pages = iter([{'T': [{'head': [{'list_total_count': 3}]},
+                         {'row': [{'CLS_ID': 50008, 'DTA_VAL': '1'}, {'CLS_ID': 50009, 'DTA_VAL': '9'},
+                                  {'CLS_ID': 50008, 'DTA_VAL': '2'}]}]}])
+    monkeypatch.setattr(U, 'http_json', lambda url: next(pages))
+    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
+    assert [r['DTA_VAL'] for r in U._rone_cls_rows('T', 50008)] == ['1', '2']
 
 
 def test_backfill_stops_when_a_region_is_missing_or_empty(monkeypatch):

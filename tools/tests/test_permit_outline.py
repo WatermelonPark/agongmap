@@ -135,11 +135,12 @@ def test_outline_and_legend_use_the_drawn_cells_and_the_given_tile():
     zones = tile['pz']
     assert MW.permit_in('2026-11', zones)('x1')
     sido = io_read('tools/make_sido_pages.py')
-    assert "MW.permit_key(p, [t[0] for t in MW.drawn_tiles(tile, vals, tile['dim'])])" in sido
+    assert "MW.permit_key(p, [t[0] for t in MW.drawn_tiles(tile, vals, tile['dim'])], tile=tile)" in sido
 
 
 def test_stat_bar_hides_without_points_and_city_chip_answers_are_cached():
-    """기본통계: 그릴 시점이 없으면 막대를 감추고, 한 시점뿐이면 고른 구간을 지운다(앞 데이터셋 막대가 남던 것, 코드 리뷰 7차).
+    """기본통계: 그릴 시점이 없으면 막대를 감추고(앞 데이터셋 막대가 남던 것, 코드 리뷰 7차), 시점이 셋 미만이면 이번 그림만 전체로 그리고
+    고른 구간은 지우지 않는다(다른 데이터셋으로 돌아오면 구간이 살아 있게, 22차).
     콘텐츠 칩: 앞말 붙은 시 판정은 이름마다 기억한다(홈 소스를 수천 번 다시 읽던 것). 배선 시험이라 픽스처는 실제 소스다.
 
     변이(실제로 확인): drawStat 의 'else if(rbEl)rbEl.hidden=true;' 를 지우면, prefixed_city 의 lru_cache 를 떼면 빨개진다.
@@ -177,3 +178,17 @@ def test_group_with_an_unreadable_date_is_skipped_and_reported():
     w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
     assert len(w) == 1 and 'from' in w[0], w
     assert "typeof z.from==='string'&&typeof z.to==='string'" in HS.home_source()
+
+
+def test_permit_key_reads_the_zone_list_of_the_drawn_tile():
+    """금색 테두리 설명 줄은 지도를 그린 타일의 지정 목록(pz)을 읽는다 — 테두리는 받은 타일의 목록으로 긋는데 설명 줄은 늘 홈
+    목록을 읽어, 둘이 다른 목록을 볼 수 있었다(2026-12-07 코드 리뷰 25차). 픽스처: 묶인 칸이 없는 타일 / 한 칸이 묶인 타일.
+
+    변이(실제로 확인): permit_key 가 tile 을 무시하고 permit_in(at) 만 부르면 빨개진다.
+    """
+    on = {'pz': [{'from': '2026-01-01', 'to': '2026-12-31', 'codes': ['x1']}]}
+    assert MW.permit_key('2026-11-23', tile={'pz': []}) == ''
+    assert MW.permit_key('2030-01-05', tile=dict(on, pz=[dict(on['pz'][0], to='2030-12-31')])) == MW.PERMIT_KEY
+    assert MW.permit_key('2026-11-23', ['x2'], tile=on) == ''
+    src = io_read('tools/make_weekly_page.py')
+    assert 'pk = permit_key(sp, tile=nation_tile())' in src

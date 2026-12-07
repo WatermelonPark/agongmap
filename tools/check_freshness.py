@@ -1649,6 +1649,8 @@ def _pz_continued(g, end, groups):
     if not (g.get('codes') or g.get('pre')):
         return False    # 칸이 없는 묶음은 아무 묶음이나 '이어받은' 것으로 보였다(빈 목록의 all) — 그대로 알린다(코드 리뷰 17차)
     nxt = end + datetime.timedelta(days=1)
+    # 이어받는 묶음은 여럿일 수 있다 — 연장을 두 묶음으로 나눠 적어도 합쳐서 덮으면 이어진 것이다(코드 리뷰 25차)
+    hc, hp = set(), []
     for h in groups:
         if h is g:
             continue
@@ -1656,13 +1658,15 @@ def _pz_continued(g, end, groups):
             a, b = datetime.date.fromisoformat(h['from']), datetime.date.fromisoformat(h['to'])
         except (KeyError, TypeError, ValueError):
             continue
-        hc, hp = set(h.get('codes') or ()), tuple(h.get('pre') or ())
-        # 덮였는가는 permitIn 과 같은 규칙 — 칸 목록에 있거나 앞머리로 시작하면(서울 전역 묶음이 옛 네 구를 앞머리로 잇는다, 16차)
-        covered = lambda c: c in hc or c.startswith(hp)
-        if a <= nxt and b > end and all(covered(c) for c in (g.get('codes') or ())) \
-                and all(p in hp or p.startswith(hp) for p in (g.get('pre') or ())):
-            return True
-    return False
+        if a <= nxt and b > end:
+            hc |= set(h.get('codes') or ())
+            hp += list(h.get('pre') or ())
+    hp = tuple(hp)
+    # 덮였는가는 permitIn 과 같은 규칙 — 칸 목록에 있거나 앞머리로 시작하면(서울 전역 묶음이 옛 네 구를 앞머리로 잇는다, 16차).
+    # 옛 앞머리(pre)는 새 묶음의 앞머리로 시작하거나 칸 목록에 그대로 있으면 덮인다(25차). 칸을 낱낱이 적어 일부만 덮은 앞머리는
+    # 전부 덮였는지 알 수 없어 그대로 알린다 — 놓치는 쪽보다 한 번 더 알리는 쪽이 안전하다.
+    covered = lambda c: c in hc or c.startswith(hp)
+    return all(covered(c) for c in (g.get('codes') or ())) and all(covered(p) for p in (g.get('pre') or ()))
 
 
 def permit_zone_warnings(src=None, today=None, days=30):
