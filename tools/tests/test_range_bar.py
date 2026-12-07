@@ -338,3 +338,15 @@ def test_chart_wait_is_one_per_screen():
     got = json.loads(out) if isinstance(out, str) else out
     assert sorted(map(str, got)) == ['19', 'x', 'y'], got
     assert 'const CHART_WAIT={};' in src
+
+
+def test_basic_stats_and_leadtime_share_one_chart_wait():
+    """기본통계와 리드타임은 같은 그래프 자리(statChart)라 기다림 이름도 같다 — 라이브러리를 받는 동안 '매매지수 → 리드타임 →
+    매매지수'로 바꾸면, 이름 없는 리드타임 기다림이 마지막에 돌아 단추는 매매지수인데 리드타임 표·그래프가 남았다(2026-12-07 코드
+    리뷰 14차). 배선 시험이라 픽스처는 실제 소스다(이름별 하나만 거는 동작은 test_chart_wait_is_one_per_screen 이 잰다).
+
+    변이(실제로 확인): drawLeadtime 의 ,'stat' 을 지우면 빨개진다.
+    """
+    src = HS.home_source()
+    assert "if(needChart(()=>drawStat(),'stat'))" in J.fn(src, 'drawStat')
+    assert "if(needChart(()=>drawLeadtime(),'stat'))" in J.fn(src, 'drawLeadtime')

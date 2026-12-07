@@ -495,7 +495,7 @@ function drawLeadtime(){
   tbody.innerHTML=h;
   document.getElementById('src-note').innerHTML=
     `※ 착공량과 준공량의 12개월 이동평균을 시차를 두고 비교한 것. 곡선의 봉우리가 평균 공사기간을 뜻한다. 과거 약 ${pOld[0]}개월에서 최근 약 ${pNew[0]}개월로 길어졌다 — 공사비·인력·안전기준 변화 등이 원인으로 추정된다.`;
-  if(needChart(()=>drawLeadtime())){ chartFailNote('lead'); return; }
+  if(needChart(()=>drawLeadtime(),'stat')){ chartFailNote('lead'); return; }   // 기본통계와 같은 그래프 자리 — 기다림도 하나(마지막에 고른 쪽만 그린다, 코드 리뷰 14차)
   {const _o=Chart.getChart('statChart'); if(_o)_o.destroy();}
   statChartObj=new Chart(document.getElementById('statChart'),{
     type:'line',
