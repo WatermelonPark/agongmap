@@ -23,6 +23,7 @@
 
 사용: python tools/make_weekly_page.py
 """
+import datetime
 import html
 import io
 import json
@@ -258,7 +259,14 @@ def permit_in(at, zones=None):
     if not n:
         return None
     k = d[:n]
-    ymd = lambda s: isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)    # 홈 permitIn 과 감시와 같은 날짜 꼴(26차)
+    def ymd(s):     # 홈 permitIn 과 감시와 같은 날짜 규칙 — YYYY-MM-DD 꼴이고 달력에 있는 날(26·28차)
+        if not (isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)):
+            return False
+        try:
+            datetime.date.fromisoformat(s)
+        except ValueError:
+            return False
+        return True
     on = [z for z in zones if ymd(z.get('from')) and ymd(z.get('to'))       # 날짜를 못 읽는 묶음은 건너뛴다(19차)
           and re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:

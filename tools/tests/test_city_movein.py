@@ -534,3 +534,19 @@ def test_prefixed_city_takes_its_bare_name_after_the_sido():
     assert C.in_city('경기도 광주 오포읍 1', '광주', w, plain=True)
     assert not C.in_city('전남 광주 북구 1', '광주', w, plain=True)
     assert C.in_city('경기 수원 영통동', '수원', w)
+
+
+def test_prefixed_non_metro_city_does_not_take_short_addresses():
+    """앞말로 가른 시·군이 광역시와 같은 이름이 아니면('경남 고성' ↔ 강원 고성군) 전국 표의 시도 없는 줄임 주소('고성군 토성면 …')는
+    어느 쪽인지 정할 수 없다 — 받지 않고 알린다. 예전엔 '고성' 맨이름만 빼고 다 받아 강원 단지가 경남 고성에 더해질 참이었다
+    (2026-12-08 코드 리뷰 28차). 시도가 붙은 주소와 괄호 주소로 정해지는 줄은 받는다.
+
+    변이(실제로 확인): _in_city_head 의 광역시 아닌 갈래를 옛 꼴(t[0] != city ...)로 되돌리면, ambiguous_short 의 heads 를
+    광역시 꼴로만 두면 빨개진다.
+    """
+    w = ('경상남도', '경남')
+    assert not C.in_city('고성군 토성면 1', '고성', w, plain=True)
+    assert C.in_city('경상남도 고성군 고성읍 1', '고성', w, plain=True)
+    assert C.in_city('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', w, plain=True)
+    assert C.ambiguous_short('고성군 토성면 1', '고성', True, False)
+    assert not C.ambiguous_short('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', True, False)

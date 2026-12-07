@@ -501,7 +501,7 @@ function permitIn(at){
   const d=String(at==null?'':at).replace(/\D/g,''), n=d.length>=8?8:d.length>=6?6:0;
   if(!n)return null;
   const k=d.slice(0,n), cut=s=>s.replace(/\D/g,'').slice(0,n);
-  const ymd=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);   // 날짜 꼴은 YYYY-MM-DD 하나 — 감시(check_freshness._pz_date)와 같은 규칙(코드 리뷰 26차)
+  const ymd=s=>{ if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false; const t=new Date(s+'T00:00:00Z'); return !isNaN(t)&&t.toISOString().slice(0,10)===s; };   // YYYY-MM-DD 꼴이고 달력에 있는 날 — 감시(check_freshness._pz_date)와 같은 규칙(코드 리뷰 26·28차)
   const on=(NATION_TILE.pz||[]).filter(z=>ymd(z.from)&&ymd(z.to)&&cut(z.from)<=k&&k<=cut(z.to));   // 날짜를 못 읽는 묶음은 건너뛴다(감시가 알린다, 19차)
   if(!on.length)return null;
   return c=>on.some(z=>(z.codes||[]).indexOf(c)>=0||(z.pre||[]).some(p=>c.indexOf(p)===0));   // codes 없이 pre 만 적은 묶음도 받는다(코드 리뷰 16차)

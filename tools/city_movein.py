@@ -212,8 +212,12 @@ def _merged_heads(city):
 def ambiguous_short(addr, city, plain, twin):
     """전국 표 행의 줄임 주소가 같은 이름의 두 시 가운데 어느 쪽인지 정할 수 없는가(short_owner 가 None 이고 괄호 주소도 못 정함)."""
     t = (addr or '').split()[:2]
-    pair = (plain or twin) and _is_metro(city)
-    if not pair or not t or t[0] not in (city, city + '시') or short_owner(t[1] if len(t) > 1 else '') is not None:
+    metro = _is_metro(city)
+    # 광역시와 이름이 같은 쌍은 줄임 주소 뒤 구/읍·면으로 가른다. 광역시가 아닌 앞말 시·군('경남 고성')은 가를 낱말이 없다(28차)
+    heads = (city, city + '시') if metro else (city, city + '시', city + '군')
+    if not (plain or (twin and metro)) or not t or t[0] not in heads:
+        return False
+    if metro and short_owner(t[1] if len(t) > 1 else '') is not None:
         return False
     m = re.search(r'\(([^()]+)\)', addr or '')
     return not (m and _in_city_head(m.group(1).split()[:2], city, None, plain, twin, False) is not None)
@@ -281,7 +285,9 @@ def _in_city_head(t, city, within, plain, twin, area):
         if area:
             return True     # 청약홈 행은 시도가 정해져 맨이름('광주 탄벌동 …')도 이 시다 — 광역시 쪽 area 와 같이(20차)
         if not _is_metro(city):
-            return t[0] != city or short_owner(second) == 'twin'   # 맨이름은 읍·면이 붙을 때만(17차)
+            # 앞말로 가른 시·군은 다른 시도에 같은 이름이 있다('경남 고성' ↔ 강원 고성군) — 전국 표에서 시도 없이 줄인 주소는
+            # 어느 쪽인지 정할 수 없다. 괄호 주소를 보고, 그래도 모르면 넣지 않고 알린다(ambiguous_short, 코드 리뷰 28차)
+            return None
         return {'twin': True, 'metro': False}.get(short_owner(second))      # 전국 표: 같은 이름 광역시와 가른다(19차)
     names = [city + x for x in _SUFFIX]
     if t and t[0] in names:

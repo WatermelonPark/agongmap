@@ -199,22 +199,26 @@ def test_map_and_watchdog_read_zone_dates_by_one_rule():
     글자로 읽어 모든 지난 시점에 테두리를 그었는데, 감시는 둘 다 '지도가 건너뛴다'고 알렸다(2026-12-07 코드 리뷰 26차).
     픽스처: 점으로 적은 묶음, '미정' 묶음, 정상 묶음. 홈 permitIn 은 같은 정규식 글자를 지니는지로 본다.
 
+    달력에 없는 날('2027-02-30')도 둘 다 건너뛰고 알린다 — 지도는 꼴만 봐 그렸는데 감시는 건너뛴다고 알렸다(28차).
+
     변이(실제로 확인): permit_in 의 ymd 를 isinstance 검사로 되돌리면, 감시의 _pz_date 가 꼴 검사 없이 fromisoformat 만 하면
-    ('20251020' 꼴을 받는다) 빨개진다.
+    ('20251020' 꼴을 받는다), permit_in 의 ymd 에서 fromisoformat 확인을 지우면 빨개진다.
     """
     import datetime
     import check_freshness as CF
     zones = [{'from': '2025.10.20', 'to': '2027-12-31', 'codes': ['a1']},
              {'from': '미정', 'to': '2027-12-31', 'codes': ['a2']},
              {'from': '20251020', 'to': '2027-12-31', 'codes': ['a4']},
+             {'from': '2027-01-01', 'to': '2027-02-30', 'codes': ['a5']},
              {'from': '2027-01-01', 'to': '2027-12-31', 'codes': ['a3']}]
     assert MW.permit_in('2024-01-01', zones) is None, "'미정'이 모든 지난 시점에 테두리를 긋지 않는다"
     f = MW.permit_in('2027-03', zones)
     assert f('a3') and not f('a1') and not f('a2') and not f('a4')
+    assert not MW.permit_in('2027-02', zones)('a5'), '달력에 없는 날(2027-02-30)도 지도가 건너뛴다(28차)'
     src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones, ensure_ascii=False)
     w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
-    assert len(w) == 3 and all('건너뛴다' in x for x in w), w
-    assert "const ymd=s=>typeof s==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s);" in HS.home_source()
+    assert len(w) == 4 and all('건너뛴다' in x for x in w), w
+    assert "return !isNaN(t)&&t.toISOString().slice(0,10)===s;" in HS.home_source()
 
 
 def test_permit_legend_follows_the_drawn_outline_on_home_maps():
