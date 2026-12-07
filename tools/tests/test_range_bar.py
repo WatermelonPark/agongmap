@@ -245,7 +245,7 @@ def test_drag_ends_even_without_pointer_capture_and_size_view_drops_the_key_log(
     """
     src = HS.home_source()
     bar = J.fn(src, 'rangeBar')
-    assert "window.addEventListener('pointerup',end,{once:true});" in bar
+    assert "window.addEventListener('pointerup',wEnd);" in bar
     d = J.fn(src, 'drawStat')
     size = d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
     assert "rbCancelLog('stat-range');" in size and 'rbEl._drag=null;' in size
@@ -263,3 +263,24 @@ def test_drag_needs_a_real_sideways_move_and_one_pointer():
     assert 'if(el._drag)return;' in bar and "if(!d||e.pointerId!==d.id)return;" in bar
     assert 'e.pointerId!==el._drag.id' in bar
     assert 'Home:-n,End:n' in bar
+
+
+def test_handles_follow_the_move_and_the_bar_reports_its_real_limits():
+    """손잡이는 움직인 만큼만 따라간다(손가락 자리로 튀지 않는다). 창의 귀는 잡은 손가락이 끝날 때 뗀다. 그래프 라이브러리를 기다리는
+    동안은 끄는 중에 다시 그리지 않는다. 슬라이더는 실제로 갈 수 있는 범위를 알린다. 주간 눈금은 한 해(52주)를 넘으면 '연.월'.
+    초점 고리는 형광(--mark)이 아니라 남색(--brand) — 형광은 결론 숫자에만 쓴다(2026-12-06 코드 리뷰 11차).
+    배선 시험이라 픽스처는 실제 소스다 — 손잡이 따라가기는 휴대폰 폭 실제 터치로 따로 확인했다(커밋 메시지).
+
+    변이(실제로 확인): 'a' 갈래를 옛 'set(Math.min(i,d.b-M),d.b)' 로 되돌리면, 다시 그리기 예약의 Chart 조건을 빼면, 끝 손잡이
+    aria-valuemin 을 0 으로 두면, 눈금 문턱을 70 으로 되돌리면, 초점 고리를 --mark 로 되돌리면 빨개진다.
+    """
+    src = HS.home_source()
+    bar = J.fn(src, 'rangeBar')
+    assert 'set(Math.min(d.a+(i-d.i0),d.b-M),d.b)' in bar and 'set(d.a,Math.max(d.b+(i-d.i0),d.a+M))' in bar
+    assert "window.removeEventListener('pointerup',wEnd);" in bar and '{once:true}' not in bar
+    assert "if(!raf&&typeof Chart!=='undefined')raf=" in bar
+    pos = J.fn(src, 'rbPos')
+    assert "['.rb-hb',b,'끝',Math.min(N-1,a+F),N-1]" in pos and "hd.setAttribute('aria-valuemin',lo)" in pos
+    assert "if(k==='week'&&n>52)return" in J.fn(src, 'drawTrendChart')
+    css = _read('app.css')
+    assert '.rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--brand)}' in css

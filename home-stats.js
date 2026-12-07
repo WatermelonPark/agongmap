@@ -275,7 +275,7 @@ function drawStat(){
   const NP=parsed.length, pk=p=>p.y*12+(p.m||0);
   /* 연간 계열(달이 없는 라벨)은 해 전체를 가리킨다 — parseDate 가 연간에 m:12 를 주므로 끝은 pk, 시작은 그 해 1월 */
   const isYr=p=>!/[.\/]/.test(p.label), kLo=i=>isYr(parsed[i])?parsed[i].y*12+1:pk(parsed[i]), kHi=i=>pk(parsed[i]);
-  if(ST.range&&NP<=1)ST.range=null;   // 한 시점뿐이면 고를 구간이 없다 — 남겨 두면 단추가 모두 꺼진 채였다(코드 리뷰 7차)
+  if(ST.range&&NP<3)ST.range=null;   // 막대가 서지 않는 계열(세 시점 미만, rangeBar 와 같은 문턱) — 남겨 두면 단추가 모두 꺼진 채였다(코드 리뷰 7차·11차)
   if(ST.range&&NP>1){
     /* 범위 막대로 고른 구간 — 시점(해×12+달)으로 들고 있어 통계·지역을 바꿔도 같은 기간을 가리킨다(없는 쪽은 끝에 붙인다) */
     const w=rangeIdx(NP,kLo,ST.range,kHi);
@@ -1331,9 +1331,11 @@ function rbPos(el,a,b){
   if(!q('.rb-win'))return;   // 틀이 아직 없다
   q('.rb-win').style.left=pc(a); q('.rb-win').style.width=(N>1?(b-a)/(N-1)*100:100).toFixed(3)+'%';
   q('.rb-dl').style.width=pc(a); q('.rb-dr').style.left=pc(b);
-  [['.rb-ha',a,'시작'],['.rb-hb',b,'끝']].forEach(([c,i,nm])=>{
+  /* 손잡이가 실제로 갈 수 있는 범위를 알린다 — 시작은 0~(끝−최소 폭), 끝은 (시작+최소 폭)~마지막(코드 리뷰 11차) */
+  const F=el._floor||1;
+  [['.rb-ha',a,'시작',0,Math.max(0,b-F)],['.rb-hb',b,'끝',Math.min(N-1,a+F),N-1]].forEach(([c,i,nm,lo,hi])=>{
     const hd=q(c); hd.style.left=pc(i);
-    hd.setAttribute('aria-valuenow',i); hd.setAttribute('aria-valuemax',N-1);
+    hd.setAttribute('aria-valuenow',i); hd.setAttribute('aria-valuemin',lo); hd.setAttribute('aria-valuemax',hi);
     hd.setAttribute('aria-valuetext',o.text(i)); hd.setAttribute('aria-label',nm+' 시점');
   });
 }
@@ -1385,11 +1387,14 @@ function rangeBar(el,o){
   const idxAt=x=>{ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
     return Math.max(0,Math.min(n-1,Math.round((x-bx.left)/bx.width*(n-1)))); };
   let raf=0;
+  const wEnd=e=>end(e);   // 창에 다는 귀 — end 는 아래에서 정의된다(부를 때는 이미 있다)
   const set=(x,y)=>{ const n=el._o.n, M=min();
     x=Math.max(0,Math.min(x,n-1-M)); y=Math.max(x+M,Math.min(y,n-1));
     if(x===el._a&&y===el._b)return false;
     el._moved=true; rbPos(el,x,y); el._o.set(x,y);
-    if(!raf)raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
+    /* 그래프 라이브러리를 기다리는 동안은 프레임마다 그리지 않는다 — 그릴 때마다 기다림이 하나씩 쌓여, 도착하면 수십 번 연달아
+       표까지 새로 지었다(코드 리뷰 11차). 끌기가 끝나면 end 가 한 번 그린다. */
+    if(!raf&&typeof Chart!=='undefined')raf=requestAnimationFrame(()=>{ raf=0; el._o.draw(); });
     return true; };
   el.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;
@@ -1408,7 +1413,8 @@ function rangeBar(el,o){
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
     /* 잡기가 실패하면 막대 밖에서 손을 뗄 때 pointerup 이 오지 않아 끌기가 끝나지 않았다(그동안 기본통계 표가 멈춘다) — 창에서도 받는다
        (2026-12-06 코드 리뷰 9차). end 는 끌기가 이미 끝났으면 그냥 돌아간다. */
-    window.addEventListener('pointerup',end,{once:true}); window.addEventListener('pointercancel',end,{once:true});
+    /* once 로 달면 다른 손가락의 pointerup 에 먼저 쓰여 사라졌다(코드 리뷰 11차) — 잡은 손가락이 끝날 때 end 가 뗀다 */
+    window.addEventListener('pointerup',wEnd); window.addEventListener('pointercancel',wEnd);
     e.preventDefault();
   });
   el.addEventListener('pointermove',e=>{
@@ -1418,13 +1424,16 @@ function rangeBar(el,o){
     if(!d.go){ const dx=Math.abs(e.clientX-d.x0), dy=Math.abs(e.clientY-d.y0); if(dx<6||dx<dy)return; d.go=true; }
     const i=idxAt(e.clientX), n=el._o.n, M=min();
     if(d.h==='?'){ if(i===d.i0)return; d.h=i<d.i0?'a':'b'; }
-    if(d.h==='a')set(Math.min(i,d.b-M),d.b);
-    else if(d.h==='b')set(d.a,Math.max(i,d.a+M));
+    /* 손잡이도 움직인 만큼만 따라간다 — 손가락 자리로 옮기면 손잡이 중심에서 떨어진 곳(누름 면 44px)을 잡았을 때 첫 움직임에
+       그 거리만큼 튀었다(주간 '전체'에서 약 56주, 2026-12-06 코드 리뷰 11차) */
+    if(d.h==='a')set(Math.min(d.a+(i-d.i0),d.b-M),d.b);
+    else if(d.h==='b')set(d.a,Math.max(d.b+(i-d.i0),d.a+M));
     else { const w=d.b-d.a, x=Math.max(0,Math.min(d.a+(i-d.i0),n-1-w)); set(x,x+w); }
   });
   /* 움직였을 때만 다시 그린다 — 손잡이를 누르기만 하거나 막대 위에서 세로로 밀면(pointercancel) 표와 그래프를 통째로 다시
      지었다. 기다리던 프레임 그리기도 지워, 끌기가 끝날 때 두 번 그리지 않는다(2026-12-06 코드 리뷰 8차). */
   const end=e=>{ if(!el._drag||(e&&e.pointerId!=null&&e.pointerId!==el._drag.id))return; el._drag=null;   // 잡은 손가락이 뗄 때만
+    window.removeEventListener('pointerup',wEnd); window.removeEventListener('pointercancel',wEnd);
     if(raf){ cancelAnimationFrame(raf); raf=0; }
     if(el._moved){ el._o.draw(); el._o.done(); } };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
@@ -1492,7 +1501,7 @@ function drawTrendChart(k){
           maxTicksLimit:Math.max(8,Math.ceil(n/5)),font:{size:11},
           /* 축은 짧게(04-06), 정확한 날짜는 툴팁이 책임진다 */
           callback:function(v){const l=this.getLabelForValue(v);/* 주간 눈금 '월/일'은 한 해를 넘기면 어느 해인지 알 수 없다 — 그때는 '연.월' */
-            if(k==='week'&&n>70)return l.replace(/^(\d+)\.(\d+)\.\d+$/,'$1.$2');
+            if(k==='week'&&n>52)return l.replace(/^(\d+)\.(\d+)\.\d+$/,'$1.$2');
             return T.tick?T.tick(l):l;}}},
         y:{grid:{color:c=>c.tick.value===0?INK:GRID,lineWidth:c=>c.tick.value===0?1.2:1},
           ticks:{callback:v=>String(+Number(v).toFixed(3)),maxTicksLimit:6,padding:2,font:{size:11}},title:{display:false}}}}});

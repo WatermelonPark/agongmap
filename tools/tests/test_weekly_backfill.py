@@ -53,6 +53,10 @@ def test_history_cap_is_longer_than_three_years_only_for_sido():
     변이(실제로 확인): weeks_hist 를 156 으로 되돌리면 빨개진다(다음 정기 배치가 붙인 과거분을 156주로 잘라 낸다).
     """
     assert U.CONF['weekly']['weeks_hist'] >= 780, '원천 첫 주(2012-05)부터 담기에 모자라다'
+    # 앞으로 30년 동안도 원천 첫 주를 자르지 않는다(코드 리뷰 11차 — 20년이면 2032-05 부터 잘랐다)
+    import datetime
+    weeks_to_2056 = (datetime.date(2056, 12, 31) - datetime.date(2012, 5, 7)).days // 7 + 1
+    assert U.CONF['weekly']['weeks_hist'] >= weeks_to_2056, '2056년까지 원천 첫 주를 담기에 모자라다'
     assert U.CONF['weekly']['sgg_hist'] == 156
 
 
