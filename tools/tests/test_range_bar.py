@@ -345,8 +345,10 @@ def test_basic_stats_and_leadtime_share_one_chart_wait():
     매매지수'로 바꾸면, 이름 없는 리드타임 기다림이 마지막에 돌아 단추는 매매지수인데 리드타임 표·그래프가 남았다(2026-12-07 코드
     리뷰 14차). 배선 시험이라 픽스처는 실제 소스다(이름별 하나만 거는 동작은 test_chart_wait_is_one_per_screen 이 잰다).
 
-    변이(실제로 확인): drawLeadtime 의 ,'stat' 을 지우면 빨개진다.
+    변이(실제로 확인): drawLeadtime 의 ,'stat' 을 지우면, statRedraw 를 늘 drawStat 으로 바꾸면 빨개진다.
     """
     src = HS.home_source()
-    assert "if(needChart(()=>drawStat(),'stat'))" in J.fn(src, 'drawStat')
-    assert "if(needChart(()=>drawLeadtime(),'stat'))" in J.fn(src, 'drawLeadtime')
+    assert "if(needChart(statRedraw,'stat'))" in J.fn(src, 'drawStat')
+    assert "if(needChart(statRedraw,'stat'))" in J.fn(src, 'drawLeadtime')
+    # 도착 때 그때 고른 데이터셋으로 그린다 — 기다림을 건 쪽으로 그리면 '리드타임 → 규모별' 뒤 리드타임이 덮였다(코드 리뷰 15차)
+    assert J.fn(src, 'statRedraw').count("ST.ds==='리드타임'") == 1

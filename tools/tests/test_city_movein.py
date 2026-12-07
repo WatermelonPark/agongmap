@@ -387,3 +387,17 @@ def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
     assert not MCM.collectable('경기', names)
     assert MCM.collectable('제주', names) and MCM.collectable('대구', names) and MCM.collectable('수원', names)
     assert MCM.collectable('경기 광주', names)
+
+
+def test_metro_abbreviated_address_needs_a_gu_or_gun():
+    """광역시를 '<이름>시'로 줄여 적은 주소는 구·군이 붙을 때만 광역시 몫이다 — '광주시 오포읍 …'(경기 광주 단지)이 광주광역시에도
+    들어가 같은 세대가 두 도시에 세어졌다(2026-12-07 코드 리뷰 15차, 앞말로 가른 쪽 규칙의 거울). 광역시의 군(달성군)과 광역시
+    전체 이름, 광역시가 아닌 도시의 '<이름>시 <읍>'은 그대로 받는다. 픽스처는 입주예정물량정보 주소 꼴이다.
+
+    변이(실제로 확인): in_city 의 거울 규칙 줄(if t[0] == city + '시' and _is_metro(city))을 지우면 빨개진다.
+    """
+    assert not C.in_city('광주시 오포읍 신현리 1', '광주')
+    assert C.in_city('광주시 광산구 신가동 1', '광주')
+    assert C.in_city('대구시 달성군 다사읍 1', '대구')
+    assert C.in_city('광주광역시 북구 운암동 1', '광주')
+    assert C.in_city('이천시 부발읍 아미리 1', '이천')

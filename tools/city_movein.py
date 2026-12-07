@@ -196,6 +196,12 @@ def split_city(city):
     return head, name
 
 
+def _is_metro(city):
+    """광역시 이름인가 — 시도 전체 이름 정본(update_adv_data.BUBBLE_SHORT)에 '<이름>광역시'가 있으면."""
+    import update_adv_data as U
+    return (city + '광역시') in U.BUBBLE_SHORT
+
+
 def in_city(addr, city, within=None, plain=False):
     """주소의 앞 두 낱말 가운데 하나가 그 도시인가. 글자 포함으로 보면 '해운대구'가 '대구'에 걸린다(10-16 대구 편 실측:
     부산 해운대구 단지 924세대가 대구로 들어왔다). within(시도 이름들)을 주면 둘째 낱말에서 맞은 도시는 첫 낱말이 그 시도일
@@ -209,7 +215,13 @@ def in_city(addr, city, within=None, plain=False):
     if t and t[0] in names:
         # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 광주광역시 단지다(2026-12-06 코드 리뷰 4차).
         # '태전지구'처럼 '지구'로 끝나는 택지지구 이름은 구가 아니다(코드 리뷰 9차).
-        return not (plain and len(t) > 1 and re.fullmatch(r'[가-힣]+구', t[1]) and not t[1].endswith('지구'))
+        if plain:
+            return not (len(t) > 1 and re.fullmatch(r'[가-힣]+구', t[1]) and not t[1].endswith('지구'))
+        # 거울 규칙: 광역시를 '<이름>시'로 줄여 적은 주소는 구·군(달성군·기장군 등)이 붙을 때만 광역시 몫이다 — '광주시 오포읍 …'은
+        # 경기 광주 단지인데 광주광역시에도 들어가 같은 세대가 두 도시에 세어졌다(코드 리뷰 15차). 광역시 여부는 시도 이름 정본에서 본다.
+        if t[0] == city + '시' and _is_metro(city):
+            return len(t) > 1 and bool(re.fullmatch(r'[가-힣]+[구군]', t[1])) and not t[1].endswith('지구')
+        return True
     if len(t) > 1 and t[1] in names:
         return within is None or t[0] in within
     return False

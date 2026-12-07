@@ -287,3 +287,20 @@ def test_permit_zone_warning_reads_the_list_with_the_generator_parser():
     assert "MW.nation_tile(src).get('pz')" in body and 're.search' not in body
     import make_weekly_page as MW
     assert MW.nation_tile().get('pz'), '실제 홈 소스에 지정 목록이 있다'
+
+
+def test_permit_zone_extended_as_a_new_group_does_not_warn():
+    """연장을 새 묶음으로 적으면(옛 묶음은 기록으로 두고) 옛 묶음은 경고하지 않는다 — 테두리가 끊기지 않는데도 60일 동안
+    '끝난다·끝났다'가 떴다(2026-12-07 코드 리뷰 15차). 일부 칸만 이어받았으면 여전히 알린다(빠진 칸의 테두리는 사라진다).
+    픽스처: 2026-12-31 에 끝나는 묶음(a7 앞머리 + 두 칸)과, 2027-01-01 에 시작하는 같은 칸 묶음 / 한 칸만 이은 묶음.
+
+    변이(실제로 확인): permit_zone_warnings 의 'if _pz_continued(...): continue' 를 지우면, codes 포함 검사를 빼면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a1","a2"]}'
+    full = '{"from":"2027-01-01","to":"2027-12-31","pre":["a7"],"codes":["a1","a2"]}'
+    part = '{"from":"2027-01-01","to":"2027-12-31","pre":["a7"],"codes":["a1"]}'
+    day = datetime.date(2026, 12, 20)
+    assert C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, full), day) == []
+    w = C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, part), day)
+    assert len(w) == 1 and '2026-12-31' in w[0], w

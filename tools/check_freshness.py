@@ -1643,6 +1643,23 @@ ADV_UNWATCHED = {
 }
 
 
+def _pz_continued(g, end, groups):
+    """다른 묶음이 끝나는 날 다음 날까지 시작해 이 묶음의 칸(codes)·앞머리(pre)를 모두 이어받았는가 — 연장을 새 묶음으로 적으면
+    옛 묶음은 테두리가 끊기지 않는데도 60일 동안 '끝난다·끝났다'를 알렸다(2026-12-07 코드 리뷰 15차)."""
+    nxt = end + datetime.timedelta(days=1)
+    for h in groups:
+        if h is g:
+            continue
+        try:
+            a, b = datetime.date.fromisoformat(h['from']), datetime.date.fromisoformat(h['to'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if a <= nxt and b > end and set(g.get('codes') or ()) <= set(h.get('codes') or ()) \
+                and set(g.get('pre') or ()) <= set(h.get('pre') or ()):
+            return True
+    return False
+
+
 def permit_zone_warnings(src=None, today=None, days=30):
     """토지거래허가구역 금색 테두리(홈 NATION_TILE.pz)의 지정 묶음 가운데 끝나는 날이 days 일 안에 드는 것을 알린다.
 
@@ -1663,6 +1680,8 @@ def permit_zone_warnings(src=None, today=None, days=30):
         except (KeyError, TypeError, ValueError):
             out.append('토지거래허가구역 묶음의 끝나는 날을 읽지 못했다: %r' % (g,))
             continue
+        if _pz_continued(g, end, groups):
+            continue    # 연장을 새 묶음으로 적었다 — 옛 묶음은 기록이라 날짜를 고치지 않는다(코드 리뷰 15차)
         left = (end - today).days
         # 끝난 뒤에도 days 일 동안 알린다 — 끝나는 날 테두리가 사라진 뒤로 아무것도 알리지 않으면, 연장을 놓친 것이 그대로
         # 묻힌다(2026-12-06 코드 리뷰 6차). 곳 수는 적지 않는다 — 칸 코드는 시·구가 섞여 곳 수가 아니다.

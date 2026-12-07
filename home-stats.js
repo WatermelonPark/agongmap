@@ -309,7 +309,7 @@ function drawStat(){
     set:(x,y)=>{ ST.range={from:kLo(x),to:kHi(y)}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
   else if(rbEl)rbEl.hidden=true;   // 그릴 시점이 없으면 앞 데이터셋의 막대를 남기지 않는다(2026-12-06 코드 리뷰 7차)
-  if(needChart(()=>drawStat(),'stat')){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
+  if(needChart(statRedraw,'stat')){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
      고아 차트가 남아 이후 모든 생성이 실패한다 — 실소유 차트를 찾아 파괴한다. */
   const _own=Chart.getChart('statChart'); if(_own)_own.destroy();
@@ -469,6 +469,9 @@ function buildTable(D,labels,vals,idx,parsed,all){
 
 /* 착공→준공 리드타임 시차곡선 (시기별 비교) */
 function leadPeak(a){ let b=-1; a.forEach((v,i)=>{ if(v!=null&&(b<0||v>a[b]))b=i; }); return b<0?null:[LEADTIME.lags[b],a[b]]; }
+/* 기본통계 그래프 자리(statChart)의 다시 그리기 — 라이브러리가 도착한 때 고른 데이터셋으로 그린다. 기다림을 건 쪽으로 그리면
+   '리드타임 → 규모별'로 바꾼 뒤 규모별 화면에 리드타임 표·그래프가 덮였다(규모별은 기다림을 걸지 않는다, 코드 리뷰 15차) */
+function statRedraw(){ if(ST.ds==='리드타임')drawLeadtime(); else drawStat(); }
 function drawLeadtime(){
   /* 리드타임은 기간 단추도 범위 막대도 없다 — 앞 데이터셋의 막대가 남으면 끌 때 drawStat 이 STATS['리드타임'](없음)을 읽다
      멈췄다(2026-12-06 코드 리뷰 3차) */
@@ -495,7 +498,7 @@ function drawLeadtime(){
   tbody.innerHTML=h;
   document.getElementById('src-note').innerHTML=
     `※ 착공량과 준공량의 12개월 이동평균을 시차를 두고 비교한 것. 곡선의 봉우리가 평균 공사기간을 뜻한다. 과거 약 ${pOld[0]}개월에서 최근 약 ${pNew[0]}개월로 길어졌다 — 공사비·인력·안전기준 변화 등이 원인으로 추정된다.`;
-  if(needChart(()=>drawLeadtime(),'stat')){ chartFailNote('lead'); return; }   // 기본통계와 같은 그래프 자리 — 기다림도 하나(마지막에 고른 쪽만 그린다, 코드 리뷰 14차)
+  if(needChart(statRedraw,'stat')){ chartFailNote('lead'); return; }   // 기본통계와 같은 그래프 자리 — 기다림도 하나(코드 리뷰 14차), 도착 때 고른 쪽만 그린다(15차)
   {const _o=Chart.getChart('statChart'); if(_o)_o.destroy();}
   statChartObj=new Chart(document.getElementById('statChart'),{
     type:'line',

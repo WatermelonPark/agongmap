@@ -47,7 +47,7 @@ def test_every_chart_drawer_waits_for_the_library():
     for name, table_mark in (('drawStat', 'buildTable('), ('drawLeadtime', 'tbody.innerHTML=')):
         a = s.index('function %s(){' % name)
         body = s[a:s.index('\n}', a)]
-        wait, table, chart = body.find('if(needChart(()=>%s()' % name), body.find(table_mark), body.find('new Chart(')
+        wait, table, chart = body.find('if(needChart(statRedraw,'), body.find(table_mark), body.find('new Chart(')   # 도착 때 고른 쪽으로 그린다(15차)
         assert 0 <= table < wait < chart, '%s 가 표보다 먼저 차트 라이브러리를 기다리거나 그래프 앞에서 기다리지 않는다' % name
     # new Chart 는 기다리는 함수 안에서만 — 새 그리기 함수가 가드 없이 생기면 빈 차트가 된다.
     # 주인은 **줄 첫머리의** 최상위 함수로 잡는다. 그냥 마지막 'function' 을 잡으면 그리기 함수 안의
