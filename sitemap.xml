@@ -1034,6 +1034,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-indeogwon/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/parktown-sunae-bundang/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1155,14 +1169,21 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/gtx/gtx-c-indeogwon/</loc>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-gwacheon/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/parktown-sunae-bundang/</loc>
+    <loc>https://www.agongmap.co.kr/danji/hansol2-jeongja-bundang/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/pureun-sunae-bundang/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
