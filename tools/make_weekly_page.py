@@ -258,7 +258,8 @@ def permit_in(at, zones=None):
     if not n:
         return None
     k = d[:n]
-    on = [z for z in zones if isinstance(z.get('from'), str) and isinstance(z.get('to'), str)       # 날짜를 못 읽는 묶음은 건너뛴다(19차)
+    ymd = lambda s: isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)    # 홈 permitIn 과 감시와 같은 날짜 꼴(26차)
+    on = [z for z in zones if ymd(z.get('from')) and ymd(z.get('to'))       # 날짜를 못 읽는 묶음은 건너뛴다(19차)
           and re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:
         return None
@@ -866,7 +867,8 @@ def build(W, Q):
     # 모두 걷고 결론 제목과 시군구 지도만 둔다(2026-10-02·10-03 대표 요청). 뼈대 <style> 은 손으로 관리하는 자리라 지도
     # 규칙(MAP_CSS)은 HEAD 표식 안에 싣는다(배치가 매주 다시 쓴다).
     svg, sp = week_map(W)
-    pk = permit_key(sp, tile=nation_tile())    # week_map 이 그린 타일과 같은 목록으로
+    # week_map 이 그린 타일과 같은 목록으로, 테두리를 실제로 그렸을 때만 — 묶인 칸이 모두 값이 없으면 테두리 없이 범례만 섰다(코드 리뷰 26차)
+    pk = permit_key(sp, tile=nation_tile()) if 'data-pz' in svg else ''
     cap_when = '' if sp == p else ' · %s 조사 기준' % md(sp)
     # 홈 주간 시세 지도 범례와 같은 말: 두 줄이면 '위 = 매매 · 아래 = 전세'(2026-10-20)
     two = bool(W['sgg']['rows'][-1].get('je'))

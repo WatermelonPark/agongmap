@@ -501,7 +501,8 @@ function permitIn(at){
   const d=String(at==null?'':at).replace(/\D/g,''), n=d.length>=8?8:d.length>=6?6:0;
   if(!n)return null;
   const k=d.slice(0,n), cut=s=>s.replace(/\D/g,'').slice(0,n);
-  const on=(NATION_TILE.pz||[]).filter(z=>typeof z.from==='string'&&typeof z.to==='string'&&cut(z.from)<=k&&k<=cut(z.to));   // 날짜를 못 읽는 묶음은 건너뛴다(감시가 알린다, 19차)
+  const ymd=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);   // 날짜 꼴은 YYYY-MM-DD 하나 — 감시(check_freshness._pz_date)와 같은 규칙(코드 리뷰 26차)
+  const on=(NATION_TILE.pz||[]).filter(z=>ymd(z.from)&&ymd(z.to)&&cut(z.from)<=k&&k<=cut(z.to));   // 날짜를 못 읽는 묶음은 건너뛴다(감시가 알린다, 19차)
   if(!on.length)return null;
   return c=>on.some(z=>(z.codes||[]).indexOf(c)>=0||(z.pre||[]).some(p=>c.indexOf(p)===0));   // codes 없이 pre 만 적은 묶음도 받는다(코드 리뷰 16차)
 }
@@ -1435,7 +1436,7 @@ function sidoCode(n){
 function priceTilesHtml(M){
   var s=M.sgg, n=s.vals.length;
   var svg=sggMapSvg(s.vals,{ref:M.ref,names:['매매','전세','월세'],at:s.p,href:function(c){ return '#stats-market-'+M.k+'~'+c; }});
-  var pzk=permitKey(s.p);
+  var pzk=svg.indexOf('data-pz')>=0?permitKey(s.p):'';   // 테두리를 실제로 그렸을 때만 — 묶인 칸이 모두 값이 없으면 테두리 없이 범례만 섰다(코드 리뷰 26차)
   var rows=n>2?'위 = 매매 · 가운데 = 전세 · 아래 = 월세':n>1?'위 = 매매 · 아래 = 전세':'';
   /* 2026-10-30 디자인 리뷰 2차: 머리(칠한 값·날짜·범례)를 지도 아래 한 줄로 내리고 날짜는 지도 위 기준 줄(#tb-when, M.when —
      '10/26 기준(10/29 발표) · 한국부동산원') 하나만 말한다. 예전엔 기준 줄과 머리에 날짜가 두 번 나왔다. */

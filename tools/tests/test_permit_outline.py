@@ -177,7 +177,7 @@ def test_group_with_an_unreadable_date_is_skipped_and_reported():
     src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones)
     w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
     assert len(w) == 1 and 'from' in w[0], w
-    assert "typeof z.from==='string'&&typeof z.to==='string'" in HS.home_source()
+    assert "filter(z=>ymd(z.from)&&ymd(z.to)&&" in HS.home_source()
 
 
 def test_permit_key_reads_the_zone_list_of_the_drawn_tile():
@@ -191,4 +191,38 @@ def test_permit_key_reads_the_zone_list_of_the_drawn_tile():
     assert MW.permit_key('2030-01-05', tile=dict(on, pz=[dict(on['pz'][0], to='2030-12-31')])) == MW.PERMIT_KEY
     assert MW.permit_key('2026-11-23', ['x2'], tile=on) == ''
     src = io_read('tools/make_weekly_page.py')
-    assert 'pk = permit_key(sp, tile=nation_tile())' in src
+    assert "pk = permit_key(sp, tile=nation_tile()) if 'data-pz' in svg else ''" in src
+
+
+def test_map_and_watchdog_read_zone_dates_by_one_rule():
+    """지도와 감시는 pz 날짜를 같은 규칙(YYYY-MM-DD 꼴만)으로 읽는다 — 지도는 숫자만 남겨 '2025.10.20'을 그리고 '미정'을 빈
+    글자로 읽어 모든 지난 시점에 테두리를 그었는데, 감시는 둘 다 '지도가 건너뛴다'고 알렸다(2026-12-07 코드 리뷰 26차).
+    픽스처: 점으로 적은 묶음, '미정' 묶음, 정상 묶음. 홈 permitIn 은 같은 정규식 글자를 지니는지로 본다.
+
+    변이(실제로 확인): permit_in 의 ymd 를 isinstance 검사로 되돌리면, 감시의 _pz_date 가 꼴 검사 없이 fromisoformat 만 하면
+    ('20251020' 꼴을 받는다) 빨개진다.
+    """
+    import datetime
+    import check_freshness as CF
+    zones = [{'from': '2025.10.20', 'to': '2027-12-31', 'codes': ['a1']},
+             {'from': '미정', 'to': '2027-12-31', 'codes': ['a2']},
+             {'from': '20251020', 'to': '2027-12-31', 'codes': ['a4']},
+             {'from': '2027-01-01', 'to': '2027-12-31', 'codes': ['a3']}]
+    assert MW.permit_in('2024-01-01', zones) is None, "'미정'이 모든 지난 시점에 테두리를 긋지 않는다"
+    f = MW.permit_in('2027-03', zones)
+    assert f('a3') and not f('a1') and not f('a2') and not f('a4')
+    src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones, ensure_ascii=False)
+    w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
+    assert len(w) == 3 and all('건너뛴다' in x for x in w), w
+    assert "const ymd=s=>typeof s==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s);" in HS.home_source()
+
+
+def test_permit_legend_follows_the_drawn_outline_on_home_maps():
+    """홈 두 지도(지도 구역 시세·통계 탭 시장동향)는 테두리를 실제로 그렸을 때만 금색 범례를 단다 — 묶인 칸이 모두 값이 없어
+    그려지지 않으면 테두리 없이 범례만 섰다(2026-12-07 코드 리뷰 26차, 시도 리포트는 7차에 같은 것을 고쳤다). 배선 시험.
+
+    변이(실제로 확인): 두 곳 가운데 하나를 'permitKey(...)' 만으로 되돌리면 빨개진다.
+    """
+    app, stats = io_read('home-app.js'), io_read('home-stats.js')
+    assert "var pzk=svg.indexOf('data-pz')>=0?permitKey(s.p):'';" in app
+    assert "const pzk=svg.indexOf('data-pz')>=0?permitKey(row.p):'';" in stats

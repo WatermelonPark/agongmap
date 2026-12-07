@@ -1643,6 +1643,14 @@ ADV_UNWATCHED = {
 }
 
 
+def _pz_date(s):
+    """pz 묶음의 날짜 — 'YYYY-MM-DD' 꼴만 읽는다. 지도(홈 permitIn·make_weekly_page.permit_in)도 이 꼴만 그리므로, 감시가
+    '건너뛴다'고 알리는 묶음과 지도가 실제로 건너뛰는 묶음이 같다(2026-12-07 코드 리뷰 26차). 아니면 ValueError."""
+    if not (isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)):
+        raise ValueError('YYYY-MM-DD 가 아니다: %r' % (s,))
+    return datetime.date.fromisoformat(s)
+
+
 def _pz_continued(g, end, groups):
     """다른 묶음이 끝나는 날 다음 날까지 시작해 이 묶음의 칸(codes)·앞머리(pre)를 모두 이어받았는가 — 연장을 새 묶음으로 적으면
     옛 묶음은 테두리가 끊기지 않는데도 60일 동안 '끝난다·끝났다'를 알렸다(2026-12-07 코드 리뷰 15차)."""
@@ -1655,7 +1663,7 @@ def _pz_continued(g, end, groups):
         if h is g:
             continue
         try:
-            a, b = datetime.date.fromisoformat(h['from']), datetime.date.fromisoformat(h['to'])
+            a, b = _pz_date(h.get('from')), _pz_date(h.get('to'))
         except (KeyError, TypeError, ValueError):
             continue
         if a <= nxt and b > end:
@@ -1685,8 +1693,8 @@ def permit_zone_warnings(src=None, today=None, days=30):
     out = []
     for g in groups:
         try:
-            end = datetime.date.fromisoformat(g['to'])
-            datetime.date.fromisoformat(g['from'])     # 시작하는 날도 읽혀야 지도가 그 묶음을 그린다(못 읽으면 건너뛴다, 19차)
+            end = _pz_date(g.get('to'))
+            _pz_date(g.get('from'))     # 시작하는 날도 읽혀야 지도가 그 묶음을 그린다(못 읽으면 건너뛴다, 19차)
         except (KeyError, TypeError, ValueError):
             out.append('토지거래허가구역 묶음의 날짜(from·to)를 읽지 못했다 — 지도가 이 묶음을 건너뛴다: %r' % (g,))
             continue

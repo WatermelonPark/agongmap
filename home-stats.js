@@ -956,7 +956,7 @@ function drawNationMap(k){
   const ref=k==='week'?WK_MAP_REF:MO_MAP_REF;   // 만색 기준은 홈 지도 시세 모드(주간·월간)·히어로 배경과 한 값
   /* 그림은 홈 지도 구역 시세 지도(priceTilesHtml)와 같은 sggMapSvg(home-app.js). 칸을 누르면 그 지역 그래프(openTrendRegion). */
   const svg=sggMapSvg(hasWo?[vma,vje,vwo]:[vma,vje],{ref:ref,names:['매매','전세','월세'],at:row.p,href:c=>'#stats-market-'+k+'~'+c});
-  const pzk=permitKey(row.p);
+  const pzk=svg.indexOf('data-pz')>=0?permitKey(row.p):'';   // 테두리를 실제로 그렸을 때만(코드 리뷰 26차)
   const box=document.getElementById(T.map), was=box.querySelector('.map-scroll'), left=was?was.scrollLeft:0;
   /* 흐름은 두 회차부터 뜻이 있다. 지도 보기(1200px 이상)의 옆자리는 늘 TOP 10 이라 두 표를 함께 굽고 보기에 따라 가린다(app.css .rv-flow) */
   const nF=Math.min(FLOW_N,S.rows.length), flow=T.rv==='flow'&&nF>1;
