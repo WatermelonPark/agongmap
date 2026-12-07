@@ -244,16 +244,18 @@ def _to_fixed3(x):
 
 
 PERMIT_KEY = ('<span class="pz-key"><span aria-hidden="true" style="display:inline-block;width:14px;height:9px;border:2px solid #b8860b;border-radius:2px;background:transparent;vertical-align:-1px;margin:0 5px 0 0"></span>금색 테두리 = 토지거래허가구역(규제지역)</span>')
-_PZ = []
+_PZ = {}     # {홈 소스 수정 시각: pz} — 홈의 pz 를 고치면 다시 읽는다(코드 리뷰 30차)
 
 
 def permit_in(at, zones=None):
     """홈 permitIn 의 거울 — 그 시점(at: '2026-11-23' 주간 · '2026-10' 월간)에 토지거래허가구역(규제지역)으로 묶인 칸인지 답하는 함수.
     시점이 없거나 그때 묶인 곳이 없으면 None. 목록은 홈 NATION_TILE.pz 하나다(지정 묶음마다 from·to·codes·pre)."""
     if zones is None:
-        if not _PZ:
-            _PZ.append(nation_tile().get('pz') or [])
-        zones = _PZ[0]
+        key = HS.stamp()
+        if key not in _PZ:
+            _PZ.clear()
+            _PZ[key] = nation_tile().get('pz') or []
+        zones = _PZ[key]
     d = re.sub(r'\D', '', str(at or ''))
     n = 8 if len(d) >= 8 else 6 if len(d) >= 6 else 0
     if not n:

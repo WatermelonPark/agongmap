@@ -50,6 +50,13 @@ class HomeSourceError(RuntimeError):
     """홈 스크립트를 찾지 못했거나 일부만 읽었다."""
 
 
+def stamp(root=None):
+    """홈 소스 파일들의 수정 시각 — 홈 소스에서 읽은 값을 기억하는 곳이 이 값으로 기억을 나눈다(코드 리뷰 29·30차)."""
+    root = root or ROOT
+    return tuple(os.path.getmtime(p) if os.path.exists(p) else None
+                 for p in (os.path.join(root, r) for r in (HOME,) + tuple(EXTERNAL)))
+
+
 def home_source(root=None, external=None):
     """index.html 과 EXTERNAL 파일을 이어 붙인 텍스트. 마크업과 스크립트를 함께 담는다.
 

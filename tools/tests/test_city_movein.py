@@ -550,3 +550,15 @@ def test_prefixed_non_metro_city_does_not_take_short_addresses():
     assert C.in_city('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', w, plain=True)
     assert C.ambiguous_short('고성군 토성면 1', '고성', True, False)
     assert not C.ambiguous_short('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', True, False)
+
+
+def test_new_town_head_reads_the_bracketed_address():
+    """'위례신도시'·'충북혁신도시'처럼 신도시 이름으로 시작하는 주소는 괄호 주소로 도시를 정한다 — 신도시 이름이 '…시'로 끝나
+    행정 이름으로 읽혀 괄호를 보지 않고 빠졌다(2026-12-08 코드 리뷰 30차). 같은 꼴의 특구 주소는 이미 받았다.
+
+    변이(실제로 확인): _admin_name 의 제외 목록에서 '신도시'를 빼면 빨개진다.
+    """
+    assert C.in_city('위례신도시 A2-5블록(경기도 하남시 학암동)', '하남', ('경기도', '경기'))
+    assert C.in_city('충북혁신도시 B3블록(충청북도 진천군 덕산읍)', '진천', ('충청북도', '충북'))
+    assert not C.in_city('위례신도시 A2-5블록(경기도 하남시 학암동)', '성남', ('경기도', '경기'))
+    assert not C.in_city('경기도 오산시 세교동 (화성 동탄 인근)', '화성', ('경기도', '경기'))

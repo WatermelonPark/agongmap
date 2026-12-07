@@ -242,3 +242,21 @@ def test_sido_zone_tile_carries_the_zone_list():
     pz = [{'from': '2026-01-01', 'to': '2026-12-31', 'codes': ['zz']}]
     tile = SP.zone_tile(dict(MW.nation_tile(), pz=pz), '서울')
     assert tile is not None and tile['pz'] == pz
+
+
+def test_default_zone_list_is_reread_when_the_home_source_changes(monkeypatch):
+    """타일 없이 부르는 permit_in 은 홈 소스가 바뀌면 지정 목록을 다시 읽는다 — 처음 읽은 목록을 프로세스 내내 써 테두리(받은
+    타일)와 범례(옛 목록)가 다른 목록을 볼 수 있었다(2026-12-08 코드 리뷰 30차). 픽스처: 수정 시각과 홈 타일을 바꿔 넣는다.
+
+    변이(실제로 확인): 열쇠를 고정값으로 두면(처음 읽은 목록을 계속 쓰면) 빨개진다.
+    """
+    on = {'pz': [{'from': '2030-01-01', 'to': '2030-12-31', 'codes': ['x1']}]}
+    monkeypatch.setattr(MW.HS, 'stamp', lambda root=None: ('v1',))
+    monkeypatch.setattr(MW, 'nation_tile', lambda src=None: {'pz': []})
+    assert MW.permit_in('2030-03') is None
+    monkeypatch.setattr(MW, 'nation_tile', lambda src=None: on)
+    assert MW.permit_in('2030-03') is None, '같은 홈 소스면 기억한 목록'
+    monkeypatch.setattr(MW.HS, 'stamp', lambda root=None: ('v2',))
+    assert MW.permit_in('2030-03')('x1'), '홈 소스가 바뀌면 다시 읽는다'
+    monkeypatch.undo()
+    MW._PZ.clear()

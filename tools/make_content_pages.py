@@ -933,8 +933,7 @@ def city_sido(name):
 
 def _home_stamp():
     """홈 소스 파일들의 수정 시각 — 이름표(SGG_QNAME)를 고치면 prefixed_city 의 기억이 새로 시작한다(코드 리뷰 29차)."""
-    return tuple(os.path.getmtime(p) if os.path.exists(p) else None
-                 for p in (os.path.join(HS.ROOT, r) for r in (HS.HOME,) + tuple(HS.EXTERNAL)))
+    return HS.stamp()
 
 
 def prefixed_city(c):
