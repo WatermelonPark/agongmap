@@ -992,6 +992,27 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-geumjeong/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sibeom-woosung-hyundai-bundang/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/yangji-sunae-bundang/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1113,21 +1134,21 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/gtx/gtx-c-geumjeong/</loc>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-uiwang/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/sibeom-woosung-hyundai-bundang/</loc>
+    <loc>https://www.agongmap.co.kr/danji/saetbyeol-bundang/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/yangji-sunae-bundang/</loc>
+    <loc>https://www.agongmap.co.kr/danji/sibeom1-samsung-hansin-hanyang-bundang/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
