@@ -1646,6 +1646,8 @@ ADV_UNWATCHED = {
 def _pz_continued(g, end, groups):
     """다른 묶음이 끝나는 날 다음 날까지 시작해 이 묶음의 칸(codes)·앞머리(pre)를 모두 이어받았는가 — 연장을 새 묶음으로 적으면
     옛 묶음은 테두리가 끊기지 않는데도 60일 동안 '끝난다·끝났다'를 알렸다(2026-12-07 코드 리뷰 15차)."""
+    if not (g.get('codes') or g.get('pre')):
+        return False    # 칸이 없는 묶음은 아무 묶음이나 '이어받은' 것으로 보였다(빈 목록의 all) — 그대로 알린다(코드 리뷰 17차)
     nxt = end + datetime.timedelta(days=1)
     for h in groups:
         if h is g:

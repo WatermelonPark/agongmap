@@ -253,3 +253,28 @@ def test_prefixed_city_chip_without_whole_post_drops_the_prefix():
     MC.prefixed_city.cache_clear()
     assert MC._chip_label('경기 광주', {'경기 광주', '고양'}) == '광주'
     assert MC._chip_label('고양', {'경기 광주', '고양'}) == '고양'
+
+
+def test_zone_report_cards_drop_the_prefix_but_hub_cards_keep_it():
+    """시도 리포트의 '이 지역 글' 카드는 앞말을 뗀 이름이고(경기 리포트에 '경기 광주'가 겹쳤다), 허브 카드는 여러 시도가 섞여 앞말을
+    둔다. 거르는 값(data-city)은 둘 다 이름 그대로다(2026-12-07 코드 리뷰 17차). 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): zone_posts_html 의 in_zone=True 를 지우면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    meta = {'section': 'city', 'slug': 'x', 'city': ['경기 광주'], 'title': 't', 'date': '2026-12-01', 'updated': '2026-12-01',
+            'hook': 'h', 'topic': 'movein'}
+    old_card = MC.card
+    seen = {}
+    try:
+        def spy(m, in_zone=False):
+            seen['in_zone'] = in_zone
+            return old_card(m, in_zone)
+        MC.card = spy
+        MC.zone_posts_html([meta])
+    finally:
+        MC.card = old_card
+    assert seen.get('in_zone') is True
+    z, h = MC.card(meta, True), MC.card(meta)
+    assert '<span class="kc-chip">광주</span>' in z and '<span class="kc-chip">경기 광주</span>' in h
+    assert 'data-city="경기 광주"' in z and 'data-city="경기 광주"' in h

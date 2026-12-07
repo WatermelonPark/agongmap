@@ -318,3 +318,16 @@ def test_permit_zone_continued_by_a_prefix_does_not_warn():
     nxt = '{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a80101"]}'
     src = 'const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, nxt)
     assert C.permit_zone_warnings(src, datetime.date(2025, 10, 29)) == []
+
+
+def test_permit_zone_group_without_codes_is_never_continued():
+    """칸(codes)도 앞머리(pre)도 없는 묶음은 이어받은 것으로 보지 않는다 — 빈 목록의 all 이 참이라 기간이 이어지는 묶음이 하나만
+    있어도 경고가 사라졌다(2026-12-07 코드 리뷰 17차). 픽스처: 칸을 빠뜨린 2026-12-31 묶음과 2027년 묶음.
+
+    변이(실제로 확인): _pz_continued 의 빈 묶음 갈래를 지우면 빨개진다.
+    """
+    import datetime
+    src = ('const NATION_TILE={cols:1,t:[],pz:[{"from":"2026-01-01","to":"2026-12-31"},'
+           '{"from":"2027-01-01","to":"2027-12-31","codes":["a1"]}]};')
+    w = C.permit_zone_warnings(src, datetime.date(2026, 12, 20))
+    assert len(w) == 1 and '2026-12-31' in w[0], w

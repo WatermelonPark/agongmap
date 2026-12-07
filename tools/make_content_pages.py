@@ -860,7 +860,7 @@ def _key_of(meta):
     return k if isinstance(k, dict) and k.get('value') else None
 
 
-def card(meta):
+def card(meta, in_zone=False):
     """카드 하나 — 허브·섹션 목록·홈·시도 리포트가 같은 마크업을 쓴다(CSS 는 LIST_CSS .kcard).
 
     칩은 지역(첫 도시, 둘 이상이면 '외 N')과 질문의 짧은 이름, 제목은 결론형 한 문장, 핵심 숫자는 큰 값과
@@ -870,7 +870,10 @@ def card(meta):
     tkey = topic_of(meta)
     chips = ''
     if cities:
-        chips += '<span class="kc-chip">%s</span>' % html.escape(cities[0] + (' 외 %d' % (len(cities) - 1) if len(cities) > 1 else ''))
+        # 시도 리포트('이 지역 글')는 시도 안이라 앞말을 뗀다('경기' 리포트에 '경기 광주' 겹침, 코드 리뷰 17차). 허브는 여러 시도가
+        # 섞여 앞말을 둔다(광주광역시와 가른다). data-city 는 늘 이름 그대로다.
+        first = shown_name(cities[0]) if in_zone else cities[0]
+        chips += '<span class="kc-chip">%s</span>' % html.escape(first + (' 외 %d' % (len(cities) - 1) if len(cities) > 1 else ''))
     chips += '<span class="kc-chip kc-t">%s</span>' % html.escape(TOPIC_BY[tkey][1])
     key = _key_of(meta)
     key_html = ('<span class="kc-key"><strong>%s</strong><small>%s</small></span>'
@@ -895,7 +898,7 @@ def _newest(metas, n=None):
     return out[:n] if n else out
 
 
-def cards_grid(metas, n=None, fold=None, compact=''):
+def cards_grid(metas, n=None, fold=None, compact='', in_zone=False):
     """카드 격자. fold 를 주면 그 수 뒤 카드는 접어 두고(.kfold) '글 N편 더 보기' 단추를 단다 — 허브 '최근 글'이 40장을 한 번에
     쌓아 휴대폰에서 7,000px 카드 벽이었다(2026-11-07 디자인 검수). 카드는 모두 마크업에 있다(거르기·검색·JS 없는 독자).
 
@@ -904,12 +907,12 @@ def cards_grid(metas, n=None, fold=None, compact=''):
     got = _newest(metas, n)
     cls = 'kgrid' + ((' ' + compact) if compact else '')
     if not fold or len(got) <= fold:
-        return '<div class="%s">%s</div>' % (cls, ''.join(card(m) for m in got))
+        return '<div class="%s">%s</div>' % (cls, ''.join(card(m, in_zone) for m in got))
     assert fold == HUB_FIRST, 'LIST_CSS 의 .kfold nth-child(n+%d) 와 수가 다르다' % (HUB_FIRST + 1)
     return ('<div class="%s kfold">%s</div>'
             '<button type="button" class="rchip kmore">글 %d편 더 보기</button>'
             '<noscript><style>.kfold .kcard:nth-child(n){display:flex}.kmore{display:none}</style></noscript>'
-            % (cls, ''.join(card(m) for m in got), len(got) - fold))
+            % (cls, ''.join(card(m, in_zone) for m in got), len(got) - fold))
 
 
 HUB_FIRST = 12      # 허브 '최근 글'이 처음 보이는 카드 수(3열 네 줄). LIST_CSS 의 .kfold nth-child(n+13) 과 짝이다
@@ -1738,7 +1741,7 @@ def zone_posts_html(metas):
     # 리포트의 다른 절과 같은 본문 틀(.wrap) 안에 둔다 — 예전엔 틀 밖이라 375px 에서 좌우 여백이 0, 1280px 에서는
     # 오른쪽 본문 단과 어긋났다(2026-10-30 디자인 리뷰).
     return ('<section class="zposts"><div class="wrap"><div class="crecent"><h2>이 지역 글</h2>%s</div></div></section>'
-            % cards_grid(metas))
+            % cards_grid(metas, in_zone=True))
 
 
 def write_zone_posts(metas, root=ROOT):
