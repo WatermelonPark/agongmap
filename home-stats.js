@@ -1506,7 +1506,9 @@ function drawTrendChart(k){
   if(n&&Array.isArray(rows[n-1].wo))dsets.push(
     {label:'월세',data:rows.map(r=>(r.wo||[])[ri]),borderColor:TR_COL.wo,fill:false,borderDash:[5,3],
       borderWidth:1.5,pointRadius:n>40?0:3,pointHoverRadius:5,tension:.18,spanGaps:true});
-  const spansYear=n>1&&String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4);
+  /* 눈금이 5주 안팎으로 벌어질 때(40주 이상)만 '연.월'로 바꾼다 — 짧은 구간은 눈금이 2~3주 간격이라 같은 달이 되풀이되고 날이
+     사라졌다(코드 리뷰 21차). 해를 넘기는 짧은 구간은 '월/일' 그대로다(툴팁이 정확한 날짜를 준다). */
+  const spansYear=n>=40&&String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4);
   const chart=mkChart(T.chart,{type:'line',
     data:{labels:rows.map(r=>T.lab(r.p)),datasets:dsets},
     options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},

@@ -283,7 +283,7 @@ def test_handles_follow_the_move_and_the_bar_reports_its_real_limits():
     pos = J.fn(src, 'rbPos')
     assert "['.rb-hb',b,'끝',Math.min(N-1,a+F),N-1]" in pos and "hd.setAttribute('aria-valuemin',lo)" in pos
     tr = J.fn(src, 'drawTrendChart')   # 주간 눈금은 해를 넘기면 '연.월' — 수(n>52)로 가르면 1년 보기(52주)가 '월/일'로 남았다(20차)
-    assert "if(k==='week'&&spansYear)return" in tr and 'String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4)' in tr
+    assert "if(k==='week'&&spansYear)return" in tr and 'const spansYear=n>=40&&String(rows[0].p).slice(0,4)!==String(rows[n-1].p).slice(0,4);' in tr   # 짧은 구간은 '월/일'(21차)
     css = _read('app.css')
     assert '.rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--brand)}' in css
 

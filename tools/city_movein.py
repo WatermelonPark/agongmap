@@ -267,7 +267,9 @@ def _in_city_head(t, city, within, plain, twin, area):
         # 앞말로 가른 시('경기 광주')다. 광역시 꼴('광주광역시')은 같은 이름의 광역시이므로 받지 않는다 — 입주예정물량정보는 전국
         # 표라 경기 캐시에도 '광주광역시 북구 …' 행이 있다. 시도 없이 시작하는 주소는 '<이름>시·군'과 맨이름 꼴을 본다.
         if not t or t[0] not in (city, city + '시', city + '군'):
-            return None if not (len(t) > 1 and t[1] in (city + '시', city + '군')) else (within is None or t[0] in within)
+            if len(t) > 1 and t[1] in (city + '시', city + '군'):
+                return within is None or t[0] in within
+            return False if _head_is_place(t) else None     # 머리가 이미 시·군·구를 가리키면 괄호를 보지 않는다(21차)
         # 앞말로 가른 시에는 구가 없다 — '광주시 광산구 …'는 광역시 단지다(2026-12-06 코드 리뷰 4차)
         if short_owner(second) == 'metro' and second.endswith('구'):
             return False
@@ -287,7 +289,29 @@ def _in_city_head(t, city, within, plain, twin, area):
         return True if short_owner(second) == 'metro' and second.endswith('구') else None
     if len(t) > 1 and t[1] in names:
         return within is None or t[0] in within
-    return None
+    # 머리가 이미 시·군·구를 가리키면 다른 곳의 주소다 — 괄호를 보지 않는다. '경기도 오산시 세교동 (화성 동탄 인근)'이 괄호 덕에
+    # 화성에 들어갔다(2026-12-07 코드 리뷰 21차). 시도 이름 뒤가 택지지구('경기도 용인고림지구 H5BL(경기도 용인시 …)')거나 특구
+    # 이름처럼 시·군·구가 없을 때만 괄호 주소를 본다.
+    return False if _head_is_place(t) else None
+
+
+def _sido_name(w):
+    """시도 이름인가 — 정본 update_adv_data.BUBBLE_SHORT(전체·짧은 이름)와 통합 시도 이름(merge_regions.DST_FULL)."""
+    import merge_regions as MR
+    import update_adv_data as U
+    return w in U.BUBBLE_SHORT or w in U.BUBBLE_SHORT.values() or w == MR.DST_FULL
+
+
+def _head_is_place(t):
+    """앞 두 낱말이 이미 시·군·구를 가리키는가('경기도 오산시'·'오산시 세교동') — 시도 이름만 있거나 특구·지구 이름이면 아니다."""
+    if len(t) > 1 and _admin_name(t[1]):
+        return True
+    return bool(t) and _admin_name(t[0]) and not _sido_name(t[0])
+
+
+def _admin_name(w):
+    """행정 이름 꼴인가('경기도'·'오산시'·'달성군'·'북구') — '광주연구개발특구'·'첨단3지구'는 아니다."""
+    return bool(re.fullmatch(r'[가-힣]+[시도군구]', w or '')) and not w.endswith(('특구', '지구'))
 
 
 def within_of(raw):

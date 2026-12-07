@@ -472,3 +472,18 @@ def test_merged_metro_population_is_the_sum_of_its_gu_rows():
     assert C.population_row({'pop': pop}, '광주') == (105222 + 416528, '202609', '광주광역시')
     assert C.population_row({'pop': pop}, '경기 광주') == (401476, '202609', '광주시')
     assert C.population_row({'pop': pop}, '목포') == (198797, '202609', '목포시')
+
+
+def test_brackets_are_read_only_when_the_head_is_not_an_address():
+    """괄호 주소는 첫 낱말이 행정 이름이 아닐 때(특구·택지지구 이름)만 본다 — '경기도 오산시 세교동 (화성 동탄 인근)'이 괄호 덕에
+    화성에 들어갔다(2026-12-07 코드 리뷰 21차). 픽스처는 청약홈 주소 꼴이다.
+
+    변이(실제로 확인): _in_city_head 의 마지막 줄을 옛 'return None' 으로 되돌리면, _head_is_place 의 시도 예외(not _sido_name)를
+    지우면(용인) 빨개진다.
+    """
+    within = ('경기도', '경기')
+    assert not C.in_city('경기도 오산시 세교동 (화성 동탄 인근)', '화성', within)
+    assert not C.in_city('경기도 평택시 고덕동 산1 (화성시 경계)', '화성', within)
+    assert C.in_city('경기도 화성시 동탄면 1', '화성', within)
+    assert C.in_city('경기도 용인고림지구 H5BL(경기도 용인시 처인구 고림동 646-2 일원)', '용인', within),         '시도 뒤가 택지지구면 괄호를 본다(경기 캐시 실측 — 용인 고진역 대광로제비앙 860세대)'
+    assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', C.within_of({'sido': '전남광주'}))
