@@ -114,9 +114,18 @@ def test_history_is_fetched_one_region_at_a_time(monkeypatch):
 
 
 def test_region_filter_that_is_ignored_stops_the_run(monkeypatch):
-    """서버가 CLS_ID 를 무시해 표 전량이 오면 멈춘다 — 조용히 받으면 다시 한 시간이다."""
+    """서버가 CLS_ID 를 무시해 표 전량이 오면 멈춘다 — 조용히 받으면 다시 한 시간이다.
+
+    픽스처: 165993 은 지역 필터가 듣지 않았을 때 주간 매매 표 전량이 오던 실측 건수다. 둘째 경우(1200행, 1000+200 두 쪽)는
+    한 지역의 정상 분량을 쪽 나눠 받는 상태다.
+    변이(실제로 확인): `if total > 5000` 검사를 지우면 첫 경우가 빨개진다.
+    """
     import pytest
-    monkeypatch.setattr(U, 'http_json', lambda url: {'T': [{'head': [{'list_total_count': 165993}]}, {'row': [{}]}]})
+    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
+    # 둘째 쪽은 비어 있다 — 검사를 지운 변이에서도 끝없이 돌지 않고 빨개지게(받은 1행을 돌려준다)
+    full = iter([{'T': [{'head': [{'list_total_count': 165993}]}, {'row': [{}]}]},
+                 {'T': [{'head': [{'list_total_count': 165993}]}, {'row': []}]}])
+    monkeypatch.setattr(U, 'http_json', lambda url: next(full))
     with pytest.raises(RuntimeError):
         U._rone_cls_rows('T', 50008)
     pages = iter([{'T': [{'head': [{'list_total_count': 1200}]}, {'row': [{'n': i} for i in range(1000)]}]},

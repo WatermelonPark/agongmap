@@ -150,7 +150,7 @@ def test_handle_events_are_counted_only_when_the_range_moves():
     변이(실제로 확인): end 의 'if(el._moved)' 갈래를 지워 늘 기록하게 하면 빨개진다.
     """
     bar = J.fn(HS.home_source(), 'rangeBar')
-    assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in bar
+    assert 'if(el._moved)el._o.done(); };' in bar
     assert 'el._kt=setTimeout(()=>el._o.done(),800)' in bar and 'el._o.done();\n    const hd' not in bar
     # 끌기가 남으면 기본통계 표가 멈춘다 — 주 단추만 받고, 포인터를 놓쳐도 끝낸다(코드 리뷰 2차)
     assert "if(e.button!==0)return;" in bar and "addEventListener('lostpointercapture',end)" in bar
@@ -233,7 +233,7 @@ def test_drag_end_redraws_only_after_a_move():
     bar = J.fn(HS.home_source(), 'rangeBar')
     end = bar[bar.index('const end=e=>'):bar.index("addEventListener('pointerup',end)")]
     assert 'if(raf){ cancelAnimationFrame(raf); raf=0; }' in end
-    assert 'if(el._moved){ el._o.draw(); el._o.done(); }' in end
+    assert 'if(el._moved||el._stale){ el._stale=false; el._o.draw(); }' in end   # 건너뛴 그리기가 있으면 움직이지 않아도(13차)
     assert end.count('el._o.draw()') == 1
 
 
@@ -300,3 +300,41 @@ def test_hiding_the_bar_aborts_the_drag_completely():
     assert 'if(rb._abort)rb._abort();' in J.fn(src, 'drawLeadtime')
     d = J.fn(src, 'drawStat')
     assert 'if(rbEl._abort)rbEl._abort();' in d[d.index("if(ST.ds==='규모별'){"):d.index('drawSizePivot();return;')]
+
+
+def test_held_bar_redraws_what_it_skipped_and_hiding_aborts():
+    """손잡이를 쥔 채(움직이지 않고) 다른 계열이 도착하면, 끌기 중이라 건너뛴 표·막대를 손을 뗄 때 다시 그린다 — 예전엔 움직였을
+    때만 그려 옛 계열의 표와 띠가 남았다. 시점 수가 바뀌면 끌기를 끊고 다시 짓는다. 시장동향 막대를 감출 때도 끌기·키 기록을
+    끊고, 마우스로 누른 손잡이는 초점을 받아 화살표가 듣는다(2026-12-07 코드 리뷰 13차). 배선 시험이라 픽스처는 실제 소스다.
+
+    변이(실제로 확인): drawStat 의 'else rbEl._stale=true;' 를 지우면, renderTrRange 의 _abort 호출을 지우면, pointerdown 의
+    focus 줄을 지우면 빨개진다.
+    """
+    src = HS.home_source()
+    d = J.fn(src, 'drawStat')
+    assert 'const dragging=!!(rbEl&&rbEl._drag&&rbEl._o&&rbEl._o.n===NP);' in d and 'else rbEl._stale=true;' in d
+    bar = J.fn(src, 'rangeBar')
+    assert 'if(el._drag){ rbPos(el,o.a,o.b); el._stale=true; return; }' in bar
+    assert 'if(el._drag&&el._o&&el._o.n!==N&&el._abort)el._abort();' in bar
+    assert 'el.hidden=N<3; if(el.hidden){ if(el._abort)el._abort(); return; }' in bar
+    assert "hd.focus({preventScroll:true})" in bar[bar.index("addEventListener('pointerdown'"):bar.index("addEventListener('pointermove'")]
+    assert 'if(hide){ el.hidden=true; if(el._abort)el._abort();' in J.fn(src, 'renderTrRange')
+
+
+def test_chart_wait_is_one_per_screen():
+    """그래프 라이브러리를 기다리는 동안 같은 화면이 스무 번 다시 그려도, 도착하면 마지막 한 번만 다시 그린다 — 범위 막대를 키로
+    옮길 때마다 기다림이 쌓여 표까지 스무 번 다시 지었다(2026-12-07 코드 리뷰 13차). 이름(key) 없는 호출은 예전처럼 하나씩 건다.
+
+    변이(실제로 확인): needChart 의 'if(key==null)' 를 'if(true)' 로 바꿔 이름을 무시하면(옛 동작) 빨개진다.
+    """
+    src = HS.home_source()
+    js = '\n'.join([
+        "let __res; const __p=new Promise(r=>{__res=r;}); const window={}; function loadChart(){ return __p; }",
+        "const CHART_WAIT={};", J.fn(src, 'needChart'),
+        "const got=[]; for(let i=0;i<20;i++)needChart(()=>got.push(i),'stat');",
+        "needChart(()=>got.push('x')); needChart(()=>got.push('y'));",
+        "__res(); setTimeout(()=>process.stdout.write(JSON.stringify(got)),0);"])
+    out = J.node(js)
+    got = json.loads(out) if isinstance(out, str) else out
+    assert sorted(map(str, got)) == ['19', 'x', 'y'], got
+    assert 'const CHART_WAIT={};' in src

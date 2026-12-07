@@ -59,7 +59,14 @@ function loadChart(){
   if(!CHART_P)CHART_P=loadScript('/chart-4.4.1.umd.js').then(chartSetup).catch(e=>{ CHART_P=null; throw e; });
   return CHART_P;
 }
-function needChart(redo){ if(window.Chart)return false; loadChart().then(redo).catch(()=>{}); return true; }
+/* key 를 주면 같은 화면의 기다림은 하나만 건다(마지막 redo 가 이긴다) — 라이브러리를 받는 동안 범위 막대를 키로 스무 번 옮기면
+   도착하자마자 표까지 스무 번 다시 지었다(2026-12-07 코드 리뷰 13차) */
+const CHART_WAIT={};
+function needChart(redo,key){ if(window.Chart)return false;
+  if(key==null){ loadChart().then(redo).catch(()=>{}); return true; }
+  const had=Object.prototype.hasOwnProperty.call(CHART_WAIT,key); CHART_WAIT[key]=redo;
+  if(!had)loadChart().then(()=>{ const f=CHART_WAIT[key]; delete CHART_WAIT[key]; if(f)f(); }).catch(()=>{ delete CHART_WAIT[key]; });
+  return true; }
 let KAKAO_P=null, KAKAO_FAIL=false;
 function loadKakao(){
   if(window.Kakao)return Promise.resolve();

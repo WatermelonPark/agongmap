@@ -297,9 +297,11 @@ function drawStat(){
   document.getElementById('meta-bar').innerHTML=
     `<span>단위 <b>${unitT(D.unit)}</b></span><span>지역 <b>${zn(ST.reg)}</b></span><span>출처 <b>${D.source}</b></span>`;
   /* 범위 막대를 끄는 동안(rbEl._drag)은 표 두 개를 다시 짓지 않는다 — 프레임마다 수백 칸을 새로 지어 화면이 깜박였다(2026-12-06
-     코드 리뷰). 끌기가 끝나면(rangeBar end → draw) _drag 가 비어 표까지 다시 그린다. */
-  const dragging=!!(rbEl&&rbEl._drag);
+     코드 리뷰). 건너뛰면 표시(_stale)를 남겨, 끌기가 끝날 때 움직이지 않았어도 한 번 다시 그린다 — 손잡이를 쥔 채 다른 계열이
+     도착하면 옛 계열의 표가 남았다(코드 리뷰 13차). 시점 수가 다르면 다른 계열이라 끌기가 아니다(rangeBar 가 끌기를 끊는다). */
+  const dragging=!!(rbEl&&rbEl._drag&&rbEl._o&&rbEl._o.n===NP);
   if(!dragging){ buildTable(D,labels,vals,idx,parsed,all); buildMatrix(D,idx,parsed); }
+  else rbEl._stale=true;
   document.getElementById('src-note').innerHTML=
     `※ ${D.note?D.note+'. ':''}가공 없는 원자료다.`;
   /* 범위 막대는 차트 라이브러리와 무관하다 — 그래프보다 먼저 그린다 */
@@ -307,7 +309,7 @@ function drawStat(){
     set:(x,y)=>{ ST.range={from:kLo(x),to:kHi(y)}; },
     draw:()=>drawStat(),done:()=>track('stats_period',{section:'basic',period:'직접'})});
   else if(rbEl)rbEl.hidden=true;   // 그릴 시점이 없으면 앞 데이터셋의 막대를 남기지 않는다(2026-12-06 코드 리뷰 7차)
-  if(needChart(()=>drawStat())){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
+  if(needChart(()=>drawStat(),'stat')){ chartFailNote('stat'); return; }   // 그래프만 라이브러리를 기다린다(#53)
   /* statChartObj만 믿고 destroy하면 참조가 어긋났을 때(비동기 재진입 등) 캔버스에
      고아 차트가 남아 이후 모든 생성이 실패한다 — 실소유 차트를 찾아 파괴한다. */
   const _own=Chart.getChart('statChart'); if(_own)_own.destroy();
@@ -1355,13 +1357,14 @@ function pickHandle(x,xa,xb){
 function rangeBar(el,o){
   if(!el)return;
   const N=o.n;
-  el.hidden=N<3; if(el.hidden)return;
+  el.hidden=N<3; if(el.hidden){ if(el._abort)el._abort(); return; }
+  if(el._drag&&el._o&&el._o.n!==N&&el._abort)el._abort();   // 끄는 중 다른 계열이 오면 옛 칸 번호로 끌지 않게 끊는다(코드 리뷰 13차)
   el._o=o;
   /* 가장 좁은 구간 — 촘촘한 계열은 5시점, 연간처럼 성긴 계열은 2시점. 단추가 그보다 좁게 골랐으면(월간 '3개월' = 3시점) 그 폭이
      최소다. 구간이 손잡이 밖(단추·지역·계열)에서 바뀔 때만 다시 정한다 — 움직일 때마다 지금 폭으로 다시 재면 한 번 넓힌 뒤로
      단추 폭으로 돌아갈 수 없었다(2026-12-06 코드 리뷰 5차). */
   if(el._floor==null||o.a!==el._a||o.b!==el._b)el._floor=Math.min(N>40?4:1,Math.max(1,o.b-o.a));
-  if(el._drag){ rbPos(el,o.a,o.b); return; }   // 끄는 중에는 틀을 다시 짓지 않는다(잡고 있는 손잡이가 사라진다)
+  if(el._drag){ rbPos(el,o.a,o.b); el._stale=true; return; }   // 끄는 중에는 틀을 다시 짓지 않는다(잡고 있는 손잡이가 사라진다) — end 가 다시 그린다
   /* 띠의 선 — 1000×36 좌표, 세로는 값 범위에 맞춘다. 빈 값은 앞 값을 잇는다(맨 앞이 비면 첫 값) */
   const f0=o.ys.find(v=>v!=null&&!isNaN(v)); let pv=f0==null?0:f0;
   const ys=o.ys.map(v=>(v!=null&&!isNaN(v))?(pv=v):pv);
@@ -1410,7 +1413,9 @@ function rangeBar(el,o){
     if(h!=='w'){ const bx=el.querySelector('.rb-track').getBoundingClientRect(), n=el._o.n;
       const xa=n>1?bx.left+bx.width*el._a/(n-1):bx.left, xb=n>1?bx.left+bx.width*el._b/(n-1):bx.left, x=e.clientX;
       h=pickHandle(x,xa,xb); }
-    el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b,id:e.pointerId,x0:e.clientX,y0:e.clientY,go:false}; el._moved=false;
+    el._drag={h:h,i0:idxAt(e.clientX),a:el._a,b:el._b,id:e.pointerId,x0:e.clientX,y0:e.clientY,go:false}; el._moved=false; el._stale=false;
+    /* 아래 preventDefault 가 초점 이동까지 막아, 손잡이를 누른 뒤 화살표·Home·End 가 듣지 않았다 — 고른 손잡이에 직접 준다(코드 리뷰 13차) */
+    { const hd=(h==='a'||h==='b')&&el.querySelector('.rb-h'+h); if(hd)try{ hd.focus({preventScroll:true}); }catch(_){ } }
     try{ el.setPointerCapture(e.pointerId); }catch(_){ }
     /* 잡기가 실패하면 막대 밖에서 손을 뗄 때 pointerup 이 오지 않아 끌기가 끝나지 않았다(그동안 기본통계 표가 멈춘다) — 창에서도 받는다
        (2026-12-06 코드 리뷰 9차). end 는 끌기가 이미 끝났으면 그냥 돌아간다. */
@@ -1436,11 +1441,12 @@ function rangeBar(el,o){
   const end=e=>{ if(!el._drag||(e&&e.pointerId!=null&&e.pointerId!==el._drag.id))return; el._drag=null;   // 잡은 손가락이 뗄 때만
     window.removeEventListener('pointerup',wEnd); window.removeEventListener('pointercancel',wEnd);
     if(raf){ cancelAnimationFrame(raf); raf=0; }
-    if(el._moved){ el._o.draw(); el._o.done(); } };
+    if(el._moved||el._stale){ el._stale=false; el._o.draw(); }
+    if(el._moved)el._o.done(); };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
   /* 막대를 감추는 쪽(리드타임·규모별)이 부르는 끊기 — 끌기·기다리던 프레임 그리기·창의 귀·키 기록을 모두 치운다. 끌기만 지우면 남은
      프레임이 옛 데이터셋의 drawStat 을 불러 STATS['리드타임'](없음)을 읽다 멈췄다(2026-12-06 코드 리뷰 12차). */
-  el._abort=()=>{ el._drag=null; if(raf){ cancelAnimationFrame(raf); raf=0; }
+  el._abort=()=>{ el._drag=null; el._stale=false; if(raf){ cancelAnimationFrame(raf); raf=0; }
     window.removeEventListener('pointerup',wEnd); window.removeEventListener('pointercancel',wEnd); clearTimeout(el._kt); };
   el.addEventListener('keydown',e=>{
     const t=e.target.closest('.rb-h'); if(!t)return;
@@ -1456,7 +1462,7 @@ function rangeBar(el,o){
 }
 function renderTrRange(k,P,a,b,hide){
   const el=document.getElementById(k+'-range'); if(!el)return;
-  if(hide){ el.hidden=true; return; }
+  if(hide){ el.hidden=true; if(el._abort)el._abort(); else el._drag=null; return; }   // 기본통계와 같이 끌기·키 기록도 끊는다(코드 리뷰 13차)
   /* 띠의 선은 매매 변동률을 쌓은 것(누적) — 변동률 그대로는 잔물결뿐이라 어디가 오른 때고 내린 때인지 보이지 않는다 */
   let acc=0; const ys=P.rows.map(r=>{ const v=r.ma[P.idx]; if(v!=null)acc+=v; return acc; });
   rangeBar(el,{n:P.rows.length,ys:ys,yearAt:i=>P.rows[i].p.slice(0,4),a:a,b:b,text:i=>TREND[k].lab(P.rows[i].p),
@@ -1485,7 +1491,7 @@ function drawTrendChart(k){
   /* '전체'가 실제로 어디부터인지 밝힌다 — 라벨만으로는 알 수 없다 */
   const uel=document.getElementById(k+'-unit');
   if(uel&&n)uel.textContent='변동률(%) · '+T.lab(rows[0].p)+' ~ '+T.lab(rows[n-1].p);
-  if(needChart(()=>drawTrendChart(k))){ chartFailNote(k); return; }
+  if(needChart(()=>drawTrendChart(k),'tr:'+k)){ chartFailNote(k); return; }
   /* 월세는 월간에만 있다. 면적 3겹은 서로를 가려 선만 그린다(fill 없음). 면적은 매매 하나만 옅게 깐다 — 전세 면적이 매매를 덮었다.
      색은 TR_COL(사이트 공통 계열색, 2026-11-11 — 11-07 stats-5 의 먹·회청을 대신함). */
   const dsets=[
