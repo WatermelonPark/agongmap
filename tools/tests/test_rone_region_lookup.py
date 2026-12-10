@@ -159,3 +159,30 @@ def test_monthly_fetch_folds_the_two_pieces_when_the_merged_node_is_missing(monk
     row = got['rows'][-1]
     for f, t in (('ma', 0), ('je', 1), ('wo', 2)):
         assert row[f][i] == _fold_want(names, t), '전남광주 %s 가 조각 가중평균이 아니다: %r' % (f, row[f][i])
+
+
+def test_daily_weekly_fetch_and_backfill_follow_one_week_rule(monkeypatch):
+    """매주 받는 길(fetch_weekly_rone)과 과거분 붙이기(fetch_weekly_sido_history)는 같은 주 간격 규칙을 쓴다 — 한 표에만 빠진 주는
+    빈칸, 모든 표가 함께 건너뛴 명절 주는 원천의 변동이다. 예전엔 매주 받는 길만 2주 변동을 한 주 변동으로 적어 그래프의 최근
+    구간과 붙인 구간이 다른 규칙을 따랐다(2026-12-10 코드 리뷰 32차).
+    픽스처: 매매는 11-16·11-23·11-30·12-07·12-21, 전세는 11-23 이 빠졌다. 12-14 는 두 표 모두 건너뛴 명절 주.
+
+    변이(실제로 확인): fetch_weekly_rone 의 'if not ok:' 갈래를 지우면(옛 꼴), week_pairs 가 늘 이어진 주로 답하면 빨개진다.
+    """
+    tables = [U.RONE_TBL['maega'], U.RONE_TBL['jeonse']]
+    days = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-21']
+    book, _names = _rows(days, 'WRTTIME_DESC', tables)
+    book[U.RONE_TBL['jeonse']] = [r for r in book[U.RONE_TBL['jeonse']] if r['WRTTIME_DESC'] != '2026-11-23']
+    _fake(monkeypatch, book)
+    monkeypatch.setattr(U, '_rone_cls_rows',
+                        lambda tbl, cid, cycle='WK': [dict(r) for r in book[tbl] if r['CLS_ID'] == cid])
+    daily = {r['p']: r for r in U.fetch_weekly_rone(10)['rows']}
+    hist = {r['p']: r for r in U.fetch_weekly_sido_history()['rows']}
+    assert sorted(daily) == sorted(hist) == ['2026-11-30', '2026-12-07', '2026-12-21']
+    se = U.WEEKLY_REGIONS.index('서울')
+    assert daily['2026-11-30']['ma'][se] is None and daily['2026-11-30']['je'][se] is None, '한 표에만 빠진 주는 빈칸'
+    assert daily['2026-12-21']['ma'][se] is not None, '두 표가 함께 건너뛴 명절 주는 값'
+    for p in daily:
+        assert daily[p]['ma'] == hist[p]['ma'] and daily[p]['je'] == hist[p]['je'], p
+    seoul = {r['p']: r for r in U.fetch_weekly_rone(10)['seoul']['rows']}
+    assert all(v is None for v in seoul['2026-11-30']['ma']), '서울 구 줄도 같은 규칙'

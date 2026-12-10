@@ -219,6 +219,20 @@ def city_facts(city, sido, start):
     }
 
 
+def _carry(entry, city, sido):
+    """지난 값을 그대로 둘 때 — unit(시·군)이 없는 옛 값이면 캐시의 인구 행 이름으로 채운다. 숫자는 건드리지 않는다.
+
+    unit 은 다시 모을 때(city_facts)만 붙어, 그 시도의 수집이 비거나(SourceEmpty) 새 도시만 받는 회차가 이어지면 허브 칩에
+    '무안시'가 남았다(2026-12-10 코드 리뷰 32차). 캐시를 못 읽거나 인구 행을 못 고르면 그대로 둔다(칩 글자만 '시'로 남는다)."""
+    if not isinstance(entry, dict) or entry.get('unit') in ('시', '군'):
+        return entry
+    try:
+        nm = CMV.population_row(CMV.load(sido), city)[2]
+    except (IOError, OSError, ValueError, KeyError):
+        return entry
+    return dict(entry, unit='군' if nm.endswith('군') else '시')
+
+
 def build(cities, start, fetch=False, keep=None):
     """도시마다 숫자를 모아 한 묶음으로. keep 에 있는 도시는 그 값을 그대로 쓴다(받지 않는다).
 
@@ -231,7 +245,7 @@ def build(cities, start, fetch=False, keep=None):
     old = (_read(OUT) or {}).get('cities') or {}
     for city, sido in sorted(cities.items()):
         if city in keep:
-            out[city] = keep[city]
+            out[city] = _carry(keep[city], city, sido)
             continue
         if fetch and sido not in done:
             done.add(sido)           # 시도 하나당 한 번만 받는다(원천은 시도 단위 캐시). 실패해도 다시 받지 않는다
@@ -244,7 +258,7 @@ def build(cities, start, fetch=False, keep=None):
                 print('::warning::%s — %s 의 도시는 지난 값을 둔다' % (e, sido))
         if sido in empty:
             if city in old:
-                out[city] = old[city]
+                out[city] = _carry(old[city], city, sido)
             continue
         try:
             out[city] = city_facts(city, sido, start)
@@ -253,7 +267,7 @@ def build(cities, start, fetch=False, keep=None):
         except Exception as e:       # noqa: BLE001 — 한 도시의 탈(인구 행 없음·빈 목록)이 나머지 도시의 갱신을 막지 않게 가둔다
             sys.stderr.write('⚠️ 도시 자료를 만들지 못해 건너뛴다: %s (%s: %s)\n' % (city, type(e).__name__, e))
             if city in old:
-                out[city] = old[city]          # 지난 값이 있으면 그대로 둔다(글이 갑자기 건너뛰어지지 않게)
+                out[city] = _carry(old[city], city, sido)   # 지난 값이 있으면 그대로 둔다(글이 갑자기 건너뛰어지지 않게)
     return {'start': start, 'source': '한국부동산원 입주예정물량정보 · 청약홈 분양정보 · KOSIS 주민등록인구',
             'cities': out}
 

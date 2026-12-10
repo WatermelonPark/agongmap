@@ -74,6 +74,7 @@ def test_short_list_counts_as_failure(src):
 
 
 def test_build_keeps_last_values_for_the_empty_sido_only(monkeypatch, tmp_path):
+    monkeypatch.setattr(C, 'CACHE', str(tmp_path / 'nocache'))   # 캐시가 없으면 지난 값은 한 글자도 바뀌지 않는다
     out = tmp_path / 'city_moveins.json'
     last = {'시흥': {'sido': '경기', 'by_year': {'2028': 500}}, '김해': {'sido': '경남', 'by_year': {'2028': 1}}}
     out.write_text(json.dumps({'cities': last}, ensure_ascii=False), encoding='utf-8')
@@ -90,3 +91,30 @@ def test_build_keeps_last_values_for_the_empty_sido_only(monkeypatch, tmp_path):
     assert got['시흥'] == last['시흥']          # 지난 값을 둔다
     assert '하남' not in got                      # 지난 값이 없는 새 도시는 이번 회차에 빠진다
     assert got['김해'] == {'sido': '경남', 'fresh': True}   # 다른 시도는 그대로 갱신
+
+
+def test_carried_over_city_gets_its_unit_from_the_cache(monkeypatch, tmp_path):
+    """그 시도의 수집이 비어 지난 값을 둘 때, unit(시·군)이 없는 옛 값이면 캐시의 인구 행 이름으로 채운다 — unit 은 다시 모을 때만
+    붙어, 수집이 비는 회차가 이어지면 허브 칩에 '무안시'가 남았다(2026-12-10 코드 리뷰 32차). 숫자는 그대로다.
+    캐시를 못 읽는 도시는 그대로 둔다. 픽스처: 전남광주 캐시(인구 행 '무안군'), 캐시 없는 경남.
+
+    변이(실제로 확인): SourceEmpty 갈래가 _carry 없이 old[city] 를 그대로 두면 빨개진다.
+    """
+    cache = tmp_path / 'cache'
+    cache.mkdir()
+    (cache / '전남광주.json').write_text(json.dumps({'sido': '전남광주', 'occ': [], 'ch': [],
+                                                   'pop': [{'C1_NM': '무안군', 'DT': '90000', 'PRD_DE': '202609'}]},
+                                                  ensure_ascii=False), encoding='utf-8')
+    monkeypatch.setattr(C, 'CACHE', str(cache))
+    out = tmp_path / 'city_moveins.json'
+    last = {'무안': {'sido': '전남광주', 'by_year': {'2028': 300}}, '김해': {'sido': '경남', 'by_year': {'2028': 1}}}
+    out.write_text(json.dumps({'cities': last}, ensure_ascii=False), encoding='utf-8')
+    monkeypatch.setattr(M, 'OUT', str(out))
+
+    def fake_fetch(sido):
+        raise C.SourceEmpty('청약홈 %s 공고 0건' % sido)
+
+    monkeypatch.setattr(M.CMV, 'fetch', fake_fetch)
+    got = M.build({'무안': '전남광주', '김해': '경남'}, '2026-11', fetch=True)['cities']
+    assert got['무안'] == dict(last['무안'], unit='군')
+    assert got['김해'] == last['김해'], '캐시가 없으면 그대로'
