@@ -1314,6 +1314,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-a-suseo/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1435,7 +1442,7 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/gtx/gtx-a-suseo/</loc>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-a-samseong/</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
