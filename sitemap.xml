@@ -174,7 +174,7 @@
 
   <url>
     <loc>https://www.agongmap.co.kr/gtx/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1188,6 +1188,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/olympic-village/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1309,7 +1316,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/olympic-village/</loc>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-gwangundae/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/jamsil-jangmi/</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
