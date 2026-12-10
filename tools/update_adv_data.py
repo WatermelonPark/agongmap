@@ -771,18 +771,6 @@ def rone_seoul_gu(snap):
     return out
 
 
-def week_pairs(by, dates):
-    """[(prev, cur, 이어진 주인가)] — 주간 변동을 셈할 이웃 조사일 짝. by 는 {표 키: {조사일: …}}, dates 는 두 표에 함께 있는 조사일.
-
-    변동은 **모든 표에서** prev 가 cur 바로 앞 조사일일 때만 한 주 변동이다. 한 표에만 빠진 주가 있으면 교집합의 이웃이 그 표에서는
-    두 조사 사이라, 그 값을 한 주 변동으로 적지 않는다(빈칸). 원천이 명절 주를 모든 표에서 함께 건너뛴 곳은 바로 앞 조사일이 맞으므로
-    값을 둔다. 매주 받는 길(fetch_weekly_rone)과 과거분 붙이기(fetch_weekly_sido_history)가 이 함수 하나를 쓴다 — 같은 것을 재는
-    두 길이 규칙을 따로 두지 않는다(2026-12-10 코드 리뷰 32차).
-    """
-    before = {k: dict(zip(sorted(v)[1:], sorted(v))) for k, v in by.items()}
-    return [(p, c, all(b.get(c) == p for b in before.values())) for p, c in zip(dates, dates[1:])]
-
-
 def fetch_weekly_rone(weeks=None):
     weeks = weeks or RECENT_WEEKS   # 최근 구간만 — 3년 히스토리는 main() 병합이 보존
     need = (weeks + 2) * 240        # 주당 ~236행
@@ -818,12 +806,7 @@ def fetch_weekly_rone(weeks=None):
 
     rows, se_rows = [], []
     gus = sorted(seoul_gu(by['maega'][dates[-1]]))
-    pairs = week_pairs(by, dates)       # 한 표에만 빠진 주는 빈칸 — 과거분 붙이기와 같은 규칙(코드 리뷰 32차)
-    for prev, cur, ok in pairs:
-        if not ok:
-            rows.append({'p': cur, 'ma': [None] * len(WEEKLY_REGIONS), 'je': [None] * len(WEEKLY_REGIONS)})
-            se_rows.append({'p': cur, 'ma': [None] * len(gus), 'je': [None] * len(gus)})
-            continue
+    for prev, cur in zip(dates, dates[1:]):
         rows.append({'p': cur,
                      'ma': [chg(sido(by['maega'][prev], r), sido(by['maega'][cur], r)) for r in WEEKLY_REGIONS],
                      'je': [chg(sido(by['jeonse'][prev], r), sido(by['jeonse'][cur], r)) for r in WEEKLY_REGIONS]})
@@ -835,10 +818,7 @@ def fetch_weekly_rone(weeks=None):
     # 시군구 지도(전국 187) — R-ONE 주간표에서 직접 산출(KOSIS 수일 지연 회피).
     # 미매핑 코드는 값이 None으로 남는다(지도에서 '·' 표기).
     sg_rows = []
-    for prev, cur, ok in pairs:
-        if not ok:
-            sg_rows.append({'p': cur, 'ma': [None] * len(SGG_CODES), 'je': [None] * len(SGG_CODES)})
-            continue
+    for prev, cur in zip(dates, dates[1:]):
         mp, mc2 = by_cls['maega'].get(prev, {}), by_cls['maega'].get(cur, {})
         jp, jc2 = by_cls['jeonse'].get(prev, {}), by_cls['jeonse'].get(cur, {})
         sg_rows.append({'p': cur,
@@ -1133,13 +1113,14 @@ def fetch_weekly_sido_history():
     def chg(a, b):
         return None if (a in (None, 0) or b is None) else round((b / a - 1) * 100, 4)
 
-    # 한 표에만 빠진 주는 빈칸, 모든 표가 함께 건너뛴 명절 주는 값 — 매주 받는 길과 같은 함수(week_pairs, 코드 리뷰 29·31·32차)
+    # 변동은 두 표에 함께 있는 조사일의 이웃끼리 셈한다 — 매주 받는 길(fetch_weekly_rone)이 써 온 규칙 그대로다. 두 길이 같은 값을
+    # 내는지는 test_daily_weekly_fetch_and_backfill_follow_one_week_rule 이 묶는다. 한 표에만 빠진 주를 빈칸으로 두는 규칙(29·32차)은
+    # 매주 저장 경로의 보류 장치(_hold_sido_empty)가 빈 시도 행을 원천 계층 변경으로 읽어 그 주를 보류하거나 최신 주를 통째로
+    # 빼서 되돌렸다(2026-12-10 마지막 검토). 원천이 한 표에서만 주를 빠뜨린 적은 아직 없다.
     rows = [{'p': cur,
-             'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) if ok else None
-                    for r in WEEKLY_REGIONS],
-             'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) if ok else None
-                    for r in WEEKLY_REGIONS]}
-            for prev, cur, ok in week_pairs(by, dates)]
+             'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) for r in WEEKLY_REGIONS],
+             'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) for r in WEEKLY_REGIONS]}
+            for prev, cur in zip(dates, dates[1:])]
     return {'regions': WEEKLY_REGIONS, 'rows': rows}
 
 

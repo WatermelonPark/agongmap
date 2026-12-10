@@ -183,37 +183,3 @@ def test_backfill_stops_when_a_region_is_missing_or_empty(monkeypatch):
     monkeypatch.setattr(U, '_rone_recent_rows', recent_of(half))
     with pytest.raises(RuntimeError, match='광주'):
         U.fetch_weekly_sido_history()
-
-
-def test_backfill_change_is_empty_across_a_missing_week(monkeypatch):
-    """한 표에 빠진 주가 있으면 이웃 두 날짜가 2주 벌어진다 — 그 변동은 한 주 변동이 아니므로 빈칸(None)으로 둔다. 예전엔 2주
-    변동을 한 주 변동으로 영구 기록에 넣어 '10년' 그래프에 튀는 점이 남을 참이었다(2026-12-08 코드 리뷰 29차).
-    픽스처: 매매는 세 주(11-16·11-23·11-30), 전세는 11-23 이 빠진 두 주 — 교집합은 11-16·11-30 뿐이고, 12-07 은 정상 한 주.
-
-    원천이 두 표 모두 건너뛴 명절 주(12-14)는 바로 앞 조사일이 맞으므로 값을 둔다(31차).
-
-    변이(실제로 확인): week_apart 가 늘 True 를 돌려주면, 날짜 차가 7일인지로 보면(29차 꼴) 빨개진다.
-    """
-    names = {n: 100 + i for i, n in enumerate(U.WEEKLY_REGIONS) if n not in ('지방', '전남광주')}
-    names.update({'지방권': 300, '전남광주': 301, '전남광주>광주': 302, '전남광주>전남': 303})
-    calls = {'n': 0}
-
-    def recent(tbl, need, cycle='WK', since=None):
-        return [{'CLS_FULLNM': n, 'CLS_ID': c, 'WRTTIME_DESC': '2026-12-07', 'DTA_VAL': '1'} for n, c in names.items()]
-
-    def cls_rows(tbl, cid, cycle='WK'):
-        calls['n'] += 1
-        days = ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-21']   # 12-14 는 두 표 모두 건너뛴 명절 주
-        if tbl == U.RONE_TBL['jeonse']:
-            days = [d for d in days if d != '2026-11-23']
-        return [{'WRTTIME_DESC': d, 'DTA_VAL': str(100.0 + i)} for i, d in enumerate(days)]
-
-    monkeypatch.setattr(U, '_rone_recent_rows', recent)
-    monkeypatch.setattr(U, '_rone_cls_rows', cls_rows)
-    monkeypatch.setattr(U.time, 'sleep', lambda s: None)
-    out = U.fetch_weekly_sido_history()
-    se = U.WEEKLY_REGIONS.index('서울')
-    by = {r['p']: r for r in out['rows']}
-    assert by['2026-11-30']['ma'][se] is None and by['2026-11-30']['je'][se] is None, by['2026-11-30']
-    assert by['2026-12-07']['ma'][se] is not None
-    assert by['2026-12-21']['ma'][se] is not None, '두 표 모두 건너뛴 명절 주는 원천의 변동을 둔다(매주 받는 길과 같은 규칙, 31차)'

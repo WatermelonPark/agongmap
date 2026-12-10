@@ -269,7 +269,11 @@ def permit_in(at, zones=None):
         except ValueError:
             return False
         return True
-    on = [z for z in zones if ymd(z.get('from')) and ymd(z.get('to'))       # 날짜를 못 읽는 묶음은 건너뛴다(19차)
+    def strs(v):    # codes·pre 는 글자 목록 — 홈 permitIn·감시(_pz_shape_ok)와 같은 모양 규칙(마지막 검토)
+        return v is None or (isinstance(v, list) and all(isinstance(x, str) for x in v))
+    zones = zones if isinstance(zones, list) else []
+    on = [z for z in zones if isinstance(z, dict) and strs(z.get('codes')) and strs(z.get('pre'))
+          and ymd(z.get('from')) and ymd(z.get('to'))       # 모양·날짜를 못 읽는 묶음은 건너뛴다(19차)
           and re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:
         return None

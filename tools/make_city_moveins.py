@@ -223,12 +223,13 @@ def _carry(entry, city, sido):
     """지난 값을 그대로 둘 때 — unit(시·군)이 없는 옛 값이면 캐시의 인구 행 이름으로 채운다. 숫자는 건드리지 않는다.
 
     unit 은 다시 모을 때(city_facts)만 붙어, 그 시도의 수집이 비거나(SourceEmpty) 새 도시만 받는 회차가 이어지면 허브 칩에
-    '무안시'가 남았다(2026-12-10 코드 리뷰 32차). 캐시를 못 읽거나 인구 행을 못 고르면 그대로 둔다(칩 글자만 '시'로 남는다)."""
+    '무안시'가 남았다(2026-12-10 코드 리뷰 32차). 캐시를 못 읽거나 인구 행을 못 고르면 그대로 둔다(칩 글자만 '시'로 남는다).
+    어떤 오류든 삼킨다 — 도시별 가둠(build 의 except) 안에서도 불리므로, 여기서 새는 예외는 나머지 도시의 갱신까지 멈춘다(마지막 검토)."""
     if not isinstance(entry, dict) or entry.get('unit') in ('시', '군'):
         return entry
     try:
         nm = CMV.population_row(CMV.load(sido), city)[2]
-    except (IOError, OSError, ValueError, KeyError):
+    except Exception:       # noqa: BLE001 — 숫자를 건드리지 않는 보조 동작이라 실패하면 지난 값 그대로
         return entry
     return dict(entry, unit='군' if nm.endswith('군') else '시')
 

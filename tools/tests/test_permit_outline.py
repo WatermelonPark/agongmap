@@ -177,7 +177,7 @@ def test_group_with_an_unreadable_date_is_skipped_and_reported():
     src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones)
     w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
     assert len(w) == 1 and 'from' in w[0], w
-    assert "filter(z=>ymd(z.from)&&ymd(z.to)&&" in HS.home_source()
+    assert "strs(z.codes)&&strs(z.pre)&&ymd(z.from)&&ymd(z.to)&&" in HS.home_source()
 
 
 def test_permit_key_reads_the_zone_list_of_the_drawn_tile():
@@ -260,3 +260,28 @@ def test_default_zone_list_is_reread_when_the_home_source_changes(monkeypatch):
     assert MW.permit_in('2030-03')('x1'), '홈 소스가 바뀌면 다시 읽는다'
     monkeypatch.undo()
     MW._PZ.clear()
+
+
+def test_malformed_zone_groups_are_skipped_by_the_map_and_reported_by_the_watchdog():
+    """손으로 고치는 pz 목록에 객체가 아닌 항목이나 글자 목록이 아닌 codes·pre 가 끼면 지도는 그 묶음을 건너뛰고 감시는 알리되
+    멈추지 않는다 — 감시가 g.get 에서 AttributeError 로 멈춰 그날 대조가 모두 돌지 않을 참이었고, pre 가 문자열이면 글자 단위로
+    읽혀 모든 칸이 이어받은 것으로 판정됐다(2026-12-10 마지막 검토). 픽스처: 문자열 항목, 문자열 pre, 정상 묶음.
+
+    변이(실제로 확인): permit_zone_warnings 의 모양 검사를 지우면(AttributeError), permit_in 의 strs 검사를 지우면 빨개진다.
+    """
+    import datetime
+    import check_freshness as CF
+    zones = ['2026-07-05',
+             {'from': '2027-01-01', 'to': '2027-12-31', 'pre': 'a7'},
+             {'from': '2027-01-01', 'to': '2027-12-31', 'codes': ['a1']}]
+    f = MW.permit_in('2027-03', zones)
+    assert f('a1') and not f('a7010101'), '문자열 pre 묶음은 지도가 건너뛴다'
+    assert MW.permit_in('2027-03', {'from': '2027-01-01'}) is None, '목록이 아니면 긋지 않는다'
+    src = 'const NATION_TILE={cols:1,t:[],pz:%s};' % __import__('json').dumps(zones)
+    w = CF.permit_zone_warnings(src, datetime.date(2026, 12, 20))
+    assert len(w) == 2 and all('모양' in x for x in w), w
+    assert CF.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:{}};', datetime.date(2026, 12, 20)) == \
+        ['토지거래허가구역 목록(NATION_TILE.pz)이 배열이 아니다 — 지도가 금색 테두리를 긋지 않는다']
+    home = HS.home_source()
+    assert "const strs=v=>v==null||(Array.isArray(v)&&v.every(x=>typeof x==='string'));" in home
+    assert "(Array.isArray(NATION_TILE.pz)?NATION_TILE.pz:[]).filter(z=>z&&typeof z==='object'&&strs(z.codes)&&strs(z.pre)&&" in home

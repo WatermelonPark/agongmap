@@ -1643,6 +1643,13 @@ ADV_UNWATCHED = {
 }
 
 
+def _pz_shape_ok(g):
+    """pz 묶음의 모양 — 객체이고 codes·pre 가 (있으면) 글자의 목록이다. 지도(홈 permitIn·make_weekly_page.permit_in)도 이 모양만
+    그린다. 손으로 고치는 목록에 문자열 항목이 끼면 감시가 g.get 에서 멈춰 그날 대조가 모두 돌지 않았다(2026-12-10 마지막 검토)."""
+    return isinstance(g, dict) and all(
+        g.get(k) is None or (isinstance(g.get(k), list) and all(isinstance(x, str) for x in g[k])) for k in ('codes', 'pre'))
+
+
 def _pz_date(s):
     """pz 묶음의 날짜 — 'YYYY-MM-DD' 꼴만 읽는다. 지도(홈 permitIn·make_weekly_page.permit_in)도 이 꼴만 그리므로, 감시가
     '건너뛴다'고 알리는 묶음과 지도가 실제로 건너뛰는 묶음이 같다(2026-12-07 코드 리뷰 26차). 아니면 ValueError."""
@@ -1660,7 +1667,7 @@ def _pz_continued(g, end, groups):
     # 이어받는 묶음은 여럿일 수 있다 — 연장을 두 묶음으로 나눠 적어도 합쳐서 덮으면 이어진 것이다(코드 리뷰 25차)
     hc, hp = set(), []
     for h in groups:
-        if h is g:
+        if h is g or not _pz_shape_ok(h):
             continue
         try:
             a, b = _pz_date(h.get('from')), _pz_date(h.get('to'))
@@ -1690,8 +1697,13 @@ def permit_zone_warnings(src=None, today=None, days=30):
         return ['토지거래허가구역 목록(NATION_TILE.pz)을 읽지 못했다(%s)' % e]
     if groups is None:
         return ['토지거래허가구역 목록(NATION_TILE.pz)을 홈 스크립트에서 찾지 못했다']
+    if not isinstance(groups, list):
+        return ['토지거래허가구역 목록(NATION_TILE.pz)이 배열이 아니다 — 지도가 금색 테두리를 긋지 않는다']
     out = []
     for g in groups:
+        if not _pz_shape_ok(g):
+            out.append('토지거래허가구역 묶음의 모양이 틀렸다(객체, codes·pre 는 글자 목록) — 지도가 이 묶음을 건너뛴다: %r' % (g,))
+            continue
         try:
             end = _pz_date(g.get('to'))
             _pz_date(g.get('from'))     # 시작하는 날도 읽혀야 지도가 그 묶음을 그린다(못 읽으면 건너뛴다, 19차)
