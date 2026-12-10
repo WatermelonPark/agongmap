@@ -174,7 +174,7 @@
 
   <url>
     <loc>https://www.agongmap.co.kr/gtx/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1216,6 +1216,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/wolgye-mimisam/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1337,7 +1344,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/wolgye-mimisam/</loc>
+    <loc>https://www.agongmap.co.kr/gtx/gtx-c-wangsimni/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/seongsu1/</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
