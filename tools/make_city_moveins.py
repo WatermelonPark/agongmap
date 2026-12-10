@@ -93,7 +93,9 @@ def collectable(city, names=None):
     if sido is None:
         return False
     if ' ' not in city:
-        return True
+        # 도 이름('경기')은 이름표의 '경기 광주'에 sido_of 가 걸려 통과했다 — 수집하면 KOSIS '경기도' 행이 없어 모든 도시 갱신이
+        # 멈춘다(2026-12-06 코드 리뷰 4차). 이름표에 그대로 있는 시(제주)와 광역시(대구)는 받는다.
+        return city in names.values() or not any(f.endswith('도') for f in CMV.full_names(city))
     head, _name = CMV.split_city(city)
     if city not in names.values() or head not in CMV.source_names(sido):
         return False
@@ -198,7 +200,7 @@ def city_facts(city, sido, start):
     """한 도시의 입주물량 묶음. city_movein 의 병합 결과를 그대로 쓰고 숫자만 모은다."""
     raw = CMV.load(sido)
     m = CMV.merge(raw, city, start)
-    pop, prd = CMV.population(raw, city)
+    pop, prd, pop_nm = CMV.population_row(raw, city)
     by_year, by_year_gu = {}, {}
     for r in m['rows']:
         y = r['ym'][:4]
@@ -208,13 +210,28 @@ def city_facts(city, sido, start):
         by_year_gu[y][gu] = by_year_gu[y].get(gu, 0) + r['n']
     return {
         'sido': sido, 'start': start, 'occ_max': m['occ_max'], 'as_of': KST.today_iso(),
-        'pop': pop, 'pop_prd': prd,
+        'pop': pop, 'pop_prd': prd, 'unit': '군' if pop_nm.endswith('군') else '시',
         'need': MN.need(pop),
         'need_note': MN.note(),
         'by_year': by_year, 'by_year_gu': by_year_gu,
         'rows': [{'ym': r['ym'], 'name': r['name'], 'gu': r.get('gu') or '', 'n': r['n'],
                   'kind': r.get('kind') or '', 'src': r.get('src') or ''} for r in m['rows']],
     }
+
+
+def _carry(entry, city, sido):
+    """지난 값을 그대로 둘 때 — unit(시·군)이 없는 옛 값이면 캐시의 인구 행 이름으로 채운다. 숫자는 건드리지 않는다.
+
+    unit 은 다시 모을 때(city_facts)만 붙어, 그 시도의 수집이 비거나(SourceEmpty) 새 도시만 받는 회차가 이어지면 허브 칩에
+    '무안시'가 남았다(2026-12-10 코드 리뷰 32차). 캐시를 못 읽거나 인구 행을 못 고르면 그대로 둔다(칩 글자만 '시'로 남는다).
+    어떤 오류든 삼킨다 — 도시별 가둠(build 의 except) 안에서도 불리므로, 여기서 새는 예외는 나머지 도시의 갱신까지 멈춘다(마지막 검토)."""
+    if not isinstance(entry, dict) or entry.get('unit') in ('시', '군'):
+        return entry
+    try:
+        nm = CMV.population_row(CMV.load(sido), city)[2]
+    except Exception:       # noqa: BLE001 — 숫자를 건드리지 않는 보조 동작이라 실패하면 지난 값 그대로
+        return entry
+    return dict(entry, unit='군' if nm.endswith('군') else '시')
 
 
 def build(cities, start, fetch=False, keep=None):
@@ -229,7 +246,7 @@ def build(cities, start, fetch=False, keep=None):
     old = (_read(OUT) or {}).get('cities') or {}
     for city, sido in sorted(cities.items()):
         if city in keep:
-            out[city] = keep[city]
+            out[city] = _carry(keep[city], city, sido)
             continue
         if fetch and sido not in done:
             done.add(sido)           # 시도 하나당 한 번만 받는다(원천은 시도 단위 캐시). 실패해도 다시 받지 않는다
@@ -242,7 +259,7 @@ def build(cities, start, fetch=False, keep=None):
                 print('::warning::%s — %s 의 도시는 지난 값을 둔다' % (e, sido))
         if sido in empty:
             if city in old:
-                out[city] = old[city]
+                out[city] = _carry(old[city], city, sido)
             continue
         try:
             out[city] = city_facts(city, sido, start)
@@ -251,7 +268,7 @@ def build(cities, start, fetch=False, keep=None):
         except Exception as e:       # noqa: BLE001 — 한 도시의 탈(인구 행 없음·빈 목록)이 나머지 도시의 갱신을 막지 않게 가둔다
             sys.stderr.write('⚠️ 도시 자료를 만들지 못해 건너뛴다: %s (%s: %s)\n' % (city, type(e).__name__, e))
             if city in old:
-                out[city] = old[city]          # 지난 값이 있으면 그대로 둔다(글이 갑자기 건너뛰어지지 않게)
+                out[city] = _carry(old[city], city, sido)   # 지난 값이 있으면 그대로 둔다(글이 갑자기 건너뛰어지지 않게)
     return {'start': start, 'source': '한국부동산원 입주예정물량정보 · 청약홈 분양정보 · KOSIS 주민등록인구',
             'cities': out}
 

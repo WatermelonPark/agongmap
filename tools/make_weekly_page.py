@@ -23,6 +23,7 @@
 
 사용: python tools/make_weekly_page.py
 """
+import datetime
 import html
 import io
 import json
@@ -243,30 +244,47 @@ def _to_fixed3(x):
 
 
 PERMIT_KEY = ('<span class="pz-key"><span aria-hidden="true" style="display:inline-block;width:14px;height:9px;border:2px solid #b8860b;border-radius:2px;background:transparent;vertical-align:-1px;margin:0 5px 0 0"></span>금색 테두리 = 토지거래허가구역(규제지역)</span>')
-_PZ = []
+_PZ = {}     # {홈 소스 수정 시각: pz} — 홈의 pz 를 고치면 다시 읽는다(코드 리뷰 30차)
 
 
 def permit_in(at, zones=None):
     """홈 permitIn 의 거울 — 그 시점(at: '2026-11-23' 주간 · '2026-10' 월간)에 토지거래허가구역(규제지역)으로 묶인 칸인지 답하는 함수.
     시점이 없거나 그때 묶인 곳이 없으면 None. 목록은 홈 NATION_TILE.pz 하나다(지정 묶음마다 from·to·codes·pre)."""
     if zones is None:
-        if not _PZ:
-            _PZ.append(nation_tile().get('pz') or [])
-        zones = _PZ[0]
+        key = HS.stamp()
+        if key not in _PZ:
+            _PZ.clear()
+            _PZ[key] = nation_tile().get('pz') or []
+        zones = _PZ[key]
     d = re.sub(r'\D', '', str(at or ''))
     n = 8 if len(d) >= 8 else 6 if len(d) >= 6 else 0
     if not n:
         return None
     k = d[:n]
-    on = [z for z in zones if re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
+    def ymd(s):     # 홈 permitIn 과 감시와 같은 날짜 규칙 — YYYY-MM-DD 꼴이고 달력에 있는 날(26·28차)
+        if not (isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)):
+            return False
+        try:
+            datetime.date.fromisoformat(s)
+        except ValueError:
+            return False
+        return True
+    def strs(v):    # codes·pre 는 글자 목록 — 홈 permitIn·감시(_pz_shape_ok)와 같은 모양 규칙(마지막 검토)
+        return v is None or (isinstance(v, list) and all(isinstance(x, str) for x in v))
+    zones = zones if isinstance(zones, list) else []
+    on = [z for z in zones if isinstance(z, dict) and strs(z.get('codes')) and strs(z.get('pre'))
+          and ymd(z.get('from')) and ymd(z.get('to'))       # 모양·날짜를 못 읽는 묶음은 건너뛴다(19차)
+          and re.sub(r'\D', '', z['from'])[:n] <= k <= re.sub(r'\D', '', z['to'])[:n]]
     if not on:
         return None
-    return lambda c: any(c in z['codes'] or any(c.startswith(q) for q in z.get('pre', ())) for z in on)
+    # codes 없이 pre 만 적은 묶음(서울 전역)도 받는다 — 홈 (z.codes||[]) 와 같이(코드 리뷰 16차)
+    return lambda c: any(c in (z.get('codes') or ()) or any(c.startswith(q) for q in (z.get('pre') or ())) for z in on)
 
 
-def permit_key(at, codes=None):
-    """금색 테두리의 뜻 한 줄(홈 permitKey 의 거울). codes(잘라 낸 지도의 칸 코드)를 주면 그 안에 묶인 칸이 있을 때만."""
-    f = permit_in(at)
+def permit_key(at, codes=None, tile=None):
+    """금색 테두리의 뜻 한 줄(홈 permitKey 의 거울). codes(잘라 낸 지도의 칸 코드)를 주면 그 안에 묶인 칸이 있을 때만.
+    tile 은 지도를 그린 타일이다 — sgg_map_svg 처럼 그 타일의 지정 목록(pz)을 읽어, 테두리와 설명 줄이 다른 목록을 보지 않게 한다(코드 리뷰 25차)."""
+    f = permit_in(at, tile['pz'] if tile is not None and 'pz' in tile else None)
     if not f or (codes is not None and not any(f(c) for c in codes)):
         return ''
     return PERMIT_KEY
@@ -292,6 +310,12 @@ def map_view_w(tile):
     """sgg_map_svg 의 viewBox 폭(px 단위 전의 좌표 폭). 잘라 낸 지도의 최대 폭을 전국 지도와 같은 칸 크기로 맞출 때 쓴다
     (시도 리포트 시세 지도 — 2026-10-10)."""
     return tile['cols'] * (MAP_TW + MAP_G) - MAP_G + 4
+
+
+def drawn_tiles(tile, vals, dim=()):
+    """지도에 그리는 칸 — dim(이웃 지역) 밖에서 머리 칸이거나 값이 하나라도 있는 칸. 금색 테두리도 이 칸에만 긋는다.
+    범례(permit_key)도 같은 칸으로 판정해야, 묶인 칸이 모두 값이 없을 때 테두리 없이 범례만 서지 않는다(2026-12-06 코드 리뷰 7차)."""
+    return [t for t in tile['t'] if t[0] not in dim and (t[4] or any(m.get(t[0]) is not None for m in vals))]
 
 
 def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 변동률 지도', max_w=MAP_MAX_W, dim=(), at=None):
@@ -350,7 +374,7 @@ def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 
         return p + ' ' if p else ''
     tb = int(math.floor(VH / 2 + 0.5)) + 3   # JS Math.round(반올림 위로) — 파이썬 round 는 짝수 쪽이다
     # 값이 한 줄도 없는 칸은 세우지 않는다(시도 머리 칸은 늘) — 홈 sggMapSvg 의 T 와 같은 규칙(2026-10-07, 인천 신설 4구 월간 빈 칸)
-    T = [t for t in N['t'] if t[0] not in dim and (t[4] or any(m.get(t[0]) is not None for m in vals))]
+    T = drawn_tiles(N, vals, dim)
     for c, nm, x, y, h in N['t']:
         # 흐린 이웃 칸 — 그 지역이 전국 지도의 어디쯤인지 보이게 자리만 채운다(가운데가 빈 경기 등). 칸 세우는 규칙은 T 와 같다.
         if c in dim and (h or any(m.get(c) is not None for m in vals)):
@@ -408,8 +432,9 @@ def sgg_map_svg(vals, names, ref, href=None, tile=None, label='전국 시군구 
             dl.append('M%s %sV%s' % (J(px + TW - 0.5), J(py + 0.5), J(py + rowH - 0.5)))
     sv.append('<path d="%s" stroke="#34456b" stroke-width="0.8" stroke-dasharray="0.6 1" stroke-linecap="round" fill="none" '
               'opacity=".85" pointer-events="none"/>' % ''.join(dl))
-    # 토지거래허가구역(규제지역) 금색 테두리 — 홈 sggMapSvg 의 거울(그 시점 at 에 묶인 칸의 바깥 변만)
-    pz = permit_in(at)
+    # 토지거래허가구역(규제지역) 금색 테두리 — 홈 sggMapSvg 의 거울(그 시점 at 에 묶인 칸의 바깥 변만).
+    # 받은 타일에 지정 목록이 있으면 그것을 쓴다 — 칸과 목록이 서로 다른 원천에서 오지 않게(2026-12-06 코드 리뷰 7차)
+    pz = permit_in(at, N['pz'] if 'pz' in N else None)
     if pz:
         pos_p = {(x, y) for c, _, x, y, _h in T if pz(c)}
         pl = []
@@ -856,6 +881,8 @@ def build(W, Q):
     # 모두 걷고 결론 제목과 시군구 지도만 둔다(2026-10-02·10-03 대표 요청). 뼈대 <style> 은 손으로 관리하는 자리라 지도
     # 규칙(MAP_CSS)은 HEAD 표식 안에 싣는다(배치가 매주 다시 쓴다).
     svg, sp = week_map(W)
+    # week_map 이 그린 타일과 같은 목록으로, 테두리를 실제로 그렸을 때만 — 묶인 칸이 모두 값이 없으면 테두리 없이 범례만 섰다(코드 리뷰 26차)
+    pk = permit_key(sp, tile=nation_tile()) if 'data-pz' in svg else ''
     cap_when = '' if sp == p else ' · %s 조사 기준' % md(sp)
     # 홈 주간 시세 지도 범례와 같은 말: 두 줄이면 '위 = 매매 · 아래 = 전세'(2026-10-20)
     two = bool(W['sgg']['rows'][-1].get('je'))
@@ -877,7 +904,7 @@ def build(W, Q):
         '    <div class="mm-cap"><span><i style="background:#3a7bd5"></i>하락</span>'
         '<span><i style="background:#e0564a"></i>상승</span><span>시군구 %s</span>'
         '<span>지역을 누르면 주간 그래프<span class="mm-swipe"> · 옆으로 밀어 전체 보기</span></span>%s'
-        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, permit_key(sp) and '<span>%s</span>' % permit_key(sp)),   # 시세 탭 순위 보기(2026-10-10)
+        '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, pk and '<span>%s</span>' % pk),   # 시세 탭 순위 보기(2026-10-10)
         '  </div>',
         '  <script>(function(){%sdocument.querySelectorAll(".minimap .mm-scroll").forEach(cueBox);})();</script>' % CUE_JS,
     ])

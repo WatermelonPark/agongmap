@@ -355,3 +355,222 @@ def test_pre_subscription_is_dropped_when_its_block_is_listed():
                   ch('2028-12', '수원 당수지구 D3블록 공공임대', S + '당수동 당수지구 D3BL', 77, '2026-02-01')]}                            # ④
     got = sorted((r['ym'], r['n']) for r in C.merge(raw, '수원', '2026-10')['rows'])
     assert got == [('2026-11', 211), ('2027-01', 305), ('2027-12', 452), ('2028-04', 697), ('2028-06', 100), ('2028-12', 77)], got
+
+
+def test_population_row_names_the_unit():
+    """인구 행 이름의 끝 글자가 시·군을 알려 준다 — 수집기는 그 글자를 unit 으로 남긴다(2026-12-06 코드 리뷰 3차).
+
+    변이(실제로 확인): make_city_moveins.city_facts 의 unit 을 늘 '시'로 바꾸면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    raw = {'pop': [{'C1_NM': '무안군', 'DT': '90000', 'PRD_DE': '202611'}]}
+    assert C.population_row(raw, '무안') == (90000, '202611', '무안군')
+    assert C.population(raw, '무안') == (90000, '202611')
+    src = open(MCM.__file__, encoding="utf-8").read()
+    assert "'unit': '군' if pop_nm.endswith('군') else '시'" in src
+
+
+def test_prefixed_city_rejects_shortened_metro_addresses_and_province_names():
+    """앞말로 가른 시('경기 광주')에는 구가 없다 — '광주시 광산구 …'처럼 광역시를 줄여 적은 주소는 받지 않는다. 입주예정물량정보는
+    전국 표라 경기 캐시에도 광주광역시 행이 있다. 도 이름('경기')은 수집 대상이 아니다 — 받으면 KOSIS '경기도' 행이 없어 모든
+    도시 갱신이 멈춘다(2026-12-06 코드 리뷰 4차). 픽스처는 실제 이름표(홈 SGG_QNAME)를 그대로 쓴다.
+
+    변이(실제로 확인): in_city 의 첫 낱말 갈래를 옛 'return True' 로 되돌리면, collectable 의 빈칸 없는 갈래를 옛 'return True' 로
+    되돌리면, '지구' 예외를 지우면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    assert C.in_city('광주시 오포읍 신현리 1', '광주', plain=True)
+    assert not C.in_city('광주시 광산구 신가동 1', '광주', plain=True)
+    assert C.in_city('광주시 태전지구 1블록', '광주', plain=True, area=True), \
+        "'…지구'는 택지지구 이름이지 구가 아니다(코드 리뷰 9차) — 경기 청약홈 행은 시도가 정해져 받는다(19차)"
+    assert C.in_city('경기도 광주시 오포읍 1', '광주', within=('경기도', '경기'), plain=True)
+    names = MCM.sgg_names()
+    assert not MCM.collectable('경기', names)
+    assert MCM.collectable('제주', names) and MCM.collectable('대구', names) and MCM.collectable('수원', names)
+    assert MCM.collectable('경기 광주', names)
+
+
+def test_metro_abbreviated_address_needs_a_gu_or_gun():
+    """같은 이름의 광역시와 다른 시도 시(광주 ↔ 경기 광주)가 있을 때, 전국 표(입주예정물량정보) 행의 줄임 주소('광주시 X')는
+    둘째 낱말로 가른다 — 구·군은 광역시, 읍·면은 다른 시도 시, 동·택지지구는 정하지 않는다(괄호 주소로 정하거나 넣지 않고
+    알린다). '광주시 오포읍 …'이 두 도시에 함께 세어지던 것(15차)의 거울 규칙이다. 쌍둥이가 없는 광역시(대구)는 줄임 주소를
+    그대로 받는다 — 읍·면까지 거르면 '대구시 다사읍 …'이 빠졌다(19차). 청약홈 행(area)은 공급 지역으로 시도가 정해져 줄임
+    주소도 그 캐시의 도시다 — '광주 첨단3지구 …'가 광주에서 빠지던 것(19차). 픽스처는 입주예정물량정보·청약홈 주소 꼴이다.
+
+    변이(실제로 확인): 광역시 갈래의 'and twin and not area' 에서 twin 을 빼면(대구 다사읍), area 를 빼면(첨단3지구),
+    short_owner 의 읍·면 갈래를 지우면 빨개진다. 원천(입주예정물량정보 703행, 2026-12-07)에는 광역시를 줄여 적은 주소가 한 건도
+    없어 지금 숫자는 바뀌지 않는다 — 원천이 꼴을 바꿀 때를 막는 규칙이다.
+    """
+    assert not C.in_city('광주시 오포읍 신현리 1', '광주', twin=True)
+    assert not C.in_city('광주 오포읍 신현리 1', '광주', twin=True), '맨이름도 같은 규칙(17차)'
+    assert C.in_city('광주 오포읍 신현리 1', '광주', plain=True), '그 행은 경기 광주가 받는다(17차)'
+    assert C.in_city('대구시 신서혁신도시 A-1블록', '대구'), '쌍둥이가 없으면 받는다(17차)'
+    assert C.in_city('대구시 다사읍 1', '대구'), '쌍둥이가 없으면 읍·면도 받는다(19차)'
+    assert C.in_city('광주 첨단3지구 A7블록', '광주', twin=True, area=True), '청약홈 행은 시도가 정해져 있다(19차)'
+    assert not C.in_city('광주시 효천지구 1', '광주', twin=True) and not C.in_city('광주시 효천지구 1', '광주', plain=True), \
+        '전국 표의 동·택지지구 줄임 주소는 어느 쪽도 받지 않는다(19차)'
+    assert C.ambiguous_short('광주시 효천지구 1', '광주', False, True)
+    assert not C.ambiguous_short('광주시 효천지구 1블록(광주광역시 남구 행암동)', '광주', False, True)
+    assert C.in_city('광주시 효천지구 1블록(광주광역시 남구 행암동)', '광주', twin=True)
+    assert C.in_city('광주시 첨단지구 1블록', '광주')
+    assert C.in_city('광주시 광산구 신가동 1', '광주')
+    assert C.in_city('대구시 달성군 다사읍 1', '대구')
+    assert C.in_city('광주광역시 북구 운암동 1', '광주')
+    assert C.in_city('이천시 부발읍 아미리 1', '이천')
+
+
+def test_merged_sido_and_parenthesized_addresses_count_for_their_city():
+    """통합 뒤 원천은 '전남광주통합특별시 북구 …'·'전남광주통합특별시 진도군 …'으로 적고, 첨단3지구는 '광주연구개발특구 … (광주광역시
+    북구 월출동)'처럼 특구 이름이 앞에 온다 — 첫 두 낱말만 보던 판정이 광주·진도 목록에서 이 공고들을 뺐다(전남광주 캐시 실측:
+    올 뉴 챔피언스시티 1차 3,216세대·첨단3지구 A6 638세대, 2026-12-07 코드 리뷰 18차). 괄호가 장성군이면 광주가 아니다.
+    픽스처는 전남광주 캐시 청약홈 주소 그대로다.
+
+    변이(실제로 확인): within_of 의 DST_FULL 을 빼면(진도), in_city 의 _merged_heads 갈래를 지우면(북구), 괄호 주소 갈래를
+    지우면(첨단3지구) 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    assert C.in_city('전남광주통합특별시 북구 임동 100-1 일원', '광주', within)
+    assert C.in_city('전남광주통합특별시 진도군 진도읍 교동리 618번지 일원', '진도', within)
+    assert not C.in_city('전남광주통합특별시 진도군 진도읍 교동리 618번지 일원', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A6블록(전남광주통합특별시 북구 월출동) ', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', within)
+    assert not C.in_city('광주연구개발특구 첨단3지구 A8블록(전라남도 장성군 진원면) ', '광주', within)
+    assert C.in_city('광주연구개발특구 첨단3지구 A8블록(전라남도 장성군 진원면) ', '장성', within)
+    assert C.gu_of('전남광주통합특별시 북구 임동 100-1 일원', '광주') == '북구'
+    assert C.gu_of('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주') == '북구'
+
+
+def test_twin_city_takes_the_ambiguous_abbreviated_address():
+    """같은 이름의 다른 시도 시가 있으면(경기도 광주시) '광주시 <동>' 줄임 주소는 그 시 몫이다 — 광역시 쪽도 받아 같은 세대가 두
+    도시에 세어질 수 있었다(경기 캐시 청약홈 실측 '광주시 탄벌동 532-2번지 일원', 2026-12-07 코드 리뷰 18차). 쌍둥이는 캐시의
+    전국 입주 표에 '<다른 시도> 광주시' 주소가 있는지로 본다(전남광주 캐시에 5행). 쌍둥이가 없는 대구는 줄임 꼴을 받는다.
+
+    변이(실제로 확인): in_city 의 twin 갈래를 지우면, has_twin 이 늘 False 를 돌려주면 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    raw = {'sido': '전남광주', 'occ': [{'주소': '경기도 광주시 오포읍 1'}]}
+    assert C.has_twin(raw, '광주', within) and not C.has_twin(raw, '대구', within)
+    assert not C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within, twin=True)
+    assert C.in_city('광주시 광산구 신가동 1', '광주', within, twin=True)
+    assert C.in_city('광주시 탄벌동 532-2번지 일원', '광주', within=('경기도', '경기'), plain=True, area=True), '경기 청약홈 행(19차)'
+    assert C.in_city('광주 탄벌동 1', '광주', within=('경기도', '경기'), plain=True, area=True), '청약홈 행은 맨이름도(20차)'
+    assert C.in_city('대구시 신서혁신도시 A-1블록', '대구')
+
+
+def test_merged_metro_population_is_the_sum_of_its_gu_rows():
+    """통합 뒤 KOSIS 주민등록인구에는 '광주광역시' 줄이 없다 — 광역시를 '<이름>시' 줄로 내려 찾으면 '광주시'(경기 광주, 40만)를
+    골라 적정물량이 3.5배 작아졌다(2026-12-07 코드 리뷰 19차). 통합된 옛 광역시는 통합 시도 아래 구 줄의 합이다(전남에는 구가
+    없다). 픽스처: 전남광주 캐시 인구 표의 꼴(통합 시도 12, 구 12210~12330, 경기 광주시 41610, 목포시 12110).
+
+    변이(실제로 확인): population_row 의 광역시 갈래(elif _is_metro(name))를 지우면 빨개진다.
+    """
+    pop = [{'C1': '12', 'C1_NM': '전남광주통합특별시', 'DT': '3154398', 'PRD_DE': '202609'},
+           {'C1': '12110', 'C1_NM': '목포시', 'DT': '198797', 'PRD_DE': '202609'},
+           {'C1': '12210', 'C1_NM': '동구', 'DT': '105222', 'PRD_DE': '202609'},
+           {'C1': '12300', 'C1_NM': '북구', 'DT': '416528', 'PRD_DE': '202609'},
+           {'C1': '41610', 'C1_NM': '광주시', 'DT': '401476', 'PRD_DE': '202609'}]
+    assert C.population_row({'pop': pop}, '광주') == (105222 + 416528, '202609', '광주광역시')
+    assert C.population_row({'pop': pop}, '경기 광주') == (401476, '202609', '광주시')
+    assert C.population_row({'pop': pop}, '목포') == (198797, '202609', '목포시')
+
+
+def test_brackets_are_read_only_when_the_head_is_not_an_address():
+    """괄호 주소는 첫 낱말이 행정 이름이 아닐 때(특구·택지지구 이름)만 본다 — '경기도 오산시 세교동 (화성 동탄 인근)'이 괄호 덕에
+    화성에 들어갔다(2026-12-07 코드 리뷰 21차). 픽스처는 청약홈 주소 꼴이다.
+
+    변이(실제로 확인): _in_city_head 의 마지막 줄을 옛 'return None' 으로 되돌리면, _head_is_place 의 시도 예외(not _sido_name)를
+    지우면(용인) 빨개진다.
+    """
+    within = ('경기도', '경기')
+    assert not C.in_city('경기도 오산시 세교동 (화성 동탄 인근)', '화성', within)
+    assert not C.in_city('경기도 평택시 고덕동 산1 (화성시 경계)', '화성', within)
+    assert C.in_city('경기도 화성시 동탄면 1', '화성', within)
+    assert C.in_city('경기도 용인고림지구 H5BL(경기도 용인시 처인구 고림동 646-2 일원)', '용인', within),         '시도 뒤가 택지지구면 괄호를 본다(경기 캐시 실측 — 용인 고진역 대광로제비앙 860세대)'
+    assert C.in_city('광주연구개발특구 첨단3지구 A7블록(광주광역시 북구 월출동) ', '광주', C.within_of({'sido': '전남광주'}))
+
+
+def test_twin_is_seen_from_the_population_table():
+    """쌍둥이는 전국 인구 표의 '<이름>시·군' 줄로도 본다 — 입주 표에 '경기도 광주시 …' 전체 꼴이 없으면 못 봐 '광주시 곤지암읍 …'을
+    광주광역시가 받았다(2026-12-07 코드 리뷰 22차). 줄임 주소 뒤 읍·면을 증거로 삼으면 '대구시 다사읍 …'(달성군)이 대구의 쌍둥이
+    증거가 되어 대구가 제 단지를 잃었다(23차). 픽스처: 전남광주 캐시 인구 표의 꼴(경기 광주시 41610 줄, 대구광역시 줄).
+
+    변이(실제로 확인): has_twin 의 인구 표 줄을 지우면(광주), 22차 읍·면 증거를 되살리면(대구) 빨개진다.
+    """
+    within = C.within_of({'sido': '전남광주'})
+    pop = [{'C1': '41610', 'C1_NM': '광주시'}, {'C1': '22', 'C1_NM': '대구광역시'}]
+    raw = {'sido': '전남광주', 'occ': [{'주소': '광주시 곤지암읍 1'}], 'pop': pop}
+    assert C.has_twin(raw, '광주', within)
+    rd = {'sido': '대구', 'occ': [{'주소': '대구시 다사읍 1'}, {'주소': '대구광역시 수성구 1'}], 'pop': pop}
+    wd = C.within_of({'sido': '대구'})
+    assert not C.has_twin(rd, '대구', wd)
+    assert C.in_city('대구시 다사읍 1', '대구', wd, False, C.has_twin(rd, '대구', wd))
+
+
+def test_ambiguous_address_warning_shows_in_the_actions_run(monkeypatch, capsys):
+    """어느 시인지 모르는 줄임 주소를 버렸다는 알림은 GitHub Actions 에서 실행 화면 주석(::warning::)으로 뜬다 — 표준 오류의
+    'WARN:' 한 줄은 아무도 읽지 않았다(2026-12-07 코드 리뷰 25차). 픽스처: 쌍둥이 근거(경기도 광주시 주소)와 줄임 주소 한 줄.
+
+    변이(실제로 확인): 앞말을 늘 'WARN: '로 되돌리면 빨개진다.
+    """
+    raw = {'sido': '전남광주', 'ch': [], 'pop': [],
+           'occ': [occ('2027-03', '오포 단지', '경기도 광주시 오포읍 1', 900), occ('2027-04', '줄임 단지', '광주시 효천지구 1', 300)]}
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    C.merge(raw, '광주', '2026-10')
+    assert capsys.readouterr().err.startswith('::warning::광주')
+    monkeypatch.delenv('GITHUB_ACTIONS')
+    C.merge(raw, '광주', '2026-10')
+    assert capsys.readouterr().err.startswith('WARN: 광주')
+
+
+def test_prefixed_city_takes_its_bare_name_after_the_sido():
+    """앞말로 가른 시('경기 광주')는 시도 이름 뒤 맨이름 주소('경기 광주 탄벌동 …', '경기도 광주 오포읍 …')도 받는다 — '광주시'·
+    '광주군'만 받아 이런 꼴의 단지가 경고 없이 빠졌다(2026-12-07 코드 리뷰 27차). 앞말 없는 도시의 '경기 수원 영통동'과 같은 규칙.
+    다른 시도 이름 뒤 맨이름('광주광역시'의 '전남 광주 …')은 받지 않는다.
+
+    변이(실제로 확인): 새 갈래(t[1] == city)를 지우면 빨개진다.
+    """
+    w = ('경기도', '경기')
+    assert C.in_city('경기 광주 탄벌동 1', '광주', w, plain=True, area=True)
+    assert C.in_city('경기도 광주 오포읍 1', '광주', w, plain=True)
+    assert not C.in_city('전남 광주 북구 1', '광주', w, plain=True)
+    assert C.in_city('경기 수원 영통동', '수원', w)
+
+
+def test_prefixed_non_metro_city_does_not_take_short_addresses():
+    """앞말로 가른 시·군이 광역시와 같은 이름이 아니면('경남 고성' ↔ 강원 고성군) 전국 표의 시도 없는 줄임 주소('고성군 토성면 …')는
+    어느 쪽인지 정할 수 없다 — 받지 않고 알린다. 예전엔 '고성' 맨이름만 빼고 다 받아 강원 단지가 경남 고성에 더해질 참이었다
+    (2026-12-08 코드 리뷰 28차). 시도가 붙은 주소와 괄호 주소로 정해지는 줄은 받는다.
+
+    변이(실제로 확인): _in_city_head 의 광역시 아닌 갈래를 옛 꼴(t[0] != city ...)로 되돌리면, ambiguous_short 의 heads 를
+    광역시 꼴로만 두면 빨개진다.
+    """
+    w = ('경상남도', '경남')
+    assert not C.in_city('고성군 토성면 1', '고성', w, plain=True)
+    assert C.in_city('경상남도 고성군 고성읍 1', '고성', w, plain=True)
+    assert C.in_city('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', w, plain=True)
+    assert C.ambiguous_short('고성군 토성면 1', '고성', True, False)
+    assert not C.ambiguous_short('고성군 1블록(경상남도 고성군 고성읍 1)', '고성', True, False)
+
+
+def test_new_town_head_reads_the_bracketed_address():
+    """'위례신도시'·'충북혁신도시'처럼 신도시 이름으로 시작하는 주소는 괄호 주소로 도시를 정한다 — 신도시 이름이 '…시'로 끝나
+    행정 이름으로 읽혀 괄호를 보지 않고 빠졌다(2026-12-08 코드 리뷰 30차). 같은 꼴의 특구 주소는 이미 받았다.
+
+    변이(실제로 확인): _admin_name 의 제외 목록에서 '신도시'를 빼면 빨개진다.
+    """
+    assert C.in_city('위례신도시 A2-5블록(경기도 하남시 학암동)', '하남', ('경기도', '경기'))
+    assert C.in_city('충북혁신도시 B3블록(충청북도 진천군 덕산읍)', '진천', ('충청북도', '충북'))
+    assert not C.in_city('위례신도시 A2-5블록(경기도 하남시 학암동)', '성남', ('경기도', '경기'))
+    assert not C.in_city('경기도 오산시 세교동 (화성 동탄 인근)', '화성', ('경기도', '경기'))
+
+
+def test_planned_town_and_island_heads_read_the_bracketed_address():
+    """'송도국제도시'·'원주기업도시'·'영종도'처럼 행정 이름이 아닌 머리 낱말은 괄호 주소로 도시를 정한다 — '…도시'·'…도'로 끝나
+    행정 이름으로 읽혀 괄호를 보지 않고 빠졌다(2026-12-08 코드 리뷰 31차). 시도 이름('경기도')은 여전히 행정 이름이다.
+
+    변이(실제로 확인): 제외 목록을 '신도시'로 되돌리면, '…도'를 늘 행정 이름으로 보면 빨개진다.
+    """
+    assert C.in_city('송도국제도시 F20블록(인천광역시 연수구 송도동)', '인천', ('인천광역시', '인천'))
+    assert C.in_city('원주기업도시 A1블록(강원특별자치도 원주시 지정면)', '원주', ('강원특별자치도', '강원'))
+    assert C.in_city('영종도 A1블록(인천광역시 중구 운서동)', '인천', ('인천광역시', '인천'))
+    assert C._admin_name('경기도') and not C._admin_name('영종도') and not C._admin_name('송도국제도시')

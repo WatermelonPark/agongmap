@@ -279,10 +279,12 @@
   .rb-win{position:absolute;top:-1px;bottom:-1px;border-top:2px solid var(--brand);border-bottom:2px solid var(--brand);
     background:rgba(22,50,92,.07);cursor:grab;touch-action:pan-y}
   .rb-win:active{cursor:grabbing}
+  /* 손잡이 누름 면(44px)은 막대 양 끝에서 13px 밖으로 나간다 — 일부러다(끝 손잡이도 44px 를 다 쓴다). 375px 에서 바깥 여백 안이라
+     가로 스크롤이 생기지 않는 것을 확인했다(누름 면 12~363px, 문서 폭 375 = 화면 폭, 2026-12-07 코드 리뷰 24차) */
   .rb-h{position:absolute;top:-1px;bottom:-1px;width:44px;margin-left:-22px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:pan-y}
   .rb-h::before{content:"";position:absolute;top:0;bottom:0;left:17px;width:10px;border-radius:var(--r-touch);background:var(--brand)}
   .rb-h::after{content:"";position:absolute;top:14px;bottom:14px;left:21px;width:2px;background:#fff}
-  .rb-h:focus-visible{outline:none} .rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--mark)}
+  .rb-h:focus-visible{outline:none} .rb-h:focus-visible::before{box-shadow:0 0 0 3px var(--brand)}
   /* 규모별 동향 피벗 — 지표/규모 멀티토글 + 정렬·행렬전환. 균등 그리드라
      줄바꿈이 안 생기고, 모바일은 규모를 3열×2줄로 의도적으로 나눈다. */
   .szrow{display:grid;gap:5px;margin:6px 0 0}

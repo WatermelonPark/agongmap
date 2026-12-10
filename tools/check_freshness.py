@@ -1625,6 +1625,7 @@ def main():
         r = supply_value_fail(name, D, tbl, since)
         if r:
             fails.append(r)
+    WARN.extend(permit_zone_warnings())
     _emit_warnings(WARN, SUMMARY)
     _gate(fails)
 
@@ -1640,6 +1641,87 @@ ADV_UNWATCHED = {
     'holidays': '공휴일 달력 — 배치가 실패해도 지난 목록을 유지하고, 연 단위로만 바뀐다',
     'aged30': '30년 넘은 아파트 — 배치가 받지 않는 시딩 자료다',
 }
+
+
+def _pz_shape_ok(g):
+    """pz 묶음의 모양 — 객체이고 codes·pre 가 (있으면) 글자의 목록이다. 지도(홈 permitIn·make_weekly_page.permit_in)도 이 모양만
+    그린다. 손으로 고치는 목록에 문자열 항목이 끼면 감시가 g.get 에서 멈춰 그날 대조가 모두 돌지 않았다(2026-12-10 마지막 검토)."""
+    return isinstance(g, dict) and all(
+        g.get(k) is None or (isinstance(g.get(k), list) and all(isinstance(x, str) for x in g[k])) for k in ('codes', 'pre'))
+
+
+def _pz_date(s):
+    """pz 묶음의 날짜 — 'YYYY-MM-DD' 꼴만 읽는다. 지도(홈 permitIn·make_weekly_page.permit_in)도 이 꼴만 그리므로, 감시가
+    '건너뛴다'고 알리는 묶음과 지도가 실제로 건너뛰는 묶음이 같다(2026-12-07 코드 리뷰 26차). 아니면 ValueError."""
+    if not (isinstance(s, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', s)):
+        raise ValueError('YYYY-MM-DD 가 아니다: %r' % (s,))
+    return datetime.date.fromisoformat(s)
+
+
+def _pz_continued(g, end, groups):
+    """다른 묶음이 끝나는 날 다음 날까지 시작해 이 묶음의 칸(codes)·앞머리(pre)를 모두 이어받았는가 — 연장을 새 묶음으로 적으면
+    옛 묶음은 테두리가 끊기지 않는데도 60일 동안 '끝난다·끝났다'를 알렸다(2026-12-07 코드 리뷰 15차)."""
+    if not (g.get('codes') or g.get('pre')):
+        return False    # 칸이 없는 묶음은 아무 묶음이나 '이어받은' 것으로 보였다(빈 목록의 all) — 그대로 알린다(코드 리뷰 17차)
+    nxt = end + datetime.timedelta(days=1)
+    # 이어받는 묶음은 여럿일 수 있다 — 연장을 두 묶음으로 나눠 적어도 합쳐서 덮으면 이어진 것이다(코드 리뷰 25차)
+    hc, hp = set(), []
+    for h in groups:
+        if h is g or not _pz_shape_ok(h):
+            continue
+        try:
+            a, b = _pz_date(h.get('from')), _pz_date(h.get('to'))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if a <= nxt and b > end:
+            hc |= set(h.get('codes') or ())
+            hp += list(h.get('pre') or ())
+    hp = tuple(hp)
+    # 덮였는가는 permitIn 과 같은 규칙 — 칸 목록에 있거나 앞머리로 시작하면(서울 전역 묶음이 옛 네 구를 앞머리로 잇는다, 16차).
+    # 옛 앞머리(pre)는 새 묶음의 앞머리로 시작하거나 칸 목록에 그대로 있으면 덮인다(25차). 칸을 낱낱이 적어 일부만 덮은 앞머리는
+    # 전부 덮였는지 알 수 없어 그대로 알린다 — 놓치는 쪽보다 한 번 더 알리는 쪽이 안전하다.
+    covered = lambda c: c in hc or c.startswith(hp)
+    return all(covered(c) for c in (g.get('codes') or ())) and all(covered(p) for p in (g.get('pre') or ()))
+
+
+def permit_zone_warnings(src=None, today=None, days=30):
+    """토지거래허가구역 금색 테두리(홈 NATION_TILE.pz)의 지정 묶음 가운데 끝나는 날이 days 일 안에 드는 것을 알린다.
+
+    pz 는 손으로 고치는 목록이라, 연장·해제가 나도 아무도 고치지 않으면 끝나는 날 테두리가 조용히 사라진다(지정이 이어져도).
+    날짜가 지나서 생기는 일은 게이트가 아니라 감시 경고로 알린다는 규칙을 따른다(2026-12-06 코드 리뷰 5차). 목록을 못 읽으면 그것도 알린다."""
+    today = today or TODAY
+    try:
+        # 생성기와 같은 파서로 읽는다(make_weekly_page.nation_tile) — 같은 목록을 두 방식으로 읽으면 한쪽만 깨질 수 있다(코드 리뷰 12차)
+        groups = MW.nation_tile(src).get('pz')
+    except (Exception, SystemExit) as e:      # 감시를 멈추지 않는다 — 알림 한 줄로 남긴다(nation_tile 은 못 찾으면 SystemExit)
+        return ['토지거래허가구역 목록(NATION_TILE.pz)을 읽지 못했다(%s)' % e]
+    if groups is None:
+        return ['토지거래허가구역 목록(NATION_TILE.pz)을 홈 스크립트에서 찾지 못했다']
+    if not isinstance(groups, list):
+        return ['토지거래허가구역 목록(NATION_TILE.pz)이 배열이 아니다 — 지도가 금색 테두리를 긋지 않는다']
+    out = []
+    for g in groups:
+        if not _pz_shape_ok(g):
+            out.append('토지거래허가구역 묶음의 모양이 틀렸다(객체, codes·pre 는 글자 목록) — 지도가 이 묶음을 건너뛴다: %r' % (g,))
+            continue
+        try:
+            end = _pz_date(g.get('to'))
+            _pz_date(g.get('from'))     # 시작하는 날도 읽혀야 지도가 그 묶음을 그린다(못 읽으면 건너뛴다, 19차)
+        except (KeyError, TypeError, ValueError):
+            out.append('토지거래허가구역 묶음의 날짜(from·to)를 읽지 못했다 — 지도가 이 묶음을 건너뛴다: %r' % (g,))
+            continue
+        if _pz_continued(g, end, groups):
+            continue    # 연장을 새 묶음으로 적었다 — 옛 묶음은 기록이라 날짜를 고치지 않는다(코드 리뷰 15차)
+        left = (end - today).days
+        # 끝난 뒤에도 days 일 동안 알린다 — 끝나는 날 테두리가 사라진 뒤로 아무것도 알리지 않으면, 연장을 놓친 것이 그대로
+        # 묻힌다(2026-12-06 코드 리뷰 6차). 곳 수는 적지 않는다 — 칸 코드는 시·구가 섞여 곳 수가 아니다.
+        if 0 <= left <= days:
+            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 뒤 끝난다 — 연장·해제 공고를 보고 home-app.js 의 pz 를 고칠 것'
+                       % (g.get('from'), g['to'], left))
+        elif -days <= left < 0:
+            out.append('토지거래허가구역 묶음(%s~%s)이 %d일 전에 끝났다 — 이 날 뒤 시점의 지도부터 금색 테두리가 빠진다. 연장됐으면 home-app.js 의 pz 를 고칠 것'
+                       % (g.get('from'), g['to'], -left))
+    return out
 
 
 def _emit_warnings(warns, summary=None):

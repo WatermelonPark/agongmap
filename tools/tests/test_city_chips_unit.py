@@ -192,3 +192,136 @@ def test_whole_city_chip_comes_first_and_reads_si():
     assert rows['경기'] == [('고양', '고양'), ('고양 일산동구', '일산동구'), ('고양 일산서구', '일산서구'),
                             ('수원', '수원시'), ('수원 영통구', '영통구'), ('화성 동탄구', '화성 동탄구')], rows['경기']
     assert _problems(metas) == [] and _order_problems(metas) == []
+
+
+def test_county_chip_says_gun_and_name_table_errors_stop_the_build(monkeypatch):
+    """군 도시 전체 편 칩은 '무안군'이다 — 예전엔 늘 '시'를 붙여 허브에 '무안시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차).
+    시·군은 수집기가 고른 KOSIS 인구 행 이름(city_moveins.json 의 unit)으로 가르고, 자료가 없으면 '시'다.
+    이름표를 못 읽으면 앞말 붙은 시 판정이 False 로 삼키지 않고 멈춘다(삼키면 '경기 광주'가 조용히 구 칩이 됐다).
+
+    변이(실제로 확인): whole_label 의 '(units.get(c) or \'시\')' 를 '\'시\'' 로 되돌리면, prefixed_city 에 옛 try/except 를 두르면
+    빨개진다.
+    """
+    import pytest
+    import make_city_moveins as MCM
+    assert MC.whole_label('무안', {'무안': '군'}) == '무안군'
+    assert MC.whole_label('경기 광주', {'경기 광주': '시'}) == '광주시'
+    assert MC.whole_label('수원', {}) == '수원시'
+
+    def boom(c, names=None):
+        raise RuntimeError('이름표 없음')
+    monkeypatch.setattr(MCM, 'collectable', boom)
+    MC.prefixed_city.cache_clear()   # 이름마다 답을 기억하므로(코드 리뷰 7차) 바꾼 판정을 보게 비운다
+    with pytest.raises(RuntimeError):
+        MC.prefixed_city('경기 광주')
+    monkeypatch.undo()
+    MC.prefixed_city.cache_clear()
+
+
+def test_prefixed_city_chip_sorts_by_its_shown_name():
+    """앞말 붙은 시('경기 광주', 화면 글자 '광주시')는 보이는 이름으로 줄 선다 — 광명 다음, 구리 앞. 숨은 앞말 '경기'로 세우면
+    경기 줄 맨 앞(고양 앞)에 섰다(2026-12-06 코드 리뷰 8차). 픽스처: 경기 도시 편 네 편(고양·경기 광주·광명·구리), 실제 이름표.
+
+    변이(실제로 확인): city_groups 의 정렬 열쇠를 옛 city_head 로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    metas = [_post('a', '고양', ['고양']), _post('b', '경기 광주', ['경기 광주']), _post('c', '광명', ['광명']),
+             _post('d', '구리', ['구리'])]
+    rows = dict(MC.city_groups(metas))
+    assert rows['경기'] == ['고양', '광명', '경기 광주', '구리'], rows['경기']
+
+
+def test_prefixed_city_shows_its_short_name_beside_the_sido_tag():
+    """비교표·가까운 도시처럼 시도 꼬리표가 바로 옆에 붙는 자리는 앞말 붙은 시를 '광주'로 적는다 — '경기 광주 경기'로 겹치고 허브 칩
+    ('광주시')과도 갈렸다(2026-12-06 코드 리뷰 12차). 거르는 값·글 제목에서 이름 떼기는 원래 이름 그대로다. 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): 비교표 행의 'name': shown_name(r['name']) 을 r['name'] 으로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    assert MC.shown_name('경기 광주') == '광주' and MC.shown_name('수원') == '수원' and MC.shown_name('부천 원미구') == '부천 원미구'
+    src = open(MC.__file__, encoding='utf-8').read()
+    assert "'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name'])," in src
+    assert "near = [{'name': r['name'], 'href'" in src, '가까운 도시 줄은 시도 꼬리표가 없어 이름 그대로다(20차)'
+
+
+def test_prefixed_city_chip_without_whole_post_drops_the_prefix():
+    """시 전체 편이 없는 앞말 붙은 시의 칩도 앞말을 뗀다 — 경기 줄 안에 '경기 광주'로 시도 이름이 겹쳤다(2026-12-07 코드 리뷰
+    16차). 시 전체 편이 없는 다른 시('고양')처럼 맨이름이다. 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): _chip_label 의 앞말 갈래를 'return c' 로 되돌리면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    assert MC._chip_label('경기 광주', {'경기 광주', '고양'}) == '광주'
+    assert MC._chip_label('고양', {'경기 광주', '고양'}) == '고양'
+
+
+def test_zone_report_cards_drop_the_prefix_but_hub_cards_keep_it():
+    """시도 리포트의 '이 지역 글' 카드는 앞말을 뗀 이름이고(경기 리포트에 '경기 광주'가 겹쳤다), 허브 카드는 여러 시도가 섞여 앞말을
+    둔다. 거르는 값(data-city)은 둘 다 이름 그대로다(2026-12-07 코드 리뷰 17차). 픽스처는 실제 이름표다.
+
+    변이(실제로 확인): zone_posts_html 의 in_zone=True 를 지우면 빨개진다.
+    """
+    MC.prefixed_city.cache_clear()
+    meta = {'section': 'city', 'slug': 'x', 'city': ['경기 광주'], 'title': 't', 'date': '2026-12-01', 'updated': '2026-12-01',
+            'hook': 'h', 'topic': 'movein'}
+    old_card = MC.card
+    seen = {}
+    try:
+        def spy(m, in_zone=False):
+            seen['in_zone'] = in_zone
+            return old_card(m, in_zone)
+        MC.card = spy
+        MC.zone_posts_html([meta])
+    finally:
+        MC.card = old_card
+    assert seen.get('in_zone') is True
+    z, h = MC.card(meta, True), MC.card(meta)
+    assert '<span class="kc-chip">광주</span>' in z and '<span class="kc-chip">경기 광주</span>' in h
+    assert 'data-city="경기 광주"' in z and 'data-city="경기 광주"' in h
+
+
+def test_city_units_follow_the_root_and_the_file():
+    """도시 단위 표는 부른 root 의 파일을 읽고, 파일이 바뀌면 다시 읽는다 — 처음 한 번만 저장소 것을 읽어 두면 다른 root·다시 쓴
+    파일에서 군이 '…시'로 섰다(2026-12-07 코드 리뷰 20차). 픽스처: 임시 root 에 무안 '군' 하나, 고친 뒤 '시'.
+
+    변이(실제로 확인): _city_units 의 열쇠를 경로만으로(수정 시각 없이) 되돌리면 빨개진다.
+    """
+    import json, os, tempfile, time
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, 'tools', 'data'))
+    p = os.path.join(d, 'tools', 'data', 'city_moveins.json')
+    json.dump({'cities': {'무안': {'unit': '군'}}}, open(p, 'w', encoding='utf-8'))
+    assert MC._city_units(d) == {'무안': '군'}
+    json.dump({'cities': {'무안': {'unit': '시'}}}, open(p, 'w', encoding='utf-8'))
+    t = time.time() + 5
+    os.utime(p, (t, t))
+    assert MC._city_units(d) == {'무안': '시'}
+
+
+def test_chip_labels_can_take_the_units_of_the_data_being_built():
+    """칩 글자의 시·군은 넘겨받은 자료(units)로 정할 수 있다 — 늘 저장소 파일만 읽어 다른 root·자료로 구우면 그 자료와 어긋났다
+    (2026-12-07 코드 리뷰 24차). 픽스처: 칠곡을 '군'으로 적은 자료.
+
+    변이(실제로 확인): _chip_label 이 units 를 whole_label 에 넘기지 않으면 빨개진다.
+    """
+    assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '군'}) == '칠곡군'
+    assert MC._chip_label('칠곡', {'칠곡'}, frozenset({'칠곡'}), {'칠곡': '시'}) == '칠곡시'
+
+
+def test_prefixed_city_answer_follows_the_home_name_table(monkeypatch):
+    """앞말 붙은 시 판정의 기억은 홈 소스(이름표 SGG_QNAME)가 바뀌면 새로 시작한다 — 프로세스 내내 첫 답을 써 이름표를 고친
+    뒤에도 옛 칩이 섰다(2026-12-08 코드 리뷰 29차). 픽스처: 수집기 판정과 홈 소스 수정 시각을 바꿔 넣는다.
+
+    변이(실제로 확인): prefixed_city 가 _home_stamp() 대신 고정값을 넘기면 빨개진다.
+    """
+    import make_city_moveins as MCM
+    MC.prefixed_city.cache_clear()
+    monkeypatch.setattr(MC, '_home_stamp', lambda: ('v1',))
+    monkeypatch.setattr(MCM, 'collectable', lambda c, names=None: True)
+    assert MC.prefixed_city('경기 광주')
+    monkeypatch.setattr(MCM, 'collectable', lambda c, names=None: False)
+    assert MC.prefixed_city('경기 광주'), '같은 이름표면 기억한 답'
+    monkeypatch.setattr(MC, '_home_stamp', lambda: ('v2',))
+    assert not MC.prefixed_city('경기 광주'), '이름표가 바뀌면 다시 묻는다'
+    monkeypatch.undo()
+    MC.prefixed_city.cache_clear()

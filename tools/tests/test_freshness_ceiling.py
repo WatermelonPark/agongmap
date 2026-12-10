@@ -248,3 +248,105 @@ def test_confirmed_source_pause_warns_until_review_date(monkeypatch):
     monkeypatch.setattr(C, 'TODAY', until + DAY)
     r = C.check(label, ours, frozen, C.GRACE_BASIC, _retry=False, max_age=cap)
     assert r and '상한' in r, '다시 볼 날이 지났는데 계속 경고로만 남는다'
+
+
+def test_permit_zone_end_within_a_month_warns():
+    """토지거래허가구역 금색 테두리(pz)의 묶음이 30일 안에 끝나면 감시가 경고한다 — 손으로 고치는 목록이라 연장이 나도 아무도 고치지
+    않으면 끝나는 날 테두리가 조용히 사라진다(2026-12-06 코드 리뷰 5차). 게이트가 아니라 경고다. 목록을 못 읽으면 그것도 알린다.
+    픽스처: 2026-12-31 에 끝나는 묶음과 2027-12-31 에 끝나는 묶음, 오늘 2026-12-06(25일 전)·2026-11-01(60일 전).
+
+    끝난 뒤에도 30일 동안은 '끝났다 — 이 날 뒤 시점의 지도부터 테두리가 빠진다'고 알린다(코드 리뷰 6차·10차 — 지도는 오늘이 아니라
+    조사 시점으로 판정하므로 '사라졌다'고 단정하지 않는다). 픽스처 둘째 오늘: 2027-01-10(끝난 지 10일).
+
+    변이(실제로 확인): 'if 0 <= left <= days' 를 'if False' 로 바꾸면, main 의 WARN.extend(permit_zone_warnings()) 를 지우면,
+    끝난 뒤 갈래(elif -days <= left < 0)를 지우면 빨개진다.
+    """
+    import datetime
+    src = ('const NATION_TILE={cols:1,t:[],pz:[{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a1","a2"]},'
+           '{"from":"2026-07-05","to":"2027-12-31","codes":["a3"]}]};')
+    w = C.permit_zone_warnings(src, datetime.date(2026, 12, 6))
+    assert len(w) == 1 and '2026-12-31' in w[0] and '25일' in w[0], w
+    assert C.permit_zone_warnings(src, datetime.date(2026, 11, 1)) == []
+    w = C.permit_zone_warnings(src, datetime.date(2027, 1, 10))
+    assert len(w) == 1 and '10일 전' in w[0] and '시점의 지도부터' in w[0], w
+    assert C.permit_zone_warnings(src, datetime.date(2027, 3, 1)) == []
+    assert '못했다' in C.permit_zone_warnings('const X=1;', datetime.date(2026, 12, 6))[0], '목록을 못 읽어도 감시를 멈추지 않고 알린다'
+    main_src = open(C.__file__, encoding='utf-8').read()
+    body = main_src[main_src.index('\ndef main('):]
+    assert 'WARN.extend(permit_zone_warnings())' in body[:body.index('\ndef ', 5)]
+
+
+def test_permit_zone_warning_reads_the_list_with_the_generator_parser():
+    """감시는 지정 목록을 생성기와 같은 파서(make_weekly_page.nation_tile)로 읽는다 — 따로 정규식으로 읽으면 한쪽만 깨질 수 있다
+    (같은 대상을 재는 코드는 한 벌, 2026-12-06 코드 리뷰 12차). 픽스처는 실제 홈 소스다.
+
+    변이(실제로 확인): permit_zone_warnings 에 옛 정규식 읽기를 되살리면 빨개진다.
+    """
+    import inspect
+    body = inspect.getsource(C.permit_zone_warnings)
+    assert "MW.nation_tile(src).get('pz')" in body and 're.search' not in body
+    import make_weekly_page as MW
+    assert MW.nation_tile().get('pz'), '실제 홈 소스에 지정 목록이 있다'
+
+
+def test_permit_zone_extended_as_a_new_group_does_not_warn():
+    """연장을 새 묶음으로 적으면(옛 묶음은 기록으로 두고) 옛 묶음은 경고하지 않는다 — 테두리가 끊기지 않는데도 60일 동안
+    '끝난다·끝났다'가 떴다(2026-12-07 코드 리뷰 15차). 일부 칸만 이어받았으면 여전히 알린다(빠진 칸의 테두리는 사라진다).
+    픽스처: 2026-12-31 에 끝나는 묶음(a7 앞머리 + 두 칸)과, 2027-01-01 에 시작하는 같은 칸 묶음 / 한 칸만 이은 묶음.
+
+    변이(실제로 확인): permit_zone_warnings 의 'if _pz_continued(...): continue' 를 지우면, codes 포함 검사를 빼면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a1","a2"]}'
+    full = '{"from":"2027-01-01","to":"2027-12-31","pre":["a7"],"codes":["a1","a2"]}'
+    part = '{"from":"2027-01-01","to":"2027-12-31","pre":["a7"],"codes":["a1"]}'
+    day = datetime.date(2026, 12, 20)
+    assert C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, full), day) == []
+    w = C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, part), day)
+    assert len(w) == 1 and '2026-12-31' in w[0], w
+
+
+def test_permit_zone_continued_by_a_prefix_does_not_warn():
+    """뒤 묶음이 옛 칸을 앞머리(pre)로 덮어도 이어받은 것이다 — 서울 네 구 묶음(2025-03-24~10-19)을 다음 날 서울 전역(pre a7)
+    묶음이 이었는데 칸 목록만 견줘 '끝났다'를 알렸다(2026-12-07 코드 리뷰 16차). 덮는 규칙은 permitIn 과 같다.
+    픽스처: 실제 pz 첫 두 묶음의 꼴(네 칸 → 앞머리 a7), 오늘은 끝난 지 10일.
+
+    변이(실제로 확인): covered 를 'c in hc' 로 되돌리면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2025-03-24","to":"2025-10-19","codes":["a7020202","a7010103"]}'
+    nxt = '{"from":"2025-10-20","to":"2026-12-31","pre":["a7"],"codes":["a80101"]}'
+    src = 'const NATION_TILE={cols:1,t:[],pz:[%s,%s]};' % (old, nxt)
+    assert C.permit_zone_warnings(src, datetime.date(2025, 10, 29)) == []
+
+
+def test_permit_zone_group_without_codes_is_never_continued():
+    """칸(codes)도 앞머리(pre)도 없는 묶음은 이어받은 것으로 보지 않는다 — 빈 목록의 all 이 참이라 기간이 이어지는 묶음이 하나만
+    있어도 경고가 사라졌다(2026-12-07 코드 리뷰 17차). 픽스처: 칸을 빠뜨린 2026-12-31 묶음과 2027년 묶음.
+
+    변이(실제로 확인): _pz_continued 의 빈 묶음 갈래를 지우면 빨개진다.
+    """
+    import datetime
+    src = ('const NATION_TILE={cols:1,t:[],pz:[{"from":"2026-01-01","to":"2026-12-31"},'
+           '{"from":"2027-01-01","to":"2027-12-31","codes":["a1"]}]};')
+    w = C.permit_zone_warnings(src, datetime.date(2026, 12, 20))
+    assert len(w) == 1 and '2026-12-31' in w[0], w
+
+
+def test_permit_zone_continued_by_two_groups_or_by_listed_codes_does_not_warn():
+    """연장을 두 묶음으로 나눠 적어도 합쳐서 덮으면 이어진 것이다. 옛 앞머리(pre)가 새 묶음 칸 목록에 그대로 있어도 덮인다
+    (2026-12-07 코드 리뷰 25차). 두 묶음 가운데 하나라도 빠진 칸이 있으면 여전히 알린다.
+    픽스처: 2026-12-31 에 끝나는 묶음(앞머리 b1 + 두 칸)과 2027-01-01 에 시작하는 묶음 둘(a1 / a2·b1).
+
+    변이(실제로 확인): 묶음마다 따로 견주던 옛 꼴(한 묶음이 혼자 다 덮어야 이어진 것)로 되돌리면, 앞머리 검사를
+    'p in hp or p.startswith(hp)'(칸 목록을 보지 않는 꼴)로 되돌리면 빨개진다.
+    """
+    import datetime
+    old = '{"from":"2026-01-01","to":"2026-12-31","pre":["b1"],"codes":["a1","a2"]}'
+    one = '{"from":"2027-01-01","to":"2027-12-31","codes":["a1"]}'
+    two = '{"from":"2027-01-01","to":"2027-06-30","codes":["a2","b1"]}'
+    lack = '{"from":"2027-01-01","to":"2027-06-30","codes":["a2"]}'
+    day = datetime.date(2026, 12, 20)
+    assert C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s,%s]};' % (old, one, two), day) == []
+    w = C.permit_zone_warnings('const NATION_TILE={cols:1,t:[],pz:[%s,%s,%s]};' % (old, one, lack), day)
+    assert len(w) == 1 and '2026-12-31' in w[0], w

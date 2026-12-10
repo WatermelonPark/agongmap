@@ -33,6 +33,19 @@ def test_heal_restarts_the_batch_on_the_same_condition_as_the_mail():
     cond = re.search(r'    if: (.*)', heal).group(1)
     assert cond == re.search(r'    if: (.*)', notify).group(1), cond
     assert "github.event_name == 'schedule'" in cond and 'failure()' not in cond, cond
+    # 마지막 판정만 본다 — recheck 가 시간 초과로 빨개진 뒤 recheck2 가 통과하면 다시 시작하지 않는다(2026-12-07 코드 리뷰 20차).
+    # 변이(실제로 확인): 옛 'needs.recheck.result == 'failure' || …' 로 되돌리면 빨개진다.
+    assert "(needs.recheck2.result == 'skipped' && (needs.recheck.result == 'failure' || (needs.recheck.result == 'cancelled' && needs.recheck.outputs.verdict != 'ok')))" in cond, cond
+    # 시간 상한에 걸린 recheck2 는 'cancelled' 다 — 그것도 빨간 판정(23차). 변이(실제로 확인): 이 조건을 지우면 빨개진다.
+    assert "(needs.recheck2.result == 'cancelled' && needs.recheck2.outputs.verdict != 'ok')" in cond, cond
+    # 대조가 ok 를 남긴 뒤 저장 단계에서 시간 상한에 걸린 'cancelled' 는 빨간 판정이 아니다(31차) — recheck2 도 판정을 남긴다.
+    # 변이(실제로 확인): recheck2 의 'echo "verdict=ok"' 줄이나 outputs 를 지우면 빨개진다.
+    r2 = _job(w, 'recheck2')
+    assert re.search(r'    outputs:\n      verdict: \$\{\{ steps\.check\.outputs\.verdict \}\}', r2), r2[:400]
+    assert 'id: check' in r2 and 'python tools/check_freshness.py\n          echo "verdict=ok" >> "$GITHUB_OUTPUT"' in r2
+    assert "'schedule' && (needs.recheck.result" not in cond, cond     # 옛 꼴: recheck 빨강만으로 알리던 머리
+    # recheck 가 fail 을 쓴 뒤 시간 상한에 걸려 'cancelled' 면 recheck2 는 건너뛴다 — 그것도 빨간 판정(29차).
+    # 변이(실제로 확인): 'cancelled' 를 빼면 빨개진다.
     assert re.search(r'    permissions:\n      actions: write', heal), 'actions: write 가 없으면 던지지 못한다'
     assert 'gh workflow run update-cloud.yml --ref main' in heal
 
@@ -40,16 +53,28 @@ def test_heal_restarts_the_batch_on_the_same_condition_as_the_mail():
 def test_heal_does_not_throw_on_top_of_a_running_batch():
     """이미 도는 갱신이 있으면 던지지 않는다 — 대기 런은 그룹당 하나라 뒤에 던진 것이 앞 회차를 취소한다.
 
-    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강.
+    세는 조회 자체가 실패해도(API 오류) 던지지 않는다 — 예전엔 '|| echo 0' 이라 실패가 '도는 것 없음'이 됐다(2026-12-06 코드 리뷰).
+    한 번 더 물어보고도 못 세면 잡을 빨갛게 끝낸다 — 초록으로 끝나면 재시작을 못 한 것이 보이지 않았다(코드 리뷰 2차).
+    변이(실제로 확인): BUSY 검사 블록을 지우면 빨강, 조회 실패 갈래를 옛 '|| echo 0' 으로 되돌리면 빨강, 못 세는 갈래를 exit 0 으로 바꾸면 빨강.
     """
     heal = _job(_code('watchdog.yml'), 'heal')
-    busy = heal.find('BUSY=$(gh run list --workflow update-cloud.yml')
+    busy = heal.find('count_busy() { gh run list --workflow update-cloud.yml')
     run = heal.find('gh workflow run update-cloud.yml')
     assert 0 <= busy < run, '도는 갱신을 세는 검사가 던지기 앞에 없다'
-    assert re.search(r'if \[ "\$\{BUSY:-0\}" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', heal[busy:run]), '도는 갱신이 있을 때 그만두지 않는다'
+    seg = heal[busy:run]
+    assert "BUSY=$(count_busy) || { sleep 20; BUSY=$(count_busy); } || BUSY=''" in seg, '조회가 실패하면 한 번 더 묻고, 그래도 실패면 빈 값'
+    assert '|| echo 0' not in heal
+    # 35분 잠든 뒤 갱신을 던지는 재시도 런도 센다 — 안 세면 그 위에 하나 더 던졌다(2026-12-07 코드 리뷰 22차).
+    # 변이(실제로 확인): update-cloud-retry.yml 세기를 지우면 빨개진다.
+    assert 'gh run list --workflow update-cloud-retry.yml' in seg
+    assert re.search(r"''\|\*\[!0-9\]\*\)[^\n]*exit 1;", seg), '못 세거나 숫자가 아니면 빨갛게 그만둬야 한다'
+    assert re.search(r'if \[ "\$BUSY" -gt 0 \]; then\n(?:.*\n)*?\s+exit 0', seg), '도는 갱신이 있을 때 그만두지 않는다'
 
 
 def test_batch_still_accepts_a_plain_dispatch():
-    """heal 은 입력 없이 던진다 — update-cloud 가 workflow_dispatch 를 받고 attempt 에 기본값이 있어야 한다."""
+    """heal 은 입력 없이 던진다 — update-cloud 가 workflow_dispatch 를 받고 attempt 에 기본값이 있어야 한다.
+
+    변이(실제로 확인): update-cloud.yml 의 attempt 에서 default: '1' 줄을 지우면 빨갛다(입력 없는 dispatch 가 거부된다).
+    """
     u = _code('update-cloud.yml')
     assert re.search(r"  workflow_dispatch:\n    inputs:\n      attempt:\n(?:        .*\n)*?        default: '1'", u)

@@ -61,7 +61,8 @@ CONF = {
         'sgg_hist': 156,       # 서울 구·시군구 시계열 유지 주수. 표는 최근 12개만 쓰지만
                                # 그래프에서 구 단위 3년을 보려면 쌓아둬야 한다.
                                # 이 분량은 data-sgg.json으로 분리돼 구를 고를 때만 전송된다.
-        'weeks_hist': 1040,    # 시도 시계열 유지 주수(20년) — 그래프 '전체'가 원천의 첫 주(2012-05)부터 보이게 넉넉히 둔다
+        'weeks_hist': 2600,    # 시도 시계열 유지 주수(50년) — 그래프 '전체'가 원천의 첫 주(2012-05)부터 보이게 둔다. 20년(1040)이면
+                               # 2032-05 부터 정기 병합이 2012년 주를 잘랐다(2026-12-06 코드 리뷰 11차)
                                # (2026-12-04 대표 요청: 예전엔 156 이라 '3년'과 '전체'가 같은 그림이었다). 시군구는 용량 때문에
                                # 156 그대로다(sgg_hist). 과거분은 --backfill-weekly 가 한 번 받아 붙이고, 그 뒤로는 병합이 보존한다.
     },
@@ -1057,7 +1058,12 @@ def _rone_cls_rows(tbl, cls_id, cycle='WK'):
         got += page
         p += 1
         time.sleep(0.15)
-    return got
+    # 서버가 지역 필터를 반쯤만 들어 남의 지역 행이 섞여 와도 그 지역 것만 돌려준다 — 섞인 행이 이 지역 값으로 저장되면
+    # 과거분이 다른 지역 숫자로 덮인다(코드 리뷰 25차). 버린 행이 있으면 로그에 남긴다.
+    mine = [r for r in got if str(r.get('CLS_ID')) == str(cls_id)]
+    if len(mine) != len(got):
+        print('  ⚠️ R-ONE %s CLS_ID=%s: 다른 지역 행 %d건을 버렸다' % (tbl, cls_id, len(got) - len(mine)))
+    return mine
 
 
 def fetch_weekly_sido_history():
@@ -1080,11 +1086,19 @@ def fetch_weekly_sido_history():
             k = rone_sido_key(cid_of, name)
             if k is not None:
                 need[k] = cid_of[k]
-        if len(need) < len(WEEKLY_REGIONS) - 1:
-            raise RuntimeError('R-ONE %s: 시도 마디를 %d개만 찾았다' % (tbl, len(need)))
+        # 지역마다 따로 본다 — 개수로만 보면 시도 몇 곳이 빠져도 통과해, 붙인 수백 주가 그 칸만 영구히 비었다(2026-12-06 코드 리뷰).
+        # 전남광주는 두 조각(광주·전남)이 늘 있어야 한다 — 통합 전 주에는 조각만 있어(rone_sido_value 가 가중평균) 한 조각이라도 빠지면
+        # 통합 마디가 있어도 옛 주 칸이 모두 빈다(2026-12-06 코드 리뷰 2차). 통합 마디 자체는 없어도 된다.
+        miss = [n for n in WEEKLY_REGIONS if n != _GJ_NEW and rone_sido_key(cid_of, n) is None]
+        miss += [g for g in _GJ_OLD if rone_sido_key(cid_of, g) is None]
+        if miss:
+            raise RuntimeError('R-ONE %s: 시도 마디를 못 찾았다(%s)' % (tbl, ', '.join(miss)))
         m = {}
         for full, cid in need.items():
-            for r in _rone_cls_rows(tbl, cid):
+            got = _rone_cls_rows(tbl, cid)
+            if not got:
+                raise RuntimeError('R-ONE %s: %s(CLS_ID=%s) 행이 하나도 없다' % (tbl, full, cid))
+            for r in got:
                 t = (r.get('WRTTIME_DESC') or '').strip()
                 try: v = float(r['DTA_VAL'])
                 except (TypeError, ValueError, KeyError): continue
@@ -1099,6 +1113,10 @@ def fetch_weekly_sido_history():
     def chg(a, b):
         return None if (a in (None, 0) or b is None) else round((b / a - 1) * 100, 4)
 
+    # 변동은 두 표에 함께 있는 조사일의 이웃끼리 셈한다 — 매주 받는 길(fetch_weekly_rone)이 써 온 규칙 그대로다. 두 길이 같은 값을
+    # 내는지는 test_daily_weekly_fetch_and_backfill_follow_one_week_rule 이 묶는다. 한 표에만 빠진 주를 빈칸으로 두는 규칙(29·32차)은
+    # 매주 저장 경로의 보류 장치(_hold_sido_empty)가 빈 시도 행을 원천 계층 변경으로 읽어 그 주를 보류하거나 최신 주를 통째로
+    # 빼서 되돌렸다(2026-12-10 마지막 검토). 원천이 한 표에서만 주를 빠뜨린 적은 아직 없다.
     rows = [{'p': cur,
              'ma': [chg(rone_sido_value(by['maega'][prev], r), rone_sido_value(by['maega'][cur], r)) for r in WEEKLY_REGIONS],
              'je': [chg(rone_sido_value(by['jeonse'][prev], r), rone_sido_value(by['jeonse'][cur], r)) for r in WEEKLY_REGIONS]}

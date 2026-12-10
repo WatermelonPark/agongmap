@@ -950,7 +950,8 @@ def zone_tile(nation, z):
     x1, y1 = max(x[2] for x in own), max(x[3] for x in own)
     t = [x for x in nation['t'] if x0 <= x[2] <= x1 and y0 <= x[3] <= y1 and (has(x[0]) or x[0] != 'a0')]   # 전국 칸은 전국 장에만
     return {'cols': x1 - x0 + 1, 'rows': y1 - y0 + 1, 't': [[c, nm, x - x0, y - y0, h] for c, nm, x, y, h in t],
-            'dim': [x[0] for x in t if not has(x[0])]}
+            'dim': [x[0] for x in t if not has(x[0])],
+            'pz': nation.get('pz') or []}     # 테두리·범례가 받은 타일의 지정 목록을 읽게(sgg_map_svg·permit_key, 코드 리뷰 27차)
 
 
 def zone_map(z, k, S, tile, ctx):
@@ -972,7 +973,7 @@ def zone_map(z, k, S, tile, ctx):
     svg = MW.sgg_map_svg(vals, names, ctx['ref'][k], href=lambda c: href % c, tile=tile,
                          label='%s 시군구 %s 변동률 지도' % (SZ.disp(z), word),
                          max_w=round(MW.map_view_w(tile) * MW.MAP_MAX_W / MW.map_view_w(ctx['tile'])), dim=tile['dim'], at=p)
-    pzk = MW.permit_key(p, [t[0] for t in tile['t'] if t[0] not in tile['dim']])
+    pzk = MW.permit_key(p, [t[0] for t in MW.drawn_tiles(tile, vals, tile['dim'])], tile=tile)   # 테두리를 긋는 칸과 같은 칸으로
     pos = ('위', '가운데', '아래') if len(names) == 3 else ('위', '아래')
     return p, ('<div class="mm-scroll">%s</div><p class="zm-cap">%s · 지역을 누르면 그래프'
                '<span class="zm-swipe" hidden> · 옆으로 밀어 전체 보기</span>%s</p>'

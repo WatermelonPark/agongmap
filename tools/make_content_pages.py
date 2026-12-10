@@ -14,6 +14,7 @@
 
 실행: python tools/make_content_pages.py   # 생성 + sitemap 갱신. 원고가 없으면 아무것도 바꾸지 않는다.
 """
+import functools
 import html
 import io
 import json
@@ -859,7 +860,7 @@ def _key_of(meta):
     return k if isinstance(k, dict) and k.get('value') else None
 
 
-def card(meta):
+def card(meta, in_zone=False):
     """카드 하나 — 허브·섹션 목록·홈·시도 리포트가 같은 마크업을 쓴다(CSS 는 LIST_CSS .kcard).
 
     칩은 지역(첫 도시, 둘 이상이면 '외 N')과 질문의 짧은 이름, 제목은 결론형 한 문장, 핵심 숫자는 큰 값과
@@ -869,7 +870,10 @@ def card(meta):
     tkey = topic_of(meta)
     chips = ''
     if cities:
-        chips += '<span class="kc-chip">%s</span>' % html.escape(cities[0] + (' 외 %d' % (len(cities) - 1) if len(cities) > 1 else ''))
+        # 시도 리포트('이 지역 글')는 시도 안이라 앞말을 뗀다('경기' 리포트에 '경기 광주' 겹침, 코드 리뷰 17차). 허브는 여러 시도가
+        # 섞여 앞말을 둔다(광주광역시와 가른다). data-city 는 늘 이름 그대로다.
+        first = shown_name(cities[0]) if in_zone else cities[0]
+        chips += '<span class="kc-chip">%s</span>' % html.escape(first + (' 외 %d' % (len(cities) - 1) if len(cities) > 1 else ''))
     chips += '<span class="kc-chip kc-t">%s</span>' % html.escape(TOPIC_BY[tkey][1])
     key = _key_of(meta)
     key_html = ('<span class="kc-key"><strong>%s</strong><small>%s</small></span>'
@@ -894,7 +898,7 @@ def _newest(metas, n=None):
     return out[:n] if n else out
 
 
-def cards_grid(metas, n=None, fold=None, compact=''):
+def cards_grid(metas, n=None, fold=None, compact='', in_zone=False):
     """카드 격자. fold 를 주면 그 수 뒤 카드는 접어 두고(.kfold) '글 N편 더 보기' 단추를 단다 — 허브 '최근 글'이 40장을 한 번에
     쌓아 휴대폰에서 7,000px 카드 벽이었다(2026-11-07 디자인 검수). 카드는 모두 마크업에 있다(거르기·검색·JS 없는 독자).
 
@@ -903,12 +907,12 @@ def cards_grid(metas, n=None, fold=None, compact=''):
     got = _newest(metas, n)
     cls = 'kgrid' + ((' ' + compact) if compact else '')
     if not fold or len(got) <= fold:
-        return '<div class="%s">%s</div>' % (cls, ''.join(card(m) for m in got))
+        return '<div class="%s">%s</div>' % (cls, ''.join(card(m, in_zone) for m in got))
     assert fold == HUB_FIRST, 'LIST_CSS 의 .kfold nth-child(n+%d) 와 수가 다르다' % (HUB_FIRST + 1)
     return ('<div class="%s kfold">%s</div>'
             '<button type="button" class="rchip kmore">글 %d편 더 보기</button>'
             '<noscript><style>.kfold .kcard:nth-child(n){display:flex}.kmore{display:none}</style></noscript>'
-            % (cls, ''.join(card(m) for m in got), len(got) - fold))
+            % (cls, ''.join(card(m, in_zone) for m in got), len(got) - fold))
 
 
 HUB_FIRST = 12      # 허브 '최근 글'이 처음 보이는 카드 수(3열 네 줄). LIST_CSS 의 .kfold nth-child(n+13) 과 짝이다
@@ -927,18 +931,33 @@ def city_sido(name):
         return None
 
 
+def _home_stamp():
+    """홈 소스 파일들의 수정 시각 — 이름표(SGG_QNAME)를 고치면 prefixed_city 의 기억이 새로 시작한다(코드 리뷰 29차)."""
+    return HS.stamp()
+
+
 def prefixed_city(c):
+    """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주') — 답은 이름과 홈 소스 수정 시각으로 기억한다(_prefixed_city)."""
+    if ' ' not in (c or ''):
+        return False
+    return _prefixed_city(c, _home_stamp())
+
+
+@functools.lru_cache(maxsize=None)
+def _prefixed_city(c, _stamp):
     """이름표가 시도 이름을 앞에 붙여 광역시와 가른 시인가('경기 광주'). 빈칸이 있어도 구가 아니라 시 하나다.
 
     칩은 빈칸으로 시와 구를 갈라 왔다('부천 원미구'의 앞말이 시). 앞말 붙은 시를 그 규칙으로 읽으면 경기의 구 하나로 읽혀
     도시 전체 편이 구 칩에 걸리고 '광주시' 글자도 붙지 않는다. 판정은 수집기와 같은 것을 쓴다(make_city_moveins.collectable)."""
     if ' ' not in (c or ''):
         return False
-    try:
-        import make_city_moveins as MCM
-        return MCM.collectable(c)
-    except Exception:
-        return False
+    # 이름표를 못 읽으면 멈춘다 — 예전엔 어떤 오류든 False 로 삼켜 '경기 광주'가 조용히 경기의 구 칩이 됐다(2026-12-06 코드 리뷰 3차).
+    # 이름마다 답을 기억한다 — 부를 때마다 홈 소스 전체를 다시 읽어(한 번 약 26ms) 칩 정렬·이웃 글 찾기에서 수천 번 돌았다(코드 리뷰 7차).
+    import make_city_moveins as MCM
+    return MCM.collectable(c)
+
+
+prefixed_city.cache_clear = _prefixed_city.cache_clear     # 시험이 판정을 바꿔 볼 때 비운다
 
 
 def city_head(c):
@@ -946,14 +965,49 @@ def city_head(c):
     return c if prefixed_city(c) else c.split(' ')[0]
 
 
+def shown_name(c):
+    """화면에 적는 도시 이름 — 앞말 붙은 시는 앞말을 뗀다(경기 광주 → 광주). 시도 꼬리표가 바로 옆에 붙는 자리(비교표·가까운
+    도시)에서 '경기 광주 경기'로 겹치고 허브 칩('광주시')과도 갈렸다(2026-12-06 코드 리뷰 12차). 거르는 값·주소는 이름 그대로 둔다."""
+    return c.rpartition(' ')[2] if prefixed_city(c) else c
+
+
+def shown_head(c):
+    """칩 줄 세우기에 쓰는 시 이름 — city_head 와 같되 앞말 붙은 시는 화면에 보이는 이름(경기 광주 → 광주)."""
+    h = city_head(c)
+    return h.rpartition(' ')[2] if prefixed_city(h) else h
+
+
 def is_gu_chip(c):
     """시 아래의 구 칩인가 — 빈칸이 있고 '○○ 전체'도 앞말 붙은 시도 아닌 이름."""
     return ' ' in c and not c.endswith(' 전체') and not prefixed_city(c)
 
 
-def whole_label(c):
-    """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다)."""
-    return c.rpartition(' ')[2] + '시'
+def whole_label(c, units=None):
+    """도시 전체 편 칩의 글자 — '대구' → '대구시', '경기 광주' → '광주시'(시도 줄 안에 서므로 앞말은 뗀다), 군은 '무안군'.
+
+    시·군은 도시 자료(city_moveins.json)의 unit 으로 가른다 — 수집기가 고른 KOSIS 인구 행 이름의 끝 글자다. 예전엔 늘 '시'를 붙여
+    허브에 '무안시'·'홍성시'처럼 없는 행정 단위가 섰다(2026-12-06 코드 리뷰 3차). 자료에 unit 이 없으면(수집 전) '시'.
+    unit 은 매일 데이터 갱신(update-cloud 의 make_city_moveins --fetch)이 도시마다 다시 모을 때 붙는다 — 이 규칙이 들어간 뒤 첫 갱신
+    전까지와, 그 도시의 수집이 실패해 지난 값을 그대로 둔 회차에는 '시'로 남는다."""
+    if units is None:
+        units = _city_units()
+    return c.rpartition(' ')[2] + (units.get(c) or '시')
+
+
+_UNITS = {}
+
+
+def _city_units(root=ROOT):
+    """{도시 이름: '시'|'군'} — <root>/tools/data/city_moveins.json 의 unit. 파일이 없으면 빈 표.
+
+    경로와 파일 수정 시각으로 기억한다 — 처음 한 번만 저장소 것을 읽어 두면 다른 root 로 부르거나 같은 실행에서 파일을 다시
+    쓴 뒤에도 옛 단위를 썼다(코드 리뷰 20차)."""
+    p = os.path.join(root, 'tools', 'data', 'city_moveins.json')
+    key = (p, os.path.getmtime(p) if os.path.exists(p) else None)
+    if key not in _UNITS:
+        d = json.load(io.open(p, encoding='utf-8')) if key[1] is not None else {}
+        _UNITS[key] = {k: v.get('unit') for k, v in (d.get('cities') or {}).items() if v.get('unit') in ('시', '군')}
+    return _UNITS[key]
 
 
 def city_groups(metas):
@@ -979,16 +1033,18 @@ def city_groups(metas):
             if h not in names and h not in sido_names and len(kids) >= 2:
                 names.add(h)
     order = [z for z in SZ.DISPLAY_ORDER if z in by] + sorted(k for k in by if k not in SZ.DISPLAY_ORDER)
-    key = lambda c: (city_head(c), is_gu_chip(c), c)     # 시·'○○ 전체'가 그 구들 앞
+    # 시·'○○ 전체'가 그 구들 앞. 앞말 붙은 시('경기 광주')는 보이는 이름(광주시)으로 줄 세운다 — 숨은 앞말 '경기'로 세우면
+    # 경기 줄 맨 앞(고양 앞)에 섰다(2026-12-06 코드 리뷰 8차).
+    key = lambda c: (shown_head(c), is_gu_chip(c), c)
     return [(SZ.DISPLAY_NAME.get(z, z) if z else '그 밖', sorted(by[z], key=key)) for z in order]
 
 
 def whole_city_names(metas):
     """도시 전체 편이 있는 시 이름 — 도시 입주물량 편(section city) 가운데 city 가 region 시 하나인 글('대구' 편·'수원' 편).
 
-    이 칩만 '대구시'·'수원시'처럼 '시'를 붙인다(2026-11-19 대표). 이름표(SGG_QNAME)에는 시와 군이 섞여 있어('무안'·'칠곡')
-    이름만으로는 붙일 수 없다 — 도시 편은 인구를 KOSIS '…시' 행(특별시·광역시·특별자치시 포함)에서 읽으므로 모두 시다
-    (city_movein.population). 역세권·단지 글이 만든 시 칩('구리'·'광명')과 구 칩이 둘 이상인 시에 세우는 시 칩('고양')은
+    이 칩만 '대구시'·'수원시'·'무안군'처럼 시·군을 붙인다(2026-11-19 대표). 이름표(SGG_QNAME)에는 시와 군이 섞여 있어('무안'·'칠곡')
+    이름만으로는 붙일 수 없다 — 도시 편이 인구를 읽은 KOSIS 행 이름(city_movein.population_row)의 끝 글자를 수집기가 unit 으로
+    남기고, 글자는 whole_label 이 그것으로 정한다(군 편도 있다, 2026-12-06 코드 리뷰 4차). 역세권·단지 글이 만든 시 칩('구리'·'광명')과 구 칩이 둘 이상인 시에 세우는 시 칩('고양')은
     도시 전체 편이 아니라 이름 그대로 둔다."""
     out = set()
     for m in metas:
@@ -997,20 +1053,20 @@ def whole_city_names(metas):
     return out
 
 
-def _chip_label(c, names, whole=frozenset()):
+def _chip_label(c, names, whole=frozenset(), units=None):
     """지역 칩 글자 — 바로 앞에 그 시의 칩이 있는 구는 구 이름만('부천' 다음의 '원미구'). 거르는 값(data-city)은 이름 그대로다.
 
     도시 전체 편의 칩(whole_city_names)은 '대구시'·'세종시'·'수원시'로 쓴다(2026-11-19 대표 — 광역시도 행정 명칭
     '대구광역시' 대신 짧게). 그 시의 구 칩('수성구')은 구 글이 있을 때만 서고 시 칩 바로 뒤에 붙는다(city_groups 정렬)."""
     if c in whole and not is_gu_chip(c):
-        return whole_label(c)
+        return whole_label(c, units)   # units 를 받으면 그 자료의 시·군으로(다른 root·자료로 구울 때, 코드 리뷰 24차)
     if prefixed_city(c):
-        return c
+        return shown_name(c)   # 시도 줄 안이라 앞말을 뗀다 — '경기' 줄에 '경기 광주'로 겹쳤다(코드 리뷰 16차). data-city 는 이름 그대로
     head, _, rest = c.partition(' ')
     return rest if rest and head in names and not rest.endswith('전체') else c
 
 
-def city_chips(metas, total_label='글'):
+def city_chips(metas, total_label='글', units=None):
     """'지역으로 찾기' — 첫 줄은 '전체'와 시도 단추, 시도를 누르면 그 시도의 도시 칩 줄이 그 아래에 열린다(FILTER_JS).
 
     휴대폰에서 시도별 도시 칩을 모두 펼친 벽이 한 화면을 넘어, 섹션 목록 첫 화면에 글이 한 편도 보이지 않았다(2026-11-19 대표 지적
@@ -1038,7 +1094,7 @@ def city_chips(metas, total_label='글'):
         rows.append('<div class="cf-g" data-sido="%s"><em>%s</em><span class="cf-c">%s</span></div>' % (
             html.escape(sido), html.escape(sido), ''.join(
                 '<button type="button" class="rchip" data-city="%s">%s</button>'
-                % (html.escape(c), html.escape(_chip_label(c, names, whole))) for c in cities)))
+                % (html.escape(c), html.escape(_chip_label(c, names, whole, units))) for c in cities)))
     # 거른 수 줄은 거를 때만 보인다(hidden) — 전체일 때는 '전체' 칩이 이미 편수를 말한다.
     return ('<nav class="cityf" aria-label="지역으로 찾기"><div class="cf-s">%s</div>%s</nav><p class="cf-n" hidden>%s %d편</p>'
             % (''.join(head), ''.join(rows), html.escape(total_label), len(metas)))
@@ -1316,10 +1372,11 @@ def place_block(meta, board):
         return ''
     year = me['rows'][0]['y']
     group = [r for r in board if (r['sido'] if me['sido'] else (not r['sido'] and r['zone'] == me['zone'])) and r['rows'][0]['pct'] is not None]
+    # 가까운 도시 줄은 시도 꼬리표 없이 이름과 첫해 숫자만 적는다 — 앞말을 떼면 '경기 광주'가 광주광역시로 읽혔다(코드 리뷰 20차)
     near = [{'name': r['name'], 'href': r['href'], 'pct': r['rows'][0]['pct'], 'zone': r['sido'], 'sub': _first_year_text(r)}
             for r in near_rows(me, board)]
-    return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (me['name'], me['rows'][0]['pct']),
-                         [(r['name'], r['rows'][0]['pct']) for r in group], near, year)
+    return CB.place_html('광역시·도' if me['sido'] else SZ.disp(me['zone']), (shown_name(me['name']), me['rows'][0]['pct']),
+                         [(shown_name(r['name']), r['rows'][0]['pct']) for r in group], near, year)
 
 
 def _wide(body_html):
@@ -1447,7 +1504,7 @@ def city_index(posts_meta, data):
     for r in board:
         p = r['rows'][0]['pct']
         by.setdefault(r['zone'], []).append((p is None, p or 0, r['name'], {
-            'name': r['name'], 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name']),
+            'name': shown_name(r['name']), 'href': r['href'], 'sub': _first_year_text(r), 'tail': CB.tail_of(r['title'], r['name']),
             'years': r['rows'], 'date': r['date']}))
     groups = [(SZ.disp(z), [x[3] for x in sorted(by[z], key=lambda x: x[:3])]) for z in SZ.DISPLAY_ORDER if z in by]
     notes = ['해마다 입주 ÷ 한 해 적정물량입니다. 시·군은 공개된 입주 예정 목록과 인구로 잡은 적정물량, 시도는 착공 추정과 시도 리포트의 적정물량으로 '
@@ -1476,7 +1533,7 @@ def build_index(sec, posts_meta, data=None):
             '<h1>%s</h1><p class="cmeta">%s</p></div></header>'
             '<section><div class="wrap">%s%s%s</div></section>%s'
             % (REPORTS_DIR, html.escape(REPORTS_TITLE), html.escape(name), html.escape(q), html.escape(desc),
-               section_chips(sec), '' if table else city_chips(posts_meta), items, FILTER_JS if posts_meta and not table else ''))
+               section_chips(sec), '' if table else city_chips(posts_meta, units=_city_units()), items, FILTER_JS if posts_meta and not table else ''))
     lastmod = max([m['updated'] for m in posts_meta], default=None)
     page = I.fill(I.SHELL, title=html.escape('%s | 아공맵' % name), ogtitle=html.escape(name),
                   desc=html.escape(desc), url=url, body=body,
@@ -1557,7 +1614,7 @@ def build_reports(all_metas, data=None):
             '<section class="hub-city"><div class="wrap"><h2 class="rh2">지역으로 찾기</h2>%s</div></section>%s'
             '<section class="hub-recent"><div class="wrap"><h2 class="rh2">최근 글</h2>%s</div></section>%s'
             % (html.escape(REPORTS_TITLE), html.escape(REPORTS_NAME), html.escape(REPORTS_DESC), FIND_BOX,
-               questions_block(all_metas), city_chips(all_metas), basic_row(),
+               questions_block(all_metas), city_chips(all_metas, units=_city_units()), basic_row(),
                cards_grid(newest, fold=HUB_FIRST, compact='klist') if newest else '<p>아직 글이 없습니다.</p>', FILTER_JS))
     url = '%s/%s/' % (SITE, REPORTS_DIR)
     lastmod = max([m['updated'] for m in all_metas], default=None)
@@ -1703,7 +1760,7 @@ def zone_posts_html(metas):
     # 리포트의 다른 절과 같은 본문 틀(.wrap) 안에 둔다 — 예전엔 틀 밖이라 375px 에서 좌우 여백이 0, 1280px 에서는
     # 오른쪽 본문 단과 어긋났다(2026-10-30 디자인 리뷰).
     return ('<section class="zposts"><div class="wrap"><div class="crecent"><h2>이 지역 글</h2>%s</div></div></section>'
-            % cards_grid(metas))
+            % cards_grid(metas, in_zone=True))
 
 
 def write_zone_posts(metas, root=ROOT):
