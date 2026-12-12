@@ -250,9 +250,9 @@ def test_map_text_meets_the_floor():
 
 
 def test_manuscript_check_accepts_the_picture():
-    """원고 검사는 위치 그림을 우리 그림으로 받는다.
+    """원고 검사는 위치 그림(img/<slug>-place.svg)을 막지 않는다.
 
-    변이(실제로 확인): content_md.OWN_IMG 에서 place 를 빼면 빨개진다.
+    변이(실제로 확인): content_md.LOCAL_IMG 의 확장자 목록에서 svg 를 빼면 빨개진다.
     """
     assert not CM.foreign_images('![가 위치](img/eunma-daechi-place.svg)') and CK
 
