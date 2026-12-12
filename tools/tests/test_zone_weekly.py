@@ -83,6 +83,10 @@ def test_first_block_of_main_says_the_description_numbers():
             v = re.search(r'<span>(.*?)</span>', c, re.S)
             assert v, '%s: 칸 값이 제목 <b> 밖에 있다 %s' % (z, c)
             assert not re.search(r'\d', _text(v.group(1))) or re.search(r'\d', _text(c)), (z, c)
+        if z in SZ.NO_GRADE:     # 판정 보류 장의 설명·첫 문단은 쌓인 부족 세대수를 말하지 않는다(2026-12-11 — 보류한 판정을 숫자로 다시
+            # 하지 않게. summary_parts 의 보류 갈래를 지우고 다시 구우면 빨개진다, 확인). 칸에는 참고 숫자로 남는다.
+            assert not set(nums(_text(cells[0]))) & set(nums(desc)), (z, _text(cells[0]), desc)
+            continue
         assert nums(desc)[0] in _text(cells[0]), '%s: 누적 순부족 칸 제목에 세대수가 없다' % z
 
 

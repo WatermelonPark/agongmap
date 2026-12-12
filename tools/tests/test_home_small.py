@@ -130,10 +130,11 @@ def test_old_my_zone_value_is_dropped_and_the_feature_is_gone():
 def test_grade_names_have_one_source():
     """홈의 등급 이름(TB_GRADE)은 sido_zones.GRADE_LABS 와 같다(공급 카드·지도 라벨이 쓴다).
 
-    변이(실제로 확인): TB_GRADE 의 g2 를 '다소 부족'으로 바꾸면 빨개진다.
+    변이(실제로 확인): TB_GRADE 의 g2 를 '다소 부족'으로 바꾸거나 판정 보류(gn)를 빼면 빨개진다.
     """
     assert json.loads(_tb_grade().replace("'", '"').replace('g4:', '"g4":').replace('g3:', '"g3":')
-                      .replace('g2:', '"g2":').replace('g1:', '"g1":').replace('g0:', '"g0":')) == SZ.GRADE_LABS
+                      .replace('g2:', '"g2":').replace('g1:', '"g1":').replace('g0:', '"g0":')
+                      .replace('gn:', '"gn":')) == SZ.GRADE_LABS
 
 
 # ── B9 출처·구간·운영 주체 ─────────────────────────────────────────────────────────────────────────

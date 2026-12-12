@@ -121,6 +121,10 @@ def test_index_says_what_the_other_pages_say():
     except Exception as e:      # noqa: BLE001 — 생성기도 같은 까닭으로 지난 판을 두었다(write_find)
         warnings.warn('지금 자료로 찾기 색인을 만들 수 없다: %s' % e)
         return
+    # 색인과 다른 화면은 저장된 판정을 정본 함수로 다시 구워 읽는다(write_find·split_data·make_sido_pages 의 refresh_texts) — 다음 배치
+    # 전의 data.js 는 판정 보류 지역(SZ.NO_GRADE)의 옛 등급을 싣고 있어, 날것과 견주면 화면이 아니라 묵은 저장분과 견주게 된다(2026-12-11).
+    # 이 줄을 빼면 구운 사본에서 제주 줄(색인 '판정 보류' ≠ data.js '심각한 부족')이 빨개지는 것을 실제로 빼서 확인했다.
+    SZ.refresh_texts(adv['sido'])
     zs = {z['z']: z for z in adv['sido']['zones']}
     assert [x[0] for x in j['z']] == [SZ.disp(n) for n in SZ.DISPLAY_ORDER if n in zs]
     for name, url, grade in j['z']:

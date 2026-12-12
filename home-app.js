@@ -11,7 +11,7 @@
    새로고침 뒤 첫 부팅이 결과를 build_reload 로 한 번 잰다(현장에서 실제로 일어나는지 보려고).
    판 값은 sw.js 의 VERSION 과 같다 — VERSION 을 올리면 index.html data-build 와 여기, 분할 파일(home-stats.js)의
    판 표식도 같이(test_home_build). 분할 파일 쪽 대조는 아래 partBuildOk(B11). */
-const HOME_BUILD='v226';
+const HOME_BUILD='v227';
 let BUILD_RELOAD=false;
 (function(){
   try{
@@ -1100,8 +1100,9 @@ var TB_REFNOTE={
   pm:'인허가는 "짓겠다"고 허가받은 단계의 물량입니다. 착공과 같은 흐름으로 움직이지만 허가 뒤 착공하지 않는 물량이 섞여 있고 입주까지의 시차가 일정하지 않아 참고로만 봅니다. 월별 들쭉날쭉이 커서 최근 12개월 합으로 묶어 연간 적정물량과 견주고, 순위 계산에는 착공만 씁니다.'
 };
 /* 라벨 사다리 한 칸 올림(2026-08-15 PM 결정). 컷(GRADE_CUTS)은 그대로 —
-   등급 키는 파이썬이 계산해 데이터에 굽고 여기선 이름만 붙인다. */
-var TB_GRADE={g4:'심각한 부족',g3:'매우 부족',g2:'부족',g1:'균형',g0:'공급 여유'};
+   등급 키는 파이썬이 계산해 데이터에 굽고 여기선 이름만 붙인다. gn 은 사다리 밖의 '판정 보류'(sido_zones.NO_GRADE, 2026-12-11 대표
+   결정 — 제주): 지도는 색을 매기지 않고(supplyFill) 배수 이름표를 달지 않으며, 목록은 맨 아래에 배지만 둔다(sideSupply). */
+var TB_GRADE={g4:'심각한 부족',g3:'매우 부족',g2:'부족',g1:'균형',g0:'공급 여유',gn:'판정 보류'};
 function tbView(v,quiet){
   /* 시세 모드(주간·월간)의 그래프·표는 새로 그리지 않고 시세 탭의 그 화면을 연다(전국, 2026-10-04 대표 요청) */
   if(v!=='map'&&MAP_MODE!=='supply'){
@@ -1151,6 +1152,9 @@ function mapFill(r,sc){
 var TB_BAL='var(--bal)';
 function supplyFill(z){
   if(z&&z.grade==='g1') return TB_BAL;
+  /* 판정 보류(gn)는 비율이 있어도 색을 매기지 않는다 — '자료 없음'과 같은 지면색(mapFill(null)). 붉게 칠하면 보류한 판정을 색으로
+     다시 하는 셈이고, 균형 회색(--bal)이면 '균형'으로 읽힌다(2026-12-11). */
+  if(z&&z.grade==='gn') return mapFill(null);
   return mapFill(z?z.ratio:null);
 }
 /* 카드 ⓘ — '어떻게 계산했나' 한 줄을 펼치고 접는다(C4①). 기본은 접힘(첫 화면 높이를 지킨다). */
@@ -1530,9 +1534,10 @@ function renderSidoMap(){
      겹치는 곳은 이름표만 옮긴다(LAB_AT, 좌표 단위 = viewBox, 375px 에서 0.78배) — 누름 면은 도형과 이름표다(app.css .map-box text). */
   var LAB_AT={'인천':[-18,7],'서울':[4,-3],'충남':[-13,0],'세종':[-1,-4],'대전':[1,9],'부산':[6,6],'울산':[4,0]};
   function mapLabel(a,key,z,small){
-    var v=M?'':(z.cmap||''), d=(v&&LAB_AT[a.n])||[0,0], x=(a.x+d[0]).toFixed(1), y=a.y+d[1];
+    /* 판정 보류(gn) 지역은 배수 대신 '판정 보류'를 흐린 글자로 단다 — 색을 매기지 않은 까닭을 색만으로 말하지 않는다(2026-12-11) */
+    var ng=!M&&z.grade==='gn', v=M?'':ng?TB_GRADE.gn:(z.cmap||''), d=(v&&LAB_AT[a.n])||[0,0], x=(a.x+d[0]).toFixed(1), y=a.y+d[1];
     return '<text x="'+x+'" y="'+(v?y-6:y).toFixed(1)+'" class="'+(small?'ml-s':'ml')+'">'+zn(key)+'</text>'
-      +(v?'<text x="'+x+'" y="'+(y+8).toFixed(1)+'" class="mv">'+v+'</text>':'');
+      +(v?'<text x="'+x+'" y="'+(y+8).toFixed(1)+'" class="'+(ng?'mv gn':'mv')+'">'+v+'</text>':'');
   }
   /* 범례는 지도 좌상단(서해 빈 공간) 오버레이 — 지도 아래 한 줄로 떨어져
      있으면 지도와 안 붙어 읽힌다(2026-08-08 사용자). pointer-events:none이라
@@ -1566,6 +1571,7 @@ function renderSidoMap(){
        공급 모드는 시도 공급 리포트. 탭 표적·라벨은 모드와 무관하다. */
     var code=M?sidoCode(a.n):null;
     var lab=M?zn(key)+' — '+M.lead+' 매매 '+wkPct(M.v[key])+' · 누르면 '+M.adj+' 그래프'
+      :z.grade==='gn'?zn(key)+' — '+TB_GRADE.gn
       :zn(key)+' — '+(TB_GRADE[z.grade]||'')+' · '+(z.ctxt||('누적 '+tbSigned(z.tot||0)+'세대'));
     var small=SMALL[a.n]||key!==a.n;
     /* 한 판정 단위의 두 번째 도형(전남광주의 작은 쪽)은 같은 곳으로 가는 링크라 초점이 두 번 섰다(백로그 36-8) — 마우스·터치로는
@@ -1597,10 +1603,13 @@ function sideSupply(S){
     var z=Z[n], lab, first; if(!z||!z.cnum) return;
     if(!ys&&z.yl) ys=z.yl.map(function(y){ return y.n; }).join('·')+'년 차';   // 해 수는 실린 값에서 센다(aggLightKey 와 같다)
     lab=TB_GRADE[z.grade]; first=z.grade!==g; g=z.grade;
-    /* 판정 배지는 묶음의 첫 줄에만 보이고, 나머지 줄은 읽어 주는 글로만 싣는다 */
+    /* 판정 배지는 묶음의 첫 줄에만 보이고, 나머지 줄은 읽어 주는 글로만 싣는다. 판정 보류(gn, 순서의 맨 뒤 — zone_order)는 배지만 두고
+       신호등·세대수·배수를 싣지 않는다(2026-12-11 — 숫자는 그 지역 리포트가 참고로 싣는다). */
+    var ng=z.grade==='gn';
     h+='<li'+(first?' class="ms-f"':'')+'><a class="ms-r" href="/zone/'+encodeURIComponent(n)+'/"><b>'+zn(n)+'</b>'
-      +'<span class="'+(first?'sc-tier '+z.grade:'sr-only')+'">'+lab+'</span>'+(z.yl?aggLights(z):'<span></span>')
-      +'<span class="ms-n">'+z.cnum+' '+z.cdir+'</span><span class="ms-m">'+String(z.cmap||'').replace(/^[\u2212+]/,'')+'</span></a></li>';
+      +'<span class="'+(first?'sc-tier '+z.grade:'sr-only')+'">'+lab+'</span>'+(z.yl&&!ng?aggLights(z):'<span></span>')
+      +(ng?'<span class="ms-n"></span><span class="ms-m"></span>'
+        :'<span class="ms-n">'+z.cnum+' '+z.cdir+'</span><span class="ms-m">'+String(z.cmap||'').replace(/^[\u2212+]/,'')+'</span>')+'</a></li>';
   });
   return h?'<p class="ms-h"><span>시도</span><span>판정</span><span>'+ys+'</span><span>쌓인 부족·여유 · 1년 적정 대비</span></p><ul class="ms-l">'+h+'</ul>':'';
 }

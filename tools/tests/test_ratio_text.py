@@ -233,14 +233,17 @@ def _flat_stats(target_ratio, z='인천'):
 def test_stored_grade_is_the_grade_of_the_stored_ratio():
     """calc 가 싣는 grade 는 싣는 ratio(소수 넷째 자리)의 등급이다 — 원값 0.49996 은 grade 'g1' 인데 저장값 0.5 는 'g2' 였다.
 
-    변이(실제로 확인): calc 의 g = grade(round(ratio, 4)) 를 옛 grade(ratio) 로 되돌리면 빨개진다.
+    판정 보류 지역(SZ.NO_GRADE)은 비율과 무관하게 'gn' 이다(2026-12-11 대표 결정).
+    변이(실제로 확인): calc 의 g = grade(round(ratio, 4)) 를 옛 grade(ratio) 로 되돌리면 빨개진다. refresh_texts 의 보류 갈래를 지우면
+          제주 줄이 빨개진다(2026-12-11).
     픽스처: 인천 하나만 비율 0.49996 이 되는 합성 STATS(착공 0, 다른 지역은 준공 = 적정). 실데이터에는 지금 경계에 든 지역이 없다.
     """
     out = SZ.calc(_flat_stats(0.49996))
     row = next(x for x in out['zones'] if x['z'] == '인천')
     assert row['ratio'] == 0.5, '픽스처가 경계 비율을 못 만들었다: %s' % row['ratio']
     for x in out['zones']:
-        assert SZ.grade(x['ratio']) == x['grade'], (x['z'], x['ratio'], x['grade'])
+        want = SZ.NO_GRADE_KEY if x['z'] in SZ.NO_GRADE else SZ.grade(x['ratio'])
+        assert want == x['grade'], (x['z'], x['ratio'], x['grade'])
 
 
 def test_report_grade_labels_come_from_the_canon():
@@ -249,10 +252,10 @@ def test_report_grade_labels_come_from_the_canon():
     재현하는 실제 상태: GRADE_TXT 가 GRADE_LABS 의 손 사본이라, 사다리를 바꿀 때 GRADE_LABS·홈만 고치면 리포트만 옛 이름으로
     남았다(검증자가 g3 을 '크게 부족'으로 바꿔 재현 — 게이트는 라벨 잠금 한 건만 빨갰다).
     변이(실제로 확인): GRADE_TXT 의 라벨을 문자열로 되돌리면 소스 검사가, verdict_line 규칙 문장에 '매우 부족'을 다시 박으면
-          바꾼 사다리 단정이 빨개진다.
+          바꾼 사다리 단정이, GRADE_TXT 가 사다리 다섯만 돌면(판정 보류 gn 을 빼면, 2026-12-11) 첫 단정이 빨개진다.
     """
     import ast
-    assert set(P.GRADE_TXT) == set(SZ.GRADE_KEYS)
+    assert set(P.GRADE_TXT) == set(SZ.GRADE_KEYS) | {SZ.NO_GRADE_KEY}     # 사다리 다섯 + 판정 보류(2026-12-11)
     assert {k: v[0] for k, v in P.GRADE_TXT.items()} == SZ.GRADE_LABS
     tree = ast.parse(io.open(os.path.join(ROOT, 'tools', 'make_sido_pages.py'), encoding='utf-8').read())
     labs = set(SZ.GRADE_LABS.values()) - {'부족'}      # '부족'은 문장 속 일반어('부족합니다')라 뺀다

@@ -57,11 +57,12 @@ def test_strip_marks_this_region_among_the_others_on_the_hub_axis():
 
 
 def test_strip_of_an_aggregate_compares_instead_of_ranking_among():
-    """전국·수도권·지방은 시도 가운데 하나가 아니다 — 집계 장은 '16개 시도와 견준 위치'이고 시도가 모두 눈금이다. 시도 장은 '16개 시도 가운데 위치'.
-    변이(확인): agg 갈래를 빼면 빨개진다. 픽스처: 위 합성 판정의 전국과 서울."""
+    """전국·수도권·지방은 시도 가운데 하나가 아니다 — 집계 장은 'N개 시도와 견준 위치'이고 시도가 모두 눈금이다. 시도 장은 'N개 시도 가운데 위치'.
+    N 은 막대에 찍힌 시도 수 — 판정한 시도(SZ.graded)다(2026-12-11 판정 보류 지역은 막대에 없다, test_no_grade).
+    변이(확인): agg 갈래를 빼면, 막대 제목의 수를 N_SIDO 로 되돌리면(2026-12-11) 빨개진다. 픽스처: 위 합성 판정의 전국과 서울."""
     agg, one = M.position_strip('전국', _calc()), M.position_strip('서울', _calc())
     assert len(re.findall(r'<i style="left:', agg)) == 3, '집계 장에서는 시도가 모두 눈금이다'
-    n = '%d개 시도' % M.N_SIDO
+    n = '%d개 시도' % len(SZ.graded(_calc()['zones']))
     assert '<h3>%s와 견준 위치</h3>' % n in agg and 'aria-label="%s와 견준 전국의 자리' % n in agg
     assert '<h3>%s 가운데 위치</h3>' % n in one and 'aria-label="%s 가운데 서울의 자리' % n in one
 
@@ -93,7 +94,7 @@ def test_jump_row_follows_the_first_paragraph_and_every_target_exists(z):
     ids = re.findall(r'<a href="#([\w-]+)">', m.group(1))
     at = [s.index('id="%s"' % i) for i in ids]
     assert ids[0] == 'calc' and ids[-1] == 'others' and at == sorted(at), ids
-    assert len(ids) >= 3 and s.count('class="zpos"') == 1
+    assert len(ids) >= 3 and s.count('class="zpos"') == (0 if z in SZ.NO_GRADE else 1)   # 판정 보류 장에는 위치 막대가 없다
 
 
 def test_jump_row_lists_only_what_is_on_the_page_and_calls_it_by_its_heading():
