@@ -302,7 +302,8 @@ def main():
     core_adv = strip_units(core_adv)
     # 판정 화면 문구(카드 ctxt·cnum·cdir·cpct, ⓘ 식 ftxt)는 지금의 정본 함수로 다시 굽는다(홈에서 뺀 옛 필드는 걷어 낸다). data.js 의 ADV.sido 는
     # 다음 배치가 점수를 다시 쓸 때까지 옛 문구를 싣는다 — 문구 함수를 고친 날 홈이 옛말을 하지 않게(B2·C4).
-    # 숫자(dtot·ratio·grade)는 건드리지 않는다. adv['sido'] 와 같은 객체라 trend 쪽에도 같이 실린다.
+    # 숫자(dtot·ratio)는 건드리지 않는다. 등급은 판정 보류 지역(sido_zones.NO_GRADE)만 'gn' 으로 걷는다 — 다음 배치 전의 data.js 가
+    # 옛 등급을 싣고 있어도 홈 목록 맨 위에 남지 않게. adv['sido'] 와 같은 객체라 trend 쪽에도 같이 실린다.
     if (core_adv.get('sido') or {}).get('zones'):
         _SZ.refresh_texts(core_adv['sido'])
         bake_lights(core_adv['sido'], stats)

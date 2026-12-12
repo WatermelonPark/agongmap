@@ -140,6 +140,33 @@ def pbr_thin(pbr):
 GRADE_LABS = {'g4': '심각한 부족', 'g3': '매우 부족', 'g2': '부족',
               'g1': '균형', 'g0': '공급 여유'}
 
+# ── 판정 보류 지역(2026-12-11 대표 결정, docs/superpowers/specs/2026-12-11-jeju-no-grade-design.md) ─────────────────────
+# 숫자(ratio·tot·fut·inow·split)는 다른 지역과 같은 식으로 계산해 싣되 등급과 순위는 매기지 않는다. 등급 자리에는
+# NO_GRADE_KEY 를 두고(이름 '판정 보류'), 사다리 GRADE_KEYS 에는 넣지 않는다 — 범례·컷 문장·막대 구간은 판정한 지역만의 것이다.
+# 순위(zone_order)는 맨 뒤, 미분양 경고(uwarn)는 끈다. 등급을 걷는 곳은 refresh_texts 하나다 — calc 도 결과를 이 함수로 돌려주고,
+# 다음 배치 전의 data.js(등급 g4 등이 그대로 실려 있다)를 읽는 split_data·make_sido_pages·make_content_pages 도 이 함수를 거친다.
+# 제주 근거(2026-12-11 실측, data-rest.json 을 calc 로 분기 말마다 다시 돌린 값): 2011~2025년 아파트 준공 연평균이 추정
+# 적정물량(분기 1,200)의 53%라 이 잣대로는 거의 늘 부족이다. 착공 y년 → 준공 y+k년 비율의 변동계수가 k=2 에서 0.39, 모델의
+# k=3 에서 0.57이다(다른 시도는 거의 모두 k=3 이 가장 작다). 2021Q4부터 20분기 연속 부족 1위였는데 그 뒤 12개월 매매지수가 오른
+# 분기는 16번 중 4번이었다(금리 충격 뒤 12번으로 좁히면 서울·전국은 12번 모두 상승). 2025년 인구주택총조사에서 단독주택(38.2%)이
+# 아파트(31.7%)보다 많은 유일한 시도다.
+# ⚠️ 미분양으로 등급을 깎지 않는다는 결론(calc 의 uwarn 주석, 2026-08-15)과 별개다 — 보류의 이유는 잣대가 그 지역에 맞지 않는다는
+#    점이다. 값은 리포트 머리에 그대로 싣는 문장이라 방법론('세대당 원단위로 추정')이 아니라 '왜 판정하지 않는가'만 말한다.
+NO_GRADE_KEY = 'gn'
+GRADE_LABS[NO_GRADE_KEY] = '판정 보류'
+NO_GRADE = {
+    '제주': ('제주는 단독주택이 아파트보다 많은 유일한 시도이고(2025년 인구주택총조사), 아파트도 착공에서 입주까지 다른 '
+             '시도보다 짧게 걸립니다. 아파트 착공·준공 실적으로 3년 공급을 재는 판정 방식이 제주에는 맞지 않아, 등급과 순위를 '
+             '매기지 않고 숫자는 참고로만 싣습니다.'),
+}
+if set(NO_GRADE) - (set(REF_Q) - set(AGG)):
+    raise SystemExit('NO_GRADE 에 판정 단위(시도)가 아닌 이름이 있다: %s' % sorted(set(NO_GRADE) - (set(REF_Q) - set(AGG))))
+
+
+def graded(rows):
+    """등급을 매긴 시도만(집계 3종·판정 보류 제외) — 순위·위치 막대처럼 '판정한 곳 사이의 자리'를 말하는 화면이 쓴다."""
+    return [x for x in rows if not x.get('agg') and x.get('grade') != NO_GRADE_KEY]
+
 
 def need_mult(ratio, H=None):
     """순부족비 → '1년 적정물량의 몇 배'(소수 한 자리, 크기만). 모자란(남는) 집 ÷ 그 지역 1년 적정물량 = |비율| × 연수(H/4).
@@ -711,9 +738,13 @@ def refresh_texts(sido):
     ⚠️ 왜: 문구 함수(card_text 등)를 고친 PR 이 병합되어도 data.js 의 ADV.sido 는 다음 배치의 update_adv_data 가
     점수를 다시 쓸 때까지 옛 문구를 싣는다. split_data(홈 data-core)와 make_sido_pages(허브·리포트)는 이 함수로
     읽을 때마다 다시 구워, 화면이 늘 정본 함수의 문장을 말하게 한다. 새 필드가 없는 옛 행도 여기서 채워진다.
+    판정 보류(NO_GRADE) 지역의 등급도 여기서 걷는다 — 저장된 등급(g4 등)이 다음 배치까지 홈 목록 맨 위에 남지 않게.
     """
     H = sido['H']
     for z in sido.get('zones') or []:
+        if z.get('z') in NO_GRADE:
+            z['grade'] = NO_GRADE_KEY
+            z['uwarn'] = False
         z.update(zone_texts(z, H))
         if z.get('ratio') is not None:   # 비율 문구(rtxt)도 calc 가 굽지만 문구를 고친 PR 뒤엔 옛 말이 남는다(2026-10-05 표기 변경)
             z['rtxt'] = ratio_text(z['ratio'], H)
@@ -1067,7 +1098,7 @@ def calc(stats):
         ratio = tot / need if need else 0.0
         # 등급은 **저장되는 비율**(소수 넷째 자리)로 매긴다 — 반올림 전 값으로 매기면 0.49996 이 'g1'인데 저장값 0.5 는
         # grade() 로 'g2'라, 저장된 ratio·grade 짝이 어긋난다(전수 리뷰 #9).
-        g = grade(round(ratio, 4))
+        g = grade(round(ratio, 4))     # 판정 보류(NO_GRADE) 지역의 등급은 맨 끝 refresh_texts 가 걷는다
         un, un_p = unsold_latest(stats, z)
         # 기준월은 **전 지역 중 가장 최신 달**이다. ORDER 의 마지막 지역(제주) 것으로 덮으면,
         # 원천(KOSIS)이 시도 행을 순서대로 채우는 회차에 제주 행만 한 달 늦을 때 모든 리포트의
@@ -1226,13 +1257,15 @@ def supply_rows(stats):
 
 
 def zone_order(rows):
-    """등급 내림차순 → 같은 등급 안에서는 순부족 큰 순. 집계 3종은 제외.
+    """등급 내림차순 → 같은 등급 안에서는 순부족 큰 순. 집계 3종은 제외. 판정 보류(NO_GRADE_KEY)는 맨 뒤에 둔다.
 
     ⚠️ 홈과 지역 페이지가 같은 순서를 써야 한다. 예전에 홈은 ratio로, 페이지는
     등급으로 정렬해 44곳 중 38곳의 순위가 어긋난 적이 있다(2026-08-03).
+    모르는 등급 키는 그대로 ValueError 로 죽는다(조용히 맨 뒤로 보내지 않는다).
     """
     r = [x for x in rows if not x.get('agg')]
-    return sorted(r, key=lambda x: (GRADE_KEYS.index(x['grade']), -x['tot']))
+    return sorted(r, key=lambda x: (len(GRADE_KEYS) if x['grade'] == NO_GRADE_KEY else GRADE_KEYS.index(x['grade']),
+                                    -x['tot']))
 
 
 def _load_stats(path=None):

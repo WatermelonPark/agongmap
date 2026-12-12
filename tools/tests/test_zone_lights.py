@@ -46,6 +46,9 @@ def test_hub_cards_show_lights_instead_of_grade_tags():
         assert 'sc-tier' not in c, '칸에 판정 태그가 남았다: ' + z['z']
         ys = SZ.yearly_supply(stats, z['z'], Lq, s['H'])
         got = re.findall(r'<span class="zl-d (\w+)">(\d)</span>', c)
+        if z['grade'] == SZ.NO_GRADE_KEY:     # 판정 보류 칸은 신호등 없이 이름과 '판정 보류'만(2026-12-11 — 보류 갈래를 지우면 빨개진다, 확인)
+            assert got == [] and SZ.GRADE_LABS[SZ.NO_GRADE_KEY] in c, (z['z'], c)
+            continue
         assert got == [(M.light_of(y['pct'])[0], str(y['n'])) for y in ys], (z['z'], got)
     assert '<p class="zl-legend">' in h and 'class="z-hint"' in h
     # 2026-10-06 대표 요청: 칸이 먼저, 읽는 법(범례·막대 설명)은 목록 아래
@@ -84,7 +87,9 @@ def test_report_bars_share_the_light_colors_and_say_the_state():
     labs = re.findall(r'<small>([^<]+)</small>', blk)
     assert labs[:len(ys)] == ['%d년 차 · %s' % (y['n'], M.light_of(y['pct'])[1]) for y in ys], labs
     others = re.search(r'<h2>다른 지역</h2><div class="zlinks">(.*?)</div>', page, re.S).group(1)
-    assert 'sc-tier' not in others and others.count('class="zl"') == len(s['zones']) - 1
+    # 판정 보류 칸은 신호등이 없다(2026-12-11 — build_page 의 '다른 지역' 보류 갈래를 지우면 수가 하나 늘어 빨개진다, 확인)
+    n = len([z for z in s['zones'] if z['z'] != '경기' and z['grade'] != SZ.NO_GRADE_KEY])
+    assert 'sc-tier' not in others and others.count('class="zl"') == n, (others.count('class="zl"'), n)
 
 
 def test_home_payload_carries_the_same_lights():

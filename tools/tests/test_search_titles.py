@@ -127,7 +127,9 @@ def test_baked_zone_pages_share_one_title_across_title_og_and_headline():
                 if x.get('@type') == 'Article'][0]['headline']
         want = M.page_title(z['z'], calc, M.GRADE_TXT[z['grade']][0], SZ.latest_survey(adv))
         assert title == M.esc(want) + ' | 아공맵' and og == M.esc(want) and head == want, (z['z'], title, og, head)
-        assert want.startswith('%s년 %s 아파트 공급물량 전망, ' % (SZ.outlook_year(SZ.latest_survey(adv)), SZ.disp(z['z'])))   # 화면 이름(백로그 46)
+        pre = '%s년 %s 아파트 공급물량 전망' % (SZ.outlook_year(SZ.latest_survey(adv)), SZ.disp(z['z']))   # 화면 이름(백로그 46)
+        # 판정 보류 지역(SZ.NO_GRADE)은 등급 말 없이 '… 전망'까지만이다(2026-12-11 — page_title 의 보류 갈래를 지우면 제주에서 빨개진다, 확인)
+        assert (want == pre) if z['z'] in SZ.NO_GRADE else want.startswith(pre + ', '), (z['z'], want)
 
 
 def _article(html):

@@ -55,6 +55,9 @@ def test_hub_cards_carry_the_gauge_and_the_multiple():
     h = M.build_hub(adv['sido'])
     cards = re.findall(r'<a href="/zone/[^"]+/"[^>]*>(.*?)</a>', h, re.S)
     zones = [z for z in adv['sido']['zones']]
+    # 판정 보류 칸(SZ.NO_GRADE — no_grade_cell)은 막대·배수 없이 이름과 '판정 보류'만이다(2026-12-11, test_no_grade). build_hub 의
+    # 보류 갈래를 지우면 제주 칸에 막대가 붙어 수 단정이 빨개진다(확인). 픽스처: 저장소 data.js 로 다시 구운 판정.
+    zones = [z for z in zones if z['grade'] != SZ.NO_GRADE_KEY]
     with_gauge = [c for c in cards if 'class="zg"' in c]
     assert len(with_gauge) == len(zones), (len(with_gauge), len(zones))
     assert '<p class="zg-note">' in h and '<p class="zg-legend">' in h

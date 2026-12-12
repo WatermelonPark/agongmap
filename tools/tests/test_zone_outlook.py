@@ -97,7 +97,9 @@ def test_hub_and_report_show_the_years():
     cards = re.findall(r'<a href="/zone/[^"]+/"[^>]*>(.*?)</a>', h, re.S)
     # 허브 칸은 2026-10-05 대표 결정으로 막대 대신 신호등(make_sido_pages.lights_html)을 싣는다 — test_zone_lights
     with_out = [c for c in cards if 'class="zl"' in c]
-    assert len(with_out) == len(s['zones']), (len(with_out), len(s['zones']))
+    # 판정 보류 칸은 신호등이 없다(2026-12-11, test_no_grade — build_hub 의 보류 갈래를 지우면 수가 하나 늘어 빨개진다, 확인)
+    n = len([z for z in s['zones'] if z['grade'] != SZ.NO_GRADE_KEY])
+    assert len(with_out) == n, (len(with_out), n)
     gy = SZ.yearly_supply(stats, '경기', Lq, s['H'])
     assert M.lights_aria(gy) in h
     calc = s

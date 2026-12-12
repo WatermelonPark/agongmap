@@ -53,7 +53,9 @@ TABLE_FROM = SZ.qidx(SZ.TABLE_FROM_YEAR, 1)
 # 부족 세 단계는 지도(홈 supplyFill)와 같은 빨강 계열의 짙기로 가른다(2026-11-11 색 감사 — '부족'만 노랑이라 지도의 연한 빨강과
 # 다른 색으로 읽혔고, 노랑은 해마다 입주 신호등의 '보통'과도 겹쳤다).
 GRADE_COLOR = {'g4': '#a93226', 'g3': '#c0392b', 'g2': '#e08a7d', 'g1': '#5e6f74', 'g0': '#1a5276'}
-GRADE_TXT = {k: (SZ.GRADE_LABS[k], GRADE_COLOR[k]) for k in SZ.GRADE_KEYS}
+# 판정 보류(SZ.NO_GRADE_KEY)는 사다리 밖이라 막대 구간·범례(_bands·gauge_legend_html — GRADE_KEYS 만 돈다)에는 없고, 배지·제목만 쓴다.
+GRADE_COLOR[SZ.NO_GRADE_KEY] = '#5e6f74'
+GRADE_TXT = {k: (SZ.GRADE_LABS[k], GRADE_COLOR[k]) for k in SZ.GRADE_KEYS + (SZ.NO_GRADE_KEY,)}
 # 집계 3종은 '지역'이 아니라 묶음이라 설명이 달라야 한다
 # 시도 수는 모델에서 센다(CLAUDE.md "사람이 센 수를 박지 않는다"). 이 파일의 '16개 시도'
 # 문구는 전부 이 값을 쓴다 — '지방'만 세고 '전국'은 리터럴이던 것을 2026-09-23 점검에서 맞췄다.
@@ -257,6 +259,8 @@ def verdict_line(row, H):
     등급 규칙의 숫자는 SZ.GRADE_CUTS에서 가져온다. 컷을 옮기면 문장이 따라 바뀐다.
     계산법 공개가 핵심 가치라 '균형'이라는 말 뒤에 기준을 같이 적는다.
     """
+    if row.get('grade') == SZ.NO_GRADE_KEY:      # 판정 보류 — 비율·규칙 문장 대신 보류 이유(정본 SZ.NO_GRADE, 2026-12-11)
+        return SZ.NO_GRADE[row['z']]
     c = SZ.GRADE_CUTS
     L = SZ.GRADE_LABS          # 등급 이름은 정본에서 읽는다(전수 리뷰 #115 — 규칙 문장 속 세 번째 손 사본)
     rule = {
@@ -762,8 +766,13 @@ def summary_parts(z, row, calc, lab):
     """
     d_tot = disp_tot(row, calc['H'])
     # 판정(등급 이름)을 먼저 말하고 세대수 문구를 잇는다 — ctxt 가 괄호로 끝나서('…부족(1년 적정물량의 4.2배)') 예전처럼 그 뒤에
-    # '(매우 부족)'을 붙이면 괄호가 겹쳤다(2026-10-05).
-    return [('%s 아파트 공급 판정은 %s입니다. ' % (SZ.disp(z), lab), 0), (row.get('ctxt') or signed(d_tot), 1),
+    # '(매우 부족)'을 붙이면 괄호가 겹쳤다(2026-10-05). 판정 보류 지역은 쌓인 부족 세대수(ctxt)를 말하지 않는다 — 첫 문단·설명 메타가
+    # '판정 보류'와 '24,967세대 부족'을 나란히 말하면 보류한 판정을 숫자로 다시 하는 셈이다(2026-12-11).
+    if row.get('grade') == SZ.NO_GRADE_KEY:
+        lead = [('%s 아파트 공급은 판정을 보류합니다' % SZ.disp(z), 0)]
+    else:
+        lead = [('%s 아파트 공급 판정은 %s입니다. ' % (SZ.disp(z), lab), 0), (row.get('ctxt') or signed(d_tot), 1)]
+    return lead + [
             ('. 앞으로 %.0f년 착공 기준 공급 ' % (calc['H'] / 4.0), 0), ('%s세대' % num(rnd(row['fut'])), 1),
             (', 분기 적정물량 ', 0), ('%s세대' % num(rnd(row['ref'])), 1),
             ('. %s 기준, 국토교통부 준공·착공 실적으로 분기마다 갱신.' % (calc.get('Ltxt') or calc['L']), 0)]
@@ -1187,6 +1196,8 @@ def page_title(z, calc, lab, p=''):
     '균형'·'공급 여유' 등급에서도 문장이 된다.
     """
     yr = SZ.outlook_year(p)
+    if z in SZ.NO_GRADE:     # 판정 보류 지역은 등급 말 없이 '… 공급물량 전망'까지만(2026-12-11 — '적정물량 대비 판정 보류'는 문장이 아니다)
+        return '%s%s 아파트 공급물량 전망' % ((yr + '년 ') if yr else '', SZ.disp(z))
     return '%s%s 아파트 공급물량 전망, %s 적정물량 대비 %s' % ((yr + '년 ') if yr else '', SZ.disp(z), '%g년' % (calc['H'] / 4.0), lab)
 
 
@@ -1436,6 +1447,9 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     for o in others:
         if o['z'] == z:
             continue
+        if o['grade'] == SZ.NO_GRADE_KEY:     # 판정 보류 — 허브와 같은 칸(no_grade_cell)
+            h.append(no_grade_cell(o))
+            continue
         # 허브와 같은 칸 — 판정 태그 대신 해마다 입주 신호등(2026-10-05 대표 결정)
         h.append('<a href="/zone/%s/"><b>%s</b>%s<i class="zv %s">%s</i></a>'
                  % (urllib.parse.quote(o['z']), esc(SZ.disp(o['z'])),
@@ -1447,6 +1461,14 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
     h.append(FOOT_REPORT)
     page = ''.join(h)
     return page.replace(_JUMP_SLOT, jump_nav(page), 1)
+
+
+def no_grade_cell(o):
+    """판정 보류 지역(SZ.NO_GRADE)의 허브·'다른 지역' 칸 — 이름과 '판정 보류'만(2026-12-11 대표 결정). 신호등·쌓인 부족 문구·막대를 싣지
+    않는다: 목록에서 '24,967세대 부족'을 말하면 보류한 판정을 숫자로 다시 하는 셈이고, 막대는 판정한 곳 사이의 자리다. 숫자는 그 지역
+    리포트가 참고로 싣는다."""
+    return ('<a href="/zone/%s/"><b>%s</b><i class="zv %s">%s</i></a>'
+            % (urllib.parse.quote(o['z']), esc(SZ.disp(o['z'])), SZ.NO_GRADE_KEY, esc(SZ.GRADE_LABS[SZ.NO_GRADE_KEY])))
 
 
 def card_html(o):
@@ -1501,13 +1523,17 @@ def position_strip(z, calc):
     허브 칸의 막대(gauge_bg·_gx, 같은 축·같은 등급 구간) 위에 모든 시도를 눈금으로 찍고 이 지역만 굵은 표지와 이름을 단다.
     순위 숫자는 적지 않는다: 축은 배수이고 순위의 정본은 zone_order(등급군 → 절대량)라 둘이 어긋날 수 있다. 눈금 이름(컷)은 cut_mult."""
     me = [r for r in calc['zones'] if r['z'] == z][0]
-    if me.get('ratio') is None or not me.get('ctxt'):
+    # 판정 보류 지역은 자리를 말하지 않는다 — 제 막대도 없고, 다른 지역 막대에 눈금도 찍지 않는다(2026-12-11). 막대 제목의 시도 수도
+    # 판정한 곳만 센다(SZ.graded) — '16개 시도 가운데'라 적고 눈금을 15개만 찍으면 수가 어긋난다.
+    if me.get('ratio') is None or not me.get('ctxt') or me.get('grade') == SZ.NO_GRADE_KEY:
         return ''
+    pool = SZ.graded(calc['zones'])
+    n_pool = len(pool)
     m = SZ.mult_str(SZ.need_mult(me['ratio'], calc['H']))
     lab = '%s %s %s' % (SZ.disp(z), m, me.get('cdir') or '')
     x = _gx(me['ratio'])
-    ticks = ''.join('<i style="left:%.1f%%"></i>' % _gx(r['ratio']) for r in calc['zones']
-                    if not r.get('agg') and r['z'] != z and r.get('ratio') is not None)
+    ticks = ''.join('<i style="left:%.1f%%"></i>' % _gx(r['ratio']) for r in pool
+                    if r['z'] != z and r.get('ratio') is not None)
     cuts = ''.join('<small style="left:%.1f%%">%s</small>' % (_gx(c), esc(SZ.cut_mult(c, calc['H']) if c else '0'))
                    for c in sorted(SZ.GRADE_CUTS))
     agg = z in SZ.AGG            # 전국·수도권·지방은 시도 가운데 하나가 아니라 견주는 대상이다
@@ -1515,9 +1541,9 @@ def position_strip(z, calc):
             '<div class="zp-a" role="img" aria-label="%s" style="background:%s">%s'
             '<b class="zp-l" style="left:clamp(54px,%.1f%%,calc(100%% - 54px))">%s</b><span class="zp-m" style="left:%.1f%%"></span>'
             '<small class="zp-e">부족</small>%s<small class="zp-e zp-r">여유</small></div></div>'
-            % (N_SIDO, '와 견준' if agg else ' 가운데',
+            % (n_pool, '와 견준' if agg else ' 가운데',
                esc('%d개 시도%s %s의 자리 — %s. 왼쪽일수록 부족, 오른쪽일수록 여유'
-                   % (N_SIDO, '와 견준' if agg else ' 가운데', SZ.disp(z), me['ctxt'])),
+                   % (n_pool, '와 견준' if agg else ' 가운데', SZ.disp(z), me['ctxt'])),
                gauge_bg(), ticks, x, esc(lab.strip()), x, cuts))
 
 
@@ -1658,6 +1684,9 @@ def build_hub(calc, stats=None):
              ''
              '<div class="zlinks" id="sido-list">')
     for o in sido:
+        if o['grade'] == SZ.NO_GRADE_KEY:
+            h.append(no_grade_cell(o))
+            continue
         # 칸의 data-gi·data-tot(옛 정렬 토글이 읽던 등급·세대수)는 토글을 뺀 뒤 읽는 곳이 없어 걷었다(전수리뷰 Z1 overflow).
         h.append('<a href="/zone/%s/"><b>%s</b>%s<i class="zv %s">%s</i>%s</a>'
                  % (urllib.parse.quote(o['z']), esc(SZ.disp(o['z'])), lights_html(outl[o['z']]), o['grade'],
