@@ -6,7 +6,14 @@
   <description>국가 통계로 보는 시도별 아파트 공급과 주간 시세. 한국부동산원 주간 발표, 시도 공급 리포트 분기 갱신, 이달의 통계를 알립니다.</description>
   <language>ko</language>
   <atom:link href="https://www.agongmap.co.kr/feed.xml" rel="self" type="application/rss+xml"/>
-  <lastBuildDate>Tue, 15 Dec 2026 00:00:00 +0900</lastBuildDate>
+  <lastBuildDate>Wed, 16 Dec 2026 00:00:00 +0900</lastBuildDate>
+  <item>
+    <title>목동10단지 재건축 현대건설 선정, 22평형은 1년 새 17% 올랐습니다</title>
+    <link>https://www.agongmap.co.kr/danji/mokdong10/</link>
+    <guid isPermaLink="false">agongmap-content-danji-mokdong10</guid>
+    <pubDate>Wed, 16 Dec 2026 00:00:00 +0900</pubDate>
+    <description>목동신시가지10단지 2,160세대는 한국토지신탁을 사업시행자로 4,248세대 재건축을 추진하고, 2026년 10월 현대건설을 시공사로 뽑았습니다. 통합심의 의결은 아직입니다. 22평형(전용 54㎡) 실거래 중위값은 2025년 6~11월 17억 원에서 2026년 6~11월 19억 9,500만 원으로 17.4% 올랐습니다.</description>
+  </item>
   <item>
     <title>이달의 통계 — 2026년 11월 기준</title>
     <link>https://www.agongmap.co.kr/monthly/</link>
