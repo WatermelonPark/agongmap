@@ -97,7 +97,7 @@ def _base_js(src):
         _var(src, 'WK_MAP_REF'), _var(src, 'MO_MAP_REF'), _var(src, 'MAP_MODE'),
         re.search(r'^const NATION_TILE=.*$', src, re.M).group(0),
         J.fns(src, *('pv2r', 'pv2', 'pvSign', 'mapColor', 'tintA', 'mapFill', 'supplyFill', 'opaqueOnPaper', 'wkFill',
-                   'wkPct', 'sggLastRow', 'permitIn', 'permitKey', 'sggMapSvg', 'priceTilesHtml', 'wkMapModel', 'moMapModel', 'priceModel', 'mapKeyHtml', 'mapAria', 'wkAggCard', 'aggLights', 'aggLightKey', 'aggCard',
+                   'wkPct', 'sggLastRow', 'permitIn', 'permitKey', 'sggMapSvg', 'priceTilesHtml', 'wkMapModel', 'moPubDay', 'moMapModel', 'priceModel', 'mapKeyHtml', 'mapAria', 'wkAggCard', 'aggLights', 'aggLightKey', 'aggCard',
                    'tbSigned', 'sidoCode', 'priceOk', 'renderAggCards', 'renderSidoMap')),
     ])
 
@@ -315,7 +315,7 @@ def test_mode_toggle_markup_state_and_measurement():
     css = io.open(os.path.join(ROOT, 'app.css'), encoding='utf-8').read()
     assert not re.search(r':not\(\.vm-map\) \.map-mode\{display:none\}', css), '모드 단추가 그래프·표 보기에서 숨는다'
 
-    fns = '\n'.join(J.fn(src, n) for n in ('mapMode', 'sggLastRow', 'wkMapModel', 'moMapModel', 'priceModel', 'priceOk', '_md', '_ymP', '_ymT'))
+    fns = '\n'.join([_wk_block(src)] + [J.fn(src, n) for n in ('mapMode', 'sggLastRow', 'wkMapModel', 'moPubDay', 'moMapModel', 'priceModel', 'priceOk', '_md', '_ymP', '_ymT')])
     got = J.node(MODE_HARNESS % {'fns': fns, 'has': 'true', 'view': '"map"'})
     assert got['st'] == [['weekly', 'false,true+on,false', 1, 1, '', True],
                          ['weekly', 'false,true+on,false', 1, 1, '', True],
@@ -366,6 +366,8 @@ def test_monthly_mode_cards_legend_links_and_colors():
     전월 대비'), 카드 아래 기준 달 줄, 범례 뜻 한 줄 '아파트 매매가격 전월 대비 변동률(%) · 2026년 8월 기준'(날짜 두 단계 정본의 긴 꼴 — 예전 '8월 기준'은
     연도가 없었다, 전수리뷰 2차 overflow. 변이: lead 를 옛 m+'월 기준' 으로 되돌리면 빨개진다 — 실제로 확인), 지역은 그 시도 월간 그래프
     ('#stats-market-month~코드'), 색은 통계 탭 시군구 월간 지도와 같은 MO_MAP_REF 만색 기준이다.
+    기준 줄은 주간과 같은 꼴로 발표일을 단다('2026년 8월 기준(9/15 발표) · 한국부동산원', 2026-12-16 대표 요청 — 변이: when 에서
+    '(…발표)'를 빼면 빨개진다).
     변이(각각 실제로 확인): moMapModel 이 WK_MAP_REF 를 쓰면 색 단정, 카드 링크를 /weekly/ 로 두면 카드 단정, 월간 지도 링크를
           주간 주소로 두면 링크 단정이 빨개진다.
     픽스처: 반올림 경계 값이 든 합성 달 2026-08(주간과 같은 VALS), 저장소 sido-geo.js 좌표.
@@ -373,7 +375,7 @@ def test_monthly_mode_cards_legend_links_and_colors():
     src = _src()
     out = _render(src, '2026-09-07', _kst_ms(2026, 9, 11), 'monthly')
     h, MM = out['h'], out['MM']
-    assert MM['when'] == '2026년 8월 기준 · 한국부동산원' and MM['lead'] == '2026년 8월 기준', MM
+    assert MM['when'] == '2026년 8월 기준(9/15 발표) · 한국부동산원' and MM['lead'] == '2026년 8월 기준', MM
     assert out['tw'] == MM['when'] and 'wk-when' not in h
     note = re.search(r'<span class="tk-n">([^<]*)</span>', h).group(1)
     assert note == '아파트 매매가격 전월 대비 변동률(%) · 2026년 8월 기준', note
@@ -551,3 +553,23 @@ def test_price_buttons_draw_the_nationwide_district_map_in_the_card(geo):
         assert h.count('옆으로 밀어 전체 보기') == 1 and '매매·전세 ' + head not in h, mode
     assert got['locks'] == [False, False], got['locks']
     assert got['picked'] == ['score_map'], got['picked']
+
+
+MOPUB_HARNESS = """%(blk)s
+%(fn)s
+_HOLIDAYS=new Set(%(hol)s);
+console.log(JSON.stringify(%(ps)s.map(moPubDay)));"""
+
+
+def test_monthly_release_day_is_the_15th_of_next_month_moved_to_a_business_day():
+    """월간 발표일(moPubDay, 홈 월간 기준 줄 '(…발표)') = 그 달 자료의 다음 달 15일, 주말·공휴일이면 다음 영업일. 통계 탭 '매월 15일 발표'
+    줄(home-stats.js _next15)과 같은 규칙이다(2026-12-16 대표 요청 — N 배지가 떠도 언제 발표된 값인지 안 보였다).
+    픽스처: 실측 2026-11 자료 → 2026-12-15(화)(라이브 ADV.fresh.monthly 가 그날 처음 실렸다), 2026-07 자료 → 8/15(토·광복절)와
+    대체공휴일 8/17(월)을 건너 8/18(화)(전수리뷰 #55 와 같은 달), 12월 자료 → 이듬해 1/15(금)(해 넘김).
+    변이(각각 실제로 넣어 빨간 것을 확인): 달 번호에서 1을 빼면(같은 달 15일) 이 시험과 월간 모드 시험이, _bizDay 를 빼면
+    8월 칸이 빨개진다."""
+    src = _src()
+    got = J.node(MOPUB_HARNESS % {'blk': _wk_block(src), 'fn': J.fn(src, 'moPubDay'),
+                                  'hol': json.dumps(['2026-08-15', '2026-08-17']),
+                                  'ps': json.dumps(['2026-11', '2026-07', '2026-12'])})
+    assert got == ['2026-12-15', '2026-08-18', '2027-01-15'], got
