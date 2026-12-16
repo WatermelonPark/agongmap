@@ -1839,6 +1839,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/gaepo-woosung7/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -1960,7 +1967,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/gaepo-woosung7/</loc>
+    <loc>https://www.agongmap.co.kr/danji/godeok-jugong9/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/ilwon-gaepo-hansin/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
