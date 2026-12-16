@@ -1797,6 +1797,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/jamsil-woosung4/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/yongsan-sanho/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -1918,14 +1932,21 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/jamsil-woosung4/</loc>
+    <loc>https://www.agongmap.co.kr/danji/garak-plaza/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/yongsan-sanho/</loc>
+    <loc>https://www.agongmap.co.kr/danji/jamwon-gangbyeon/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sinbanpo19-25/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
