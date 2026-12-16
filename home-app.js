@@ -11,7 +11,7 @@
    새로고침 뒤 첫 부팅이 결과를 build_reload 로 한 번 잰다(현장에서 실제로 일어나는지 보려고).
    판 값은 sw.js 의 VERSION 과 같다 — VERSION 을 올리면 index.html data-build 와 여기, 분할 파일(home-stats.js)의
    판 표식도 같이(test_home_build). 분할 파일 쪽 대조는 아래 partBuildOk(B11). */
-const HOME_BUILD='v227';
+const HOME_BUILD='v228';
 let BUILD_RELOAD=false;
 (function(){
   try{
@@ -1257,6 +1257,12 @@ function sggLastRow(S){
 }
 /* 월간 모드 재료(2026-10-04 대표 요청 — 홈에서 월간도 쉽게). 최신 달 시도 매매 변동률(ADV.monthly, 코어에 실린다).
    색 만색 기준은 통계 탭 시군구 월간 지도와 같은 MO_MAP_REF. 데이터가 없으면 null(월간 버튼을 잠근다). */
+/* 월간 시세의 발표일 — 'YYYY-MM' 달 자료는 다음 달 15일(주말·공휴일이면 다음 영업일) 낮 12시에 나온다. 통계 탭 '매월 15일 발표'
+   줄(home-stats.js _next15)과 같은 규칙이다. 실측: 2026-11 자료가 2026-12-15(화)에 처음 실렸다(ADV.fresh.monthly). */
+function moPubDay(p){
+  var a=String(p).split('-');
+  return _iso(_bizDay(Date.UTC(+a[0],+a[1],15)/_DAY));   // 달 번호(1~12)를 그대로 넘기면 Date.UTC 에서는 다음 달이다(12 → 이듬해 1월)
+}
 function moMapModel(W){
   var row=W&&W.rows&&W.rows[W.rows.length-1];
   if(!row||!row.ma||!W.regions||!W.regions.length||!/^\d{4}-\d{2}$/.test(row.p||'')) return null;
@@ -1266,7 +1272,8 @@ function moMapModel(W){
   var lead=_ymT(row.p)+' 기준', sg=sggLastRow(W.sgg);
   /* 시군구 지도의 달은 시군구 행의 달로 적는다(시도 행보다 늦을 수 있다 — 통계 탭 mapDateChip 과 같은 뜻) */
   if(sg) sg.lead=/^\d{4}-\d{2}$/.test(sg.p||'')?_ymT(sg.p)+' 기준':lead;
-  return {v:v,when:lead+' · 한국부동산원',lead:lead,stale:false,sgg:sg,
+  /* 기준 줄은 주간과 같은 꼴 '2026년 11월 기준(12/15 발표) · 한국부동산원'(2026-12-16 대표 요청 — N 배지가 떠도 언제 발표된 값인지 안 보였다) */
+  return {v:v,when:lead+'('+_md(moPubDay(row.p))+' 발표) · 한국부동산원',lead:lead,stale:false,sgg:sg,
     k:'month',ref:MO_MAP_REF,unit:'전월 대비',adj:'월간',href:'/monthly/',to:'monthly_map_card'};
 }
 /* 지금 모드의 시세 재료 — 공급 모드면 null. data-core 가 안 왔으면(ADV 없음) 시세 모드도 없다(2026-10-05 리뷰). */
