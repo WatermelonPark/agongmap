@@ -1972,6 +1972,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/gaepo-jugong4/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2093,7 +2100,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/gaepo-jugong4/</loc>
+    <loc>https://www.agongmap.co.kr/danji/gaepo-jugong3/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/seocho-sindonga1/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
