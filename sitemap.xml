@@ -2231,6 +2231,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/ahyeon4/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/godeok-jugong4/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2352,14 +2366,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/ahyeon4/</loc>
+    <loc>https://www.agongmap.co.kr/danji/gajaeul4/</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/godeok-jugong4/</loc>
+    <loc>https://www.agongmap.co.kr/danji/wangsimni1/</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
