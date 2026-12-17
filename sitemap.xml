@@ -2077,6 +2077,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/jamsil-jugong2/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2198,7 +2205,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/jamsil-jugong2/</loc>
+    <loc>https://www.agongmap.co.kr/danji/gaepo-siyeong/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/garak-siyeong/</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
