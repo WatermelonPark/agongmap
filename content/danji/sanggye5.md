@@ -8,7 +8,7 @@ tldr:
 audience: "상계5구역 지분을 보유했거나 매수를 검토하는 분"
 key:
   - label: 추정 비례율
-    value: "109.45%"
+    value: "109.5%"
 city:
   - 서울 노원구
 topic: redevelop
