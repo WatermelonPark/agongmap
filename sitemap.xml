@@ -2581,6 +2581,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/myeongil-woosung/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2702,7 +2709,21 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/myeongil-woosung/</loc>
+    <loc>https://www.agongmap.co.kr/danji/godeok-hyundai/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/myeongil-hanyang/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/myeongil-sindonga/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
