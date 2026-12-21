@@ -202,14 +202,14 @@
 
   <url>
     <loc>https://www.agongmap.co.kr/danji/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
     <loc>https://www.agongmap.co.kr/reports/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -2847,6 +2847,34 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/banghak-sindonga1/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/changdong-donga/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/changdong-sanga1/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/ssangmun-hanyang1/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2968,29 +2996,22 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/banghak-sindonga1/</loc>
+    <loc>https://www.agongmap.co.kr/danji/cheongnyangni-miju/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/changdong-donga/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <loc>https://www.agongmap.co.kr/danji/sinwol-siyeong/</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/changdong-sanga1/</loc>
-    <lastmod>2026-12-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.agongmap.co.kr/danji/ssangmun-hanyang1/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <loc>https://www.agongmap.co.kr/danji/wolgye-dongsin/</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
