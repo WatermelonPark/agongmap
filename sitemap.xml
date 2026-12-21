@@ -2742,6 +2742,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/hagye-jangmi/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2863,7 +2870,21 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/hagye-jangmi/</loc>
+    <loc>https://www.agongmap.co.kr/danji/junggye-green/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/junggye-jugong6/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/junggye-jugong7/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
