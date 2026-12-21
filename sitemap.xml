@@ -2679,6 +2679,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/junggye-jugong2/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sanggye-jugong13/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -2800,14 +2814,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/junggye-jugong2/</loc>
+    <loc>https://www.agongmap.co.kr/danji/sanggye-jugong10/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/sanggye-jugong13/</loc>
+    <loc>https://www.agongmap.co.kr/danji/sanggye-jugong12/</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
