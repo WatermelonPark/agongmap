@@ -3015,6 +3015,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/garak1-hyundai/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -3136,7 +3143,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/garak1-hyundai/</loc>
+    <loc>https://www.agongmap.co.kr/danji/gaepo-hyundai2/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/suseo-sindonga/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
