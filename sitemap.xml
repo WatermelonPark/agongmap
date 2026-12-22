@@ -3855,6 +3855,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/singil2/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -3976,7 +3983,7 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/singil2/</loc>
+    <loc>https://www.agongmap.co.kr/danji/seongbuk2/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
