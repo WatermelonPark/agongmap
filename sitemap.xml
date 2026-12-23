@@ -4646,6 +4646,13 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/jeongneung2/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -4767,7 +4774,42 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/jeongneung2/</loc>
+    <loc>https://www.agongmap.co.kr/danji/galhyeon2/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/jangan1/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/mia791/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/myeonmok10/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/singil3922/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/yongdu39/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
