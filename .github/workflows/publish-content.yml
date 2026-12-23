@@ -49,7 +49,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 글이 늘면서 게이트(전체 시험)만 9~13분이 걸린다. 15분 상한에 걸려 단지 11편의 발행이 멈춘 적이 있다(2026-12-23).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
