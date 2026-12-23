@@ -4331,6 +4331,34 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/gocheok253/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sangdo201/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sangdo214/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/sinwol71/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -4452,28 +4480,7 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/gocheok253/</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.agongmap.co.kr/danji/sangdo201/</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.agongmap.co.kr/danji/sangdo214/</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <url>
-    <loc>https://www.agongmap.co.kr/danji/sinwol71/</loc>
+    <loc>https://www.agongmap.co.kr/danji/sinwol72/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
