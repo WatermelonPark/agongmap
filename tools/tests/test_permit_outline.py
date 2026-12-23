@@ -7,7 +7,7 @@
 
 무엇을 깨뜨리면 빨개지나(각각 실제로 확인):
   - 파이썬 거울의 금색 변 좌표를 px - 1 에서 px - 1.5 로 바꾸면 두 구현 대조가 빨개진다.
-  - 홈 permitIn 의 기간 비교에서 to 쪽(k<=cut(z.to))을 지우면 2027-01 지도에 서울이 남아 빨개진다.
+  - 홈 permitIn 의 기간 비교에서 to 쪽(k<=cut(z.to))을 지우면 2027-07 지도에 서울이 남아 빨개진다.
   - priceTilesHtml 이 at:s.p 를 넘기지 않으면(테두리가 조용히 사라진다) 빨개진다.
   - pz 에서 수원 권선을 codes 에 넣으면 경기 15곳 대조가 빨개진다.
 """
@@ -72,7 +72,10 @@ def test_outline_follows_the_map_date():
     assert _names('2025-10-13')[0] == 4 and _names('2025-10-20')[0] == 25
     assert _names('2025-10')[0] == 25, '월간은 그 달에 하루라도 걸치면 두른다'
     assert _names('2026-06-29')[1] == (GG15 - {'구리', '기흥', '동탄'}) | {'성남'}
-    assert _names('2027-01-04') == (0, {'구리', '기흥', '동탄'}), 'to 가 지난 묶음이 남았다'
+    assert _names('2027-01-04') == (25, GG15 | {'성남'}), '서울 전역·경기 12곳은 2027-06-30 까지 이어진다(2026-12-18 국토교통부 발표)'
+    assert _names('2027-06')[0] == 25, '월간은 끝나는 달까지 두른다'
+    assert _names('2027-07-05') == (0, {'구리', '기흥', '동탄'}), 'to 가 지난 묶음이 남았다'
+    assert _names('2027-07') == (0, {'구리', '기흥', '동탄'})
     assert _names('2028-01-03') is None
 
 
@@ -81,7 +84,7 @@ def test_python_mirror_draws_the_same_outline():
     N = MW.nation_tile()
     codes = [t[0] for t in N['t']]
     v = {c: ((i % 9) - 4) / 10.0 for i, c in enumerate(codes)}
-    for at, rows in (('2026-11-23', 2), ('2025-06', 3), ('2027-01-04', 2), ('2024-01-01', 2)):
+    for at, rows in (('2026-11-23', 2), ('2025-06', 3), ('2027-01-04', 2), ('2027-07-05', 2), ('2024-01-01', 2)):
         vals, names = [v] * rows, ['매매', '전세', '월세'][:rows]
         py = MW.sgg_map_svg(vals, names, 0.4, href=lambda c: '/x~' + c, at=at)
         js = SM._js_map(vals, names, 0.4, '/x~', at=at)
