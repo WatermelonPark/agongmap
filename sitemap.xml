@@ -4450,6 +4450,20 @@
   </url>
 
   <url>
+    <loc>https://www.agongmap.co.kr/danji/mapo4/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://www.agongmap.co.kr/danji/mia75/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://www.agongmap.co.kr/zone/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
@@ -4571,14 +4585,14 @@
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/mapo4/</loc>
+    <loc>https://www.agongmap.co.kr/danji/jangwi131/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://www.agongmap.co.kr/danji/mia75/</loc>
+    <loc>https://www.agongmap.co.kr/danji/jangwi132/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
