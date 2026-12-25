@@ -16,7 +16,8 @@
 입주예정물량정보 값을 쓴다. occ_max 다음 달부터는 청약홈 공고의 입주 예정월로 채운다(청약 공급 세대만이라 조합원·임대 몫이
 빠진다). 시작 달(초안을 만드는 달)의 입주분까지 넣는다(09-30 대표). 청약홈에만 있는 공고는 같은 단지끼리 묶고, '(N회차)'·
 조합원 취소분은 세대를 더하며 잔여·무순위 같은 재공고는 더하지 않는다(tail_kind, 전수리뷰 BL2-5). 두 자료의 이름은 블록 번호·공고 종류·
-앞에 붙은 지구 이름을 떼고 견준다(same_name, 2026-12-01).
+앞에 붙은 지구 이름을 떼고 견준다(same_name, 2026-12-01). 이름도 세대수도 다른 단지(정비사업의 일반분양 공고, 이름이 바뀐 단지)는
+번지와 부번까지 같은 필지로 짝짓는다(same_parcel, 2026-12-25).
 """
 import json
 import os
@@ -181,6 +182,23 @@ def addr_key(addr):
     a = re.sub(r'\s+', '', addr or '')
     m = re.search(r'([가-힣]+[구군])([가-힣0-9]+?[동읍면리가로])(산?\d+)', a)
     return ''.join(m.groups()) if m else norm(a)[:14]
+
+
+# 필지 열쇠 — (읍·면, 동·리·가, 본번, 부번). addr_key 와 달리 부번까지 보고, 번지를 못 읽으면 None 이다(앞 글자로 대신하지 않는다).
+# 도로명('…로 12')은 번지가 아니라 읽지 않는다. '진례면 0-0' 처럼 번지가 0 인 행은 원천이 번지를 모르는 것이다.
+_PARCEL = re.compile(r'(?:([가-힣]+[읍면])\s+)?([가-힣]+(?:동|리|\d가)(?:\s?\d가)?)\s*(산?)\s*(\d+)(?:-(\d+))?(?=번지|\s*[(,]|\s+(?!블록|블럭|BL)|$)')
+
+
+def parcel_key(addr):
+    """주소의 첫 필지 — '서울특별시 성동구 용답동 108-1번지 일원' → ('', '용답동', '108', '1'). 부동산원의 부번 0 은 부번 없음이다
+    ('반포동 810-0' = '반포동 810번지 일대'). 번지가 없거나 0 이면 None."""
+    m = _PARCEL.search(addr or '')
+    if not m:
+        return None
+    town, dong, san, main, sub = m.groups()
+    if not int(main):
+        return None
+    return town or '', re.sub(r'\s', '', dong), san + str(int(main)), str(int(sub or 0))
 
 
 # '군'도 받는다: 무안·예산·홍성·음성·칠곡 같은 군 원고의 단지가 주소 '무안군 …'에서 맞지 않아 목록과 인구가 비었다(2026-11-30).
@@ -426,6 +444,45 @@ def same_newlywed(a, b, city):
     return len(short) >= 2 and long_.startswith(short)
 
 
+PARCEL_GAP_MAX = 24     # 같은 필지 짝짓기가 받는 입주월 간격(달)
+_ANY_BLOCK = re.compile(r'\d\s*(?:블록|블럭|BL)|사전청약', re.I)
+_PART_NO = re.compile(r'(\d+)\s*(?:단지|차)')
+
+
+# 주소로도 판정할 수 없는 같은 단지 — (부동산원 이름, 청약홈 이름). 한 줄마다 근거를 적는다. 근거 없이 비슷하다고 넣지 않는다.
+ALIASES = (
+    # 부동산원 서초동 1448-1 임대 835 ↔ 청약홈 서초동 1448 분양 146(2026-12-03 공고). 유형과 부번이 다르게 적혔지만 한 단지다: 분양 보도가
+    # '서초동 1448번지, 총 835세대 가운데 일반분양 146, 나머지 689 는 임대인 청년안심주택'이라고 적는다(2026-12 보도 세 곳 대조).
+    ('서초구서초동1448-1(청년안심주택)', '서초 롯데캐슬 아트팰리스'),
+)
+
+
+def is_alias(a, b):
+    return any(norm(a) == norm(x) and norm(base_name(b)) == norm(y) for x, y in ALIASES)
+
+
+def same_parcel(r, c, ym, n, gc):
+    """이름과 세대수가 모두 달라도 부동산원 행 r 과 청약홈 공고 c 가 한 단지인가 — 번지와 부번까지 같은 필지로 판정한다(2026-12-25).
+
+    정비사업·지역주택조합은 부동산원이 전체 세대, 청약홈이 일반분양 세대만 적고, 공사 중에 단지 이름이 바뀌면 어느 이름 규칙에도
+    걸리지 않는다: '반포디에이치클래스트' 5,007 ↔ '디에이치 반포124' 1,801(반포동 810), '성동자이리버뷰' 1,670 ↔ '청계리버뷰자이'
+    797(용답동 108-1). 구·달만 같은 것은 근거가 아니다. 아래를 모두 지켜야 한다.
+      · 필지(parcel_key)가 같다 — 부번이 다르면 옆 땅일 수 있어 짝짓지 않는다(부번이 달라도 한 단지인 드문 경우는 ALIASES 에 근거와 함께 적는다).
+      · 부동산원 행이 임대가 아니고, 이미 짝지어진 공고에 이 공고를 더한 세대가 전체 세대를 넘지 않는다. 넘으면 다른 단지이거나 다시 짠 공고라
+        어느 쪽인지 모른다(공릉동 240-1: 부동산원 214 에 신혼희망타운 139 가 붙은 뒤의 공공분양 209 는 따로 둔다).
+      · 입주월이 PARCEL_GAP_MAX 안이다 — 공고 뒤 준공이 밀려 여섯 달을 넘기도 한다('창경궁 롯데캐슬 시그니처' 7달, 홍은동 322-1 17달).
+      · 공고 이름에 블록 번호나 '사전청약'이 없다 — 택지지구는 여러 블록이 대표 번지 하나를 같이 적는다(파주 운정3 동패동 산80-1).
+        그 공고는 블록 규칙(same_name·same_block·_moved_to_list)이 본다.
+      · 두 이름에 적힌 단지·차수 번호가 다르지 않다."""
+    p = parcel_key(r['addr'])
+    if p is None or p != parcel_key(c.get('HSSPLY_ADRES')) or (r['gu'] and gc and r['gu'] != gc):
+        return False
+    if r['kind'] == '임대' or r.get('ch_n', 0) + n > r['n'] or abs(_months(r['ym']) - _months(ym)) > PARCEL_GAP_MAX:
+        return False
+    x, y = (_PART_NO.search(base_name(s)) for s in (r['name'], c.get('HOUSE_NM')))
+    return not (_ANY_BLOCK.search(c.get('HOUSE_NM') or '') or (x and y and x.group(1) != y.group(1)))
+
+
 def _superseded(g, groups, city):
     """같은 블록의 다른 공고 묶음이 이 묶음을 대신하는가 — 두 경우만 본다(2026-11-30 시흥 하중 A4·A1 실측).
       · 재공고뿐인 묶음(추가입주자·잔여 등): 같은 블록 본 공고가 입주 월 여섯 달 안에 있으면 그 세대를 다시 내놓은 것이다.
@@ -530,6 +587,11 @@ def merge(raw, city, start):
             if best is None and r['n'] == n and not clash and _common_core(a, b) >= NAME_CORE_MIN:
                 best = i
         best = best if strong is None else strong
+        if best is None:
+            # 이름·세대수로 못 찾으면 필지로 본다. 같은 필지의 행이 둘 이상이면 어느 쪽인지 모르므로 짝짓지 않는다.
+            lot = [i for i, r in enumerate(rows) if is_alias(r['name'], c.get('HOUSE_NM'))] \
+                or [i for i, r in enumerate(rows) if same_parcel(r, c, ym, n if add else 0, gc)]
+            best = lot[0] if len(lot) == 1 else None
         if best is not None:
             r = rows[best]
             r['ch_n'] = r.get('ch_n', 0) + (n if add else 0)
