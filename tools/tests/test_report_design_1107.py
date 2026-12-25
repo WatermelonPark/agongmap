@@ -214,7 +214,7 @@ def test_weekly_source_speaks_like_the_rest_of_the_page():
     assert '.sggt .note{font-size:var(--fs-dense)' in MW.TABLE_CSS
     W, Q = MW.load()
     head = MW.build(W, Q)[0]
-    assert head.index('class="mm-swipe-top"') < head.index('<div class="cue"><div class="mm-scroll">')
+    assert head.index('class="mm-swipe-top"') < head.index('<div class="mm-scroll">')
     assert '.mm-swipe-top{display:block' in MW.MAP_CSS
 
 

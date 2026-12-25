@@ -11,7 +11,7 @@
    새로고침 뒤 첫 부팅이 결과를 build_reload 로 한 번 잰다(현장에서 실제로 일어나는지 보려고).
    판 값은 sw.js 의 VERSION 과 같다 — VERSION 을 올리면 index.html data-build 와 여기, 분할 파일(home-stats.js)의
    판 표식도 같이(test_home_build). 분할 파일 쪽 대조는 아래 partBuildOk(B11). */
-const HOME_BUILD='v229';
+const HOME_BUILD='v230';
 let BUILD_RELOAD=false;
 (function(){
   try{
@@ -464,30 +464,6 @@ function mapColor(v,ref){
    이름·값이 들어갈 수 없다. 값을 숨기면 TOP 10 밖 200여 곳의 숫자를 볼 길이 없고(title 은 터치에서 안 뜬다), 부호·소수를
    줄이면 값이 달라진다. 그래서 지도가 MAP_FS 가 MAP_MIN_PX 로 그려질 최소 폭을 갖고, 좁은 화면에서는 표처럼
    상자(.map-scroll) 안에서 옆으로 민다(test_stats_map_labels). */
-/* 가로로 미는 지도 상자의 가장자리 흐림(2026-10-30 디자인 리뷰 2차) — 375px 에서 시군구 지도가 오른쪽에서 잘려 보이는데 밀 수 있다는
-   단서가 맨 아래 문장뿐이었다. 상자(.map-scroll)를 감싼 .cue 에 밀 것이 남은 쪽을 표시한다(cue-r 오른쪽·cue-l 왼쪽, 흐림은 CSS).
-   지도 칸이 불투명이라 표처럼 배경 그림자(background-attachment local)로는 안 보여 덮개(::after)를 쓴다. 숨은 상자(폭 0)는 판정하지
-   않는다 — 보일 때 다시 부른다(syncSwipe·renderSidoMap). 같은 상자에 두 번 붙지 않는다. */
-function scrollCue(box){
-  var w=box&&box.parentNode;
-  if(!w||!w.classList||!w.classList.contains('cue')) return;
-  if(!box._cue){
-    box._cue=function(){
-      if(!box.clientWidth) return;
-      var r=box.scrollWidth-box.clientWidth-box.scrollLeft;
-      w.classList.toggle('cue-r',r>2);
-      w.classList.toggle('cue-l',box.scrollLeft>2);
-    };
-    box.addEventListener('scroll',box._cue,{passive:true});
-    /* 창 크기 처리기는 하나만 — 상자를 새로 그릴 때마다 붙이면(회차 넘기기) 떼어 낸 상자가 처리기에 붙들려 쌓인다(2026-12-01 리뷰 — 40번 넘기면
-       처리기 44개·DOM 9만 개). 지금 화면에 있는 상자만 다시 잰다. */
-    if(!scrollCue.on&&typeof window!=='undefined'&&window.addEventListener){
-      scrollCue.on=1;
-      window.addEventListener('resize',function(){ [].forEach.call(document.querySelectorAll('.cue>.map-scroll'),function(b){ if(b._cue) b._cue(); }); });
-    }
-  }
-  box._cue();
-}
 /* 토지거래허가구역(= 조정대상지역·투기과열지구. 2025-10-20 부터 두 지정의 범위가 같다) — 시군구 지도의 금색 테두리(2026-12-03 대표 요청).
    목록은 NATION_TILE.pz(지정 묶음마다 from·to 와 칸 코드 codes·코드 앞머리 pre)다. 출처는 국토교통부 지정 공고: 2025-03-24 강남·서초·
    송파·용산, 2025-10-20 서울 전역 + 경기 일부(~2026-12-31, 같은 곳 6개월 연장 2027-01-01~2027-06-30), 2026-07-05 구리·용인 기흥·화성 동탄(~2027-12-31). 구가 전부 묶인 시(성남)는
@@ -1459,7 +1435,7 @@ function priceTilesHtml(M){
   /* 지도 위 '시군구 182곳 가운데 몇 곳이 올랐나' 두 줄(2026-12-01) — 1023px 이하만. 그보다 넓으면 같은 줄이 지도 옆 목록 머리에 있다. */
   var B=(ADV.brief||{})[M.k==='week'?'week':'month'], cnt=B&&B.p===s.p?'<div class="map-cnt"><p class="ms-t">'+sideHead(M,B)+'</p>'+sideCount(B.cnt)+'</div>':'';
   return '<div class="map-tiles">'+cnt+'<div class="map-top">'+(rows?'<p class="map-rows">칸 숫자: '+rows+'</p>':'')
-    +'<span class="wg-swipe">옆으로 밀어 전체 보기</span></div><div class="cue"><div class="map-scroll wg-map">'+svg+'</div></div>'
+    +'<span class="wg-swipe">옆으로 밀어 전체 보기</span></div><div class="map-scroll wg-map">'+svg+'</div>'
     +'<div class="wg-head wg-low"><span class="tb-key wg-key"><span class="tk"><i class="tk-d"></i>하락</span>'
     +'<span class="tk-ramp" aria-hidden="true"></span>'
     +'<span class="tk"><i class="tk-u"></i>상승</span></span>'
@@ -1481,7 +1457,6 @@ function renderSidoMap(){
   if(MT&&MT.sgg){
     el.innerHTML=priceTilesHtml(MT);
     el.dataset.done='1';
-    if(typeof scrollCue==='function'&&el.querySelector) scrollCue(el.querySelector('.map-scroll'));   // 시험 하네스는 함수만 떼어 돌린다
     if(!el.dataset.trLink){ el.dataset.trLink='1'; el.addEventListener('click',function(e){ onTrendLink(e,'score_map'); }); }
     return;
   }

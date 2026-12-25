@@ -509,8 +509,8 @@ def test_price_buttons_draw_the_nationwide_district_map_in_the_card(geo):
     여기서 따로 계산한다(JS 함수를 그대로 다시 부르지 않는다).
     변이(각각 실제로 넣어 빨간 것을 확인): sggLastRow 가 월세(wo)를 빼면 월간 세 줄 단정, renderSidoMap 의 시군구 갈래를
           지우면(시세 모드도 시도 지도) 지도 단정, priceTilesHtml 의 링크 주기를 'week' 로 박으면 월간 링크 단정, priceOk 를
-          SIDO_GEO 필수로 되돌리면 no_geo 의 잠금 단정이, priceTilesHtml 에서 범례·안내를 지도 위로 되돌리면 순서 단정이, .cue 덮개를
-          빼면 흐림 단정이 빨개진다.
+          SIDO_GEO 필수로 되돌리면 no_geo 의 잠금 단정이, priceTilesHtml 에서 범례·안내를 지도 위로 되돌리면 순서 단정이
+          빨개진다.
     픽스처: 합성 주(2026-09-07)·달(2026-08), 시군구 코드는 저장소 NATION_TILE 의 모든 칸(값은 코드마다 다른 합성 값),
           sido-geo.js 좌표가 있는 경우와 없는 경우.
     """
@@ -543,9 +543,9 @@ def test_price_buttons_draw_the_nationwide_district_map_in_the_card(geo):
         assert links and all(x.startswith('#stats-market-%s~' % k) for x in links), (mode, links[:3])
         assert len(set(links)) == len(codes), (mode, len(set(links)), len(codes))
         assert '<span class="wg-when">%s</span>' % head in h, (mode, re.search(r'wg-when">([^<]*)<', h).group(1))
-        # 지도가 먼저, 범례·계열 줄과 안내 문장은 지도 아래(2026-10-30 '설명은 콘텐츠 아래'), 지도 상자는 가장자리 흐림(.cue) 안
+        # 지도가 먼저, 범례·계열 줄과 안내 문장은 지도 아래(2026-10-30 '설명은 콘텐츠 아래')
         assert h.index('class="map-scroll') < h.index('class="wg-when"') < h.index('class="map-act"'), mode
-        assert '<div class="cue"><div class="map-scroll wg-map">' in h, mode
+        assert '<div class="map-scroll wg-map">' in h, mode
         assert ('가운데 = 전세 · 아래 = 월세' in h) == (n == 3)
         # 칸 줄의 뜻과 밀기 안내는 지도 위 한 줄(home-4 — 지도 아래 1,100px 아래에 있던 밀기 안내를 위로)
         top = h[:h.index('class="map-scroll')]

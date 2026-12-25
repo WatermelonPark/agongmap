@@ -199,7 +199,8 @@ MAP_BOX_CSS = ('.mm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}'
 MAP_CSS = MAP_BOX_CSS + ('.mm-cap .go,a.go40{display:inline-flex;align-items:center;min-height:40px}'
                          '.mm-swipe,.mm-swipe-top{display:none}@media(max-width:520px){.mm-swipe{display:inline}'
                          '.mm-swipe-top{display:block;font-size:13px;color:var(--muted);text-align:right;margin:0 0 6px}}')
-# 밀어 보는 지도의 가장자리 흐림(2026-10-31 디자인 리뷰 2차 — 홈·시세 탭에는 .cue 가 있는데 그 거울인 /weekly/ 머리 지도와 시도 리포트
+# 시도 리포트 분기표의 가장자리 흐림. 지도에서는 뺐다(2026-12-25 대표 지적 '지도 테두리가 뿌옇게 보인다') — '옆으로 밀어' 문장이 대신한다.
+# 처음 이력: 밀어 보는 지도의 가장자리 흐림(2026-10-31 디자인 리뷰 2차 — 홈·시세 탭에는 .cue 가 있는데 그 거울인 /weekly/ 머리 지도와 시도 리포트
 # 조각에는 없었다). 홈 app.css .cue 와 같은 규칙·같은 동작이다: 상자(.cue) 위에 덮개를 그리고, 밀 것이 남은 쪽만 켠다.
 # 바탕색 덮개(background local) 방식은 불투명한 칸 아래에 그려져 정작 넘친 자리에서 보이지 않았다.
 CUE_CSS = ('.cue{position:relative}.cue::before,.cue::after{content:"";position:absolute;top:0;bottom:0;width:28px;'
@@ -835,7 +836,7 @@ def put_brand(s):
     return _DN2.sub(lambda m: m.group(1) + N.DN_INK, s)
 
 
-_DESK_LINK = re.compile(r'<link rel="stylesheet" href="/desk\.css[^"]*"[^>]*>')
+_DESK_LINK = re.compile(r'<link rel="stylesheet" href="/desk\.css[^"]*"[^>]*>(?:<style data-motion>.*?</style>)?')
 _BODY_TAG = re.compile(r'<body\b[^>]*>')
 
 
@@ -894,19 +895,18 @@ def build(W, Q):
         '  ' + stale_js,
         # 지도 규칙은 지도 **앞**에 둔다 — 160KB 지도 뒤에 두면 '옆으로 밀어' 줄이 기본 16px 로 먼저 그려졌다가 13px 로 줄며
         # 지도가 7px 올라갔다(375px CLS 0.145, 2026-11-12 배포 점검).
-        '  <style>%s</style>' % (MAP_CSS + CUE_CSS),
+        '  <style>%s</style>' % MAP_CSS,
         '  <div class="minimap">',
         # 좁은 화면의 '옆으로 밀어 전체 보기'는 지도 **위**에도 — 아래 캡션만으로는 1,100px 높이 지도 꼭대기에서 오른쪽(강원·경북·부산)이
         # 있는지 몰랐다(2026-11-07 디자인 검수 reports-7). 넓은 화면은 지도가 다 들어와 보이지 않는다(MAP_CSS).
         '    <p class="mm-swipe-top">옆으로 밀어 전체 보기 →</p>',
-        '    <div class="cue"><div class="mm-scroll">%s</div></div>' % svg,
+        '    <div class="mm-scroll">%s</div>' % svg,
         # 범례는 왼쪽 하락 → 오른쪽 상승(시세 가로축 정본, 2026-10-06) — 홈 시세 지도 wg-key 와 같은 방향(전수리뷰 X2-9·Z2-7)
         '    <div class="mm-cap"><span><i style="background:#3a7bd5"></i>하락</span>'
         '<span><i style="background:#e0564a"></i>상승</span><span>시군구 %s</span>'
         '<span>지역을 누르면 주간 그래프<span class="mm-swipe"> · 옆으로 밀어 전체 보기</span></span>%s'
         '<a class="go" href="/#stats-market-week-rank">TOP 10 →</a></div>' % (map_what, pk and '<span>%s</span>' % pk),   # 시세 탭 순위 보기(2026-10-10)
         '  </div>',
-        '  <script>(function(){%sdocument.querySelectorAll(".minimap .mm-scroll").forEach(cueBox);})();</script>' % CUE_JS,
     ])
 
     # ── 시군구 TOP 3 (홈 TOP 10 과 같은 대상: SGG_QNAME 에 이름이 있고 값이 있는 곳)

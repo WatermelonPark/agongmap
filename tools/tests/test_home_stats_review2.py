@@ -12,7 +12,7 @@
      375px 에서는 좌우 여백 0 으로 화면 끝에 붙었다. 주간 구역 링크 둘은 아래 큰 단추(400px) 밖으로 벌어졌다.
   ⑥ 375px 시세 카드에서 '매매 전주 대비'가 감춰져 '+0.07%'가 매매인지 전세인지 알 수 없었다.
 
-변이(각각 실제로 넣어 빨간 것을 확인): scrollCue 의 cue-r 판정을 뒤집으면 흐림 단정이, mapDateChip 에 검은 띠(<div><span>)를
+변이(각각 실제로 넣어 빨간 것을 확인): home-stats.js 지도 상자를 .cue 로 되돌리면 흐림 단정이, mapDateChip 에 검은 띠(<div><span>)를
 되살리면 기준 줄 단정이, rankTables 의 열 머리를 unit 으로 되돌리면 순위 변화 단정이, .rk-up 을 #c0392b 로 되돌리면 무채색
 단정이, OCC_COL 을 옛 #3a7bd5 로 되돌리면 팔레트 단정이, .smode 넓은 화면 규칙을 지우면 정렬 단정이, .crecent 를 620px·좌우 0
 으로 되돌리면 정렬 단정이, .agg-wk .agg-p 규칙을 지우면 카드 단정이 빨개진다.
@@ -40,29 +40,15 @@ def _rule(css, sel):
     return m.group(1)
 
 
-def test_scroll_cue_marks_the_side_with_more_to_scroll():
-    fn = J.fn(HS.home_source(), 'scrollCue')
-    js = fn + r'''
-function mk(sw,cw,sl){
-  var cls={cue:1};
-  var w={classList:{contains:function(c){return !!cls[c];},toggle:function(c,on){if(on)cls[c]=1;else delete cls[c];}}};
-  var box={parentNode:w,scrollWidth:sw,clientWidth:cw,scrollLeft:sl,addEventListener:function(){}};
-  return [box,cls];
-}
-var out=[];
-[[600,320,0],[600,320,280],[600,320,140],[300,320,0],[600,0,0]].forEach(function(a){
-  var b=mk(a[0],a[1],a[2]); scrollCue(b[0]); out.push(Object.keys(b[1]).sort().join(' '));
-});
-process.stdout.write(JSON.stringify(out));
-'''
-    got = J.node(js)
-    # 처음(오른쪽만) · 끝(왼쪽만) · 가운데(둘 다) · 안 넘침(없음) · 숨은 상자(판정 안 함)
-    assert got == ['cue cue-r', 'cue cue-l', 'cue cue-l cue-r', 'cue', 'cue'], got
-    css = _css()
-    assert 'opacity:1' in _rule(css, '.cue.cue-l::before,.cue.cue-r::after')
-    stats = HS.home_source()
-    assert '<div class="cue"><div class="map-scroll">' in J.fn(stats, 'drawNationMap'), '시세 탭 지도 상자에 흐림 덮개가 없다'
-    assert 'scrollCue(box)' in J.fn(stats, 'syncSwipe'), '보일 때(syncSwipe) 흐림을 다시 재지 않는다'
+def test_maps_have_no_edge_fade():
+    """지도 상자 가장자리에 흐림 덮개가 없다(2026-12-25 대표 지적 — 테두리가 뿌옇게 보인다). 밀 수 있다는 안내는 문장으로 남는다.
+    변이: home-stats.js 의 .map-cell 을 .cue 로 되돌리거나 /weekly/ 지도를 .cue 로 감싸면 빨개진다."""
+    src = HS.home_source()
+    assert 'scrollCue' not in src and 'class="cue"' not in src and '.cue' not in _css()
+    assert '옆으로 밀어 전체 보기' in src
+    with io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'weekly', 'index.html'), encoding='utf-8') as f:
+        wk = f.read()
+    assert 'class="cue"' not in wk and 'cueBox' not in wk and '옆으로 밀어 전체 보기' in wk
 
 
 def test_stats_map_has_a_light_basis_line_and_a_legend_under_the_map():

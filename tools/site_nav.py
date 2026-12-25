@@ -212,8 +212,17 @@ def desk_version():
         return _hashlib.sha1(f.read().replace(b'\r\n', b'\n')).hexdigest()[:8]
 
 
+# ── 움직임(2026-12-25 대표 요청) ─────────────────────────────────────────────────────────────────────
+# 모든 탭바 페이지: 다른 화면으로 넘어갈 때 짧게 겹쳐 바뀌고(모르는 브라우저는 예전처럼 바로 바뀐다) 탭바는 제자리에 둔다. 카드·단추는
+# 누르는 동안 살짝 작아진다. 첫 그림 전에 있어야 하므로 <head> 의 desk 링크 뒤에 인라인으로 싣는다. '동작 줄이기'를 켠 기기에는 없다.
+MOTION_CSS = ('@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}'
+              '::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}'
+              '.bottomnav{view-transition-name:agnav}'
+              '.kcard:active,.qcard:active,.rchip:active,button:active{scale:.98}}')
+
+
 def desk_link():
-    return '<link rel="stylesheet" href="/desk.css?v=%s" media="(min-width:1024px)">' % desk_version()
+    return '<link rel="stylesheet" href="/desk.css?v=%s" media="(min-width:1024px)"><style data-motion>%s</style>' % (desk_version(), MOTION_CSS)
 
 
 def desk_body(kind, cls=None):
