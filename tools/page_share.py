@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""생성 페이지(/weekly/·/monthly/)의 공유 버튼 — 홈 마케팅 검수 B8·VIRAL-1(2026-09-27).
+"""생성 페이지(/weekly/·/monthly/·콘텐츠 글)의 공유 버튼 — 홈 마케팅 검수 B8·VIRAL-1(2026-09-27).
 
 매주·매달 바뀌어 단톡방에 퍼뜨리기 좋은 화면에 공유 수단이 없었다(공유 코드는 퀴즈와 시도 리포트뿐). 두 관례를
 그대로 잇는다.
@@ -89,16 +89,19 @@ if(k)['pointerenter','touchstart','focus'].forEach(function(t){k.addEventListene
 })();"""
 
 
-def block(d, lead, src=None):
-    """공유 구역 HTML(스타일·스크립트 포함). d: ct·url·title·text·img·w·h·btn. lead 가 비면 버튼 위 문구 줄을 싣지 않는다."""
+def block(d, lead, src=None, inner=False):
+    """공유 구역 HTML(스타일·스크립트 포함). d: ct·url·title·text·img·w·h·btn. lead 가 비면 버튼 위 문구 줄을 싣지 않는다.
+    inner 는 글 본문 단 안에 넣는 꼴이다 — 이미 .wrap 안이라 section·wrap 을 겹치지 않는다(좌우 여백이 두 번 들어간다)."""
     key, sdk = kakao_consts(src)
     sid = 'share-' + d['ct']
     js = _JS % {'d': json.dumps({k: d[k] for k in ('ct', 'url', 'title', 'text', 'img', 'w', 'h', 'btn')},
                                 ensure_ascii=False).replace('</', '<\\/'),
                 'key': json.dumps(key), 'sdk': json.dumps(sdk), 'id': sid}
-    return ('<section class="pshare" id="%s" aria-label="공유"><div class="wrap">'
+    a, z = (('<div class="pshare" id="%s" role="group" aria-label="공유">', '</div>') if inner else
+            ('<section class="pshare" id="%s" aria-label="공유"><div class="wrap">', '</div></section>'))
+    return ((a +
             '%s<div class="pshare-row">'
             '<button type="button" class="pshare-btn pshare-k" onclick="agShare(\'kakao\',this)">%s카카오톡 공유</button>'
             '<button type="button" class="pshare-btn" onclick="agShare(\'link\',this)">%s링크 공유</button>'
-            '</div></div></section>\n<style>%s</style>\n<script>%s</script>'
+            '</div>' + z + '\n<style>%s</style>\n<script>%s</script>')
             % (sid, ('<p class="pshare-lead">%s</p>' % html.escape(lead)) if lead else '', _ICON_K, _ICON_S, CSS, js))

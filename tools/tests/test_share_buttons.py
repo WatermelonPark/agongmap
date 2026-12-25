@@ -424,3 +424,35 @@ def test_an_sdk_that_loads_without_defining_kakao_falls_back_instead_of_spinning
             'function share(){ if(needKakao(share))return; fell++; }\n'
             'share(); setTimeout(()=>process.stdout.write(JSON.stringify({n:n,fell:fell,fail:KAKAO_FAIL})),50);')
     assert c == {'n': 1, 'fell': 1, 'fail': True}, c
+
+
+# ── 콘텐츠 글(2026-12-25 대표 요청) ──────────────────────────────────────────
+
+def test_post_page_has_share_buttons_for_its_own_link():
+    """글 본문과 출처 사이에 공유 버튼이 한 벌 있고, 보내는 제목·링크·그림이 그 글의 것이며, 링크 회차가 갱신일이다.
+
+    변이: share_payload 의 회차를 고정값으로 바꾸면, 그림을 브랜드 카드로 고정하면, build_page 에서 PS.block 을 빼면 빨개진다.
+    픽스처: 제목에 큰따옴표가 든 가짜 글 한 편. 구운 스크립트를 node 로 돌려 카카오 피드와 링크 복사 내용을 본다.
+    """
+    import content_tables as CT
+    import make_content_pages as MC
+    data = CT.load()
+    seen = set()
+    for day in ('2030-01-10', '2030-01-11'):
+        meta = {'section': 'danji', 'slug': 'x-share', 'title': '장관 "희망" 발언', 'summary': '요약입니다.', 'topic': 'redevelop',
+                'date': '2030-01-09', 'updated': day, 'sources': ['국토교통부']}
+        page, _ = MC.build_page(meta, '## 첫 절\n\n본문입니다.\n', data)
+        assert page.count('class="pshare"') == 1 and page.count('agShare(') == 2
+        assert page.index('본문입니다.') < page.index('class="pshare"') < page.index('숫자의 출처</h2>')
+        d, key, _ = _page_share(page)
+        u = urlsplit(d['url'])
+        assert u.path == '/danji/x-share/'
+        assert parse_qs(u.query) == {'utm_source': ['post_share'], 'utm_medium': ['viral'],
+                                     'utm_campaign': ['post_' + day.replace('-', '')]}
+        assert (d['title'], d['text'], d['img']) == (meta['title'], meta['summary'], MC.og_image(meta))
+        c = _run_page_share(page, {'sdk': 'ready', 'os': True})
+        assert c['kakao'][0]['content']['link']['webUrl'] == d['url'] and c['key'] == key
+        c = _run_page_share(page, {'sdk': 'fail', 'os': False}, 'link')
+        assert c['clip'] == [d['title'] + '\n' + d['url']]
+        seen.add(d['url'])
+    assert len(seen) == 2
