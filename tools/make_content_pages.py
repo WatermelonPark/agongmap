@@ -37,6 +37,7 @@ import content_md as CM            # noqa: E402  (프런트매터·원고 읽기
 import content_tables as CT        # noqa: E402  (자리표 → 사이트 데이터)
 import make_indicator_pages as I   # noqa: E402  (뼈대 SHELL·fill·sitemap 갱신)
 import make_sido_pages as SP       # noqa: E402  (keep_dates — 내용이 같으면 옛 날짜 유지)
+import page_share as PS           # noqa: E402  (글 끝 카카오톡·링크 공유 버튼)
 import home_src as HS             # noqa: E402  (홈 파일 위치의 정본 — 백로그 10)
 import site_nav as N              # noqa: E402  (탭바·뒤 단계 표식 구간 LATE_SLOTS 의 정본)
 
@@ -70,6 +71,17 @@ def og_image(meta, root=ROOT):
         if os.path.exists(os.path.join(root, rel)):
             return '%s/%s?v=%s' % (SITE, rel, meta['updated'])
     return SITE + OG_IMAGE
+
+
+def share_payload(meta, root=ROOT):
+    """글 공유 버튼 내용(page_share.block 의 d). 그림은 og:image 와 같은 카드다.
+
+    링크 회차는 post_갱신일 — 카카오톡이 페이지 주소로 미리보기를 보관하므로 글을 고치면 주소도 달라져 새로 긁어 간다.
+    """
+    url = '%s/%s/%s/' % (SITE, meta['section'], meta['slug'])
+    return {'ct': 'post', 'url': PS.link(url, 'post_share', 'post_' + str(meta['updated']).replace('-', '')),
+            'title': meta['title'], 'text': meta['summary'], 'img': og_image(meta, root), 'w': 1200, 'h': 630, 'btn': '글 읽기'}
+
 
 # 섹션 이름은 content_md.TOPICS 의 짧은 이름에서 온다(칩 = 빵부스러기 = <title> = og = 카드 = llms). 여기에는 소개 한 줄만 적는다.
 _SECTION_DESC = {
@@ -1466,10 +1478,10 @@ def build_page(meta, body_md, data, prev=None, nxt=None, others=None, board=None
         '<section class="post"><div class="wrap pgrid">'
         '<div class="phead">%s</div>'
         '<aside class="pside" aria-label="한눈에">%s%s</aside>'
-        '<div class="pbody">%s<div class="cbody">%s</div>%s%s%s%s<div class="cnav">%s</div></div>'
+        '<div class="pbody">%s<div class="cbody">%s</div>%s%s%s%s%s<div class="cnav">%s</div></div>'
         '</div></section>%s%s'
         % (crumb, CB.nobreak(html.escape(meta['title'])), _day_long(meta['date']), _day_long(meta['updated']), AUTHOR,
-           CB.nobreak(head), side, toc, jump, CB.nobreak(body_html), CB.nobreak(src_html), CB.nobreak(faq_html), place, more,
+           CB.nobreak(head), side, toc, jump, CB.nobreak(body_html), PS.block(share_payload(meta), '', inner=True), CB.nobreak(src_html), CB.nobreak(faq_html), place, more,
            ''.join(nav), VIEW_JS if 'class="cimg"' in body_html else '', CB.POST_JS if jump or 'class="ctab rt tight' in body_html else ''))
     # 제목·요약은 <title> 과 og 속성 값에 들어간다. 반박 글 제목에는 발언을 그대로 옮긴 큰따옴표가 있어
     # 이스케이프하지 않으면 속성이 그 자리에서 끊긴다(2026-10-29 게이트가 잡았다).
