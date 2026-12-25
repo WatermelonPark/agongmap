@@ -306,6 +306,14 @@ footer a{color:var(--ink2)}
 .pop a::before{content:counter(p);flex:none;width:14px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
 .pop a:hover{text-decoration:underline}
 .hub-pop .cmeta{margin:0}
+@media (prefers-reduced-motion:no-preference){
+.pop li{animation:popin .42s cubic-bezier(.2,.7,.3,1) both}
+.pop li:nth-child(2){animation-delay:.07s}.pop li:nth-child(3){animation-delay:.14s}.pop li:nth-child(4){animation-delay:.21s}.pop li:nth-child(5){animation-delay:.28s}
+.pop a::before{transition:translate .15s}.pop a:hover::before{translate:3px 0}
+.one .ot i{transform-origin:left;animation:barin .7s cubic-bezier(.2,.7,.3,1) both}
+}
+@keyframes popin{from{opacity:0;transform:translateY(10px)}}
+@keyframes barin{from{transform:scaleX(0)}}
 .hub-head h1{font-size:var(--h1-report);line-height:1.2}
 @media (min-width:1024px){.post-head h1{font-size:38px}}
 .ctldr{background:var(--mark-soft);border-left:3px solid var(--brand);padding:12px 16px;margin:0 0 14px}
@@ -602,7 +610,7 @@ table.ct{table-layout:fixed;font-variant-numeric:tabular-nums}
 @media (min-width:1200px){html:has(body[data-desk=post] .pjump){scroll-padding-top:76px}}
 @media print{.pjump,.ptoc,.rt-b,.cseg,.cf-one{display:none!important}}
 </style><script>document.documentElement.classList.add("js")</script>
-<link rel="stylesheet" href="/desk.css?v=13bc0122" media="(min-width:1024px)">
+<link rel="stylesheet" href="/desk.css?v=13bc0122" media="(min-width:1024px)"><style data-motion>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}.bottomnav{view-transition-name:agnav}.kcard:active,.qcard:active,.rchip:active,button:active{scale:.98}}</style>
 </head>
 <body data-desk="post">
 <a class="skip" href="#main">본문으로 건너뛰기</a>

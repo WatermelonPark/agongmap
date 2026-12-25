@@ -16,9 +16,9 @@ var own=b.parentNode.parentNode.getAttribute("data-ref");
 b.setAttribute("aria-expanded",(!p.hidden&&own===p.dataset.k)?"true":"false");});});});
 /* 시세 지도 주간·월간(zone_map, 2026-10-10) — 단추(data-zm)와 같은 값의 묶음(.zm)만 보인다. 지도가 상자보다 넓을 때만
    '옆으로 밀어 전체 보기'를 켠다(홈 syncSwipe 와 같은 생각 — 숨은 묶음은 넓이가 0 이라 보일 때 다시 잰다). */
-/* 밀어 보는 상자(분기표·지도 조각)의 가장자리 흐림 — /weekly/ 와 같은 MW.CUE_JS(2026-10-31 디자인 리뷰 2차). */
+/* 밀어 보는 분기표의 가장자리 흐림 — /weekly/ 와 같은 MW.CUE_JS(2026-10-31 디자인 리뷰 2차). */
 function cueBox(s){var w=s.parentNode;if(!w||!w.classList)return function(){};if(!w.classList.contains("cue")){w=document.createElement("div");w.className="cue";s.parentNode.insertBefore(w,s);w.appendChild(s);}function f(){if(!s.clientWidth)return;var r=s.scrollWidth-s.clientWidth-s.scrollLeft;w.classList.toggle("cue-r",r>2);w.classList.toggle("cue-l",s.scrollLeft>2);}s.addEventListener("scroll",f,{passive:true});window.addEventListener("resize",f);f();return f;}
-var CUES=[];document.querySelectorAll(".ztb-scroll,.zwk .mm-scroll").forEach(function(s){CUES.push(cueBox(s));});
+var CUES=[];document.querySelectorAll(".ztb-scroll").forEach(function(s){CUES.push(cueBox(s));});
 /* 표의 기본 화면을 맨 아래(미래 분기)로 — 공급을 보러 온 사람이 매번
    28행을 내리게 하지 않는다(2026-08-11 사용자). 과거는 올리면 된다.
    ⚠️ cueBox 가 상자를 .cue 로 감싼 **뒤**에 둔다 — 요소를 옮기면 scrollTop 이 0 으로 돌아가 데스크톱에서 2017~2020 행만
