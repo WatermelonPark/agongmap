@@ -10,7 +10,7 @@
    도구·시험은 이 파일을 직접 열지 말고 tools/home_src.py 의 home_source() 로 읽는다(홈 스크립트에 이어 붙어 온다). */
 /* 판 표식 — home-app.js HOME_BUILD·sw.js VERSION 과 같은 값(test_home_build). 받은 뒤 홈이 견줘 다르면 한 번 새로고침한다
    (partBuildOk: 열어 둔 옛 판 탭이 배포 뒤 ?v=옛판 주소로 새 판 파일을 받는 경우). VERSION 을 올리면 여기도 같이. */
-var HOME_STATS_BUILD='v229';
+var HOME_STATS_BUILD='v230';
 /* 착공→준공 시차별 연결 강도(r) — rebuild_cycle_analysis.link45_leadtime 과 **같은 계산**(전국 착공·준공 12개월 이동평균,
    과거 = 2018.01 앞 착공, 최근 = 그 뒤)을 시차 20~50개월에 펼친 곡선. 봉우리(최강 시차)는 박지 않고 곡선에서 찾는다
    (leadPeak) — 예전엔 옛 분석값 peak_old [27,0.96] 을 따로 박아 같은 화면 주석(28개월)·정본과 갈렸다(전수리뷰 #50·#105).
@@ -936,7 +936,6 @@ function syncSwipe(k){
   const box=m.querySelector('.map-scroll'), sw=m.querySelector('.map-swipe');
   if(!box||!sw||!box.clientWidth)return;
   sw.hidden=!(box.scrollWidth>box.clientWidth+1);
-  if(typeof scrollCue==='function')scrollCue(box);   // 가장자리 흐림(home-app.js) — 보일 때 다시 잰다
 }
 function drawNationMap(k){
   const T=TREND[k], D=trendData(k), S0=D.sgg; if(!S0||!S0.rows.length)return;
@@ -966,7 +965,7 @@ function drawNationMap(k){
        줄였다(2026-11-07 디자인 검수 stats-3·8 — 375px 에서 지도 위 열 덩어리 중 둘). 순위 보기에서는 칸 줄을 숨긴다(app.css). */
     '<div class="map-top">'+mapNav(S0,off,mapDateChip(row.p,SER+' · '+T.unit,gap),k)+
     '<p class="map-rows">칸 숫자: '+(hasWo?'위 = 매매 · 가운데 = 전세 · 아래 = 월세':'위 = 매매 · 아래 = 전세')+'</p></div>'+
-    '<div class="cue"><div class="map-scroll">'+svg+'</div></div>'+
+    '<div class="map-cell"><div class="map-scroll">'+svg+'</div></div>'+
     /* 범례 한 줄(왼쪽 하락 → 오른쪽 상승)은 홈 시세 지도(priceTilesHtml)와 같은 .tb-key 어휘다(2026-10-30 디자인 리뷰 2차) */
     '<div class="map-suplegend"><span class="tb-key wg-key"><span class="tk"><i class="tk-d"></i>하락</span>'+
     '<span class="tk-ramp" aria-hidden="true"></span><span class="tk"><i class="tk-u"></i>상승</span></span>'+

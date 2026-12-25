@@ -29,7 +29,7 @@ import site_nav as N  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 SKIP_DIRS = ('drafts', 'logs', 'node_modules')
-DESK_LINK = re.compile(r'<link rel="stylesheet" href="/desk\.css[^"]*"[^>]*>')
+DESK_LINK = re.compile(r'<link rel="stylesheet" href="/desk\.css[^"]*"[^>]*>(?:<style data-motion>.*?</style>)?')
 BODY = re.compile(r'<body\b([^>]*)>')
 
 

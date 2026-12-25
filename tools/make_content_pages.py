@@ -698,6 +698,15 @@ EXTRA_CSS = LIST_CSS + """
 .pop a::before{content:counter(p);flex:none;width:14px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
 .pop a:hover{text-decoration:underline}
 .hub-pop .cmeta{margin:0}
+/* 움직임(2026-12-25): '많이 본 글'은 위에서부터 차례로 들어오고, 도시 글 '한눈에' 막대는 왼쪽에서 자란다. 한 번만 돈다. */
+@media (prefers-reduced-motion:no-preference){
+.pop li{animation:popin .42s cubic-bezier(.2,.7,.3,1) both}
+.pop li:nth-child(2){animation-delay:.07s}.pop li:nth-child(3){animation-delay:.14s}.pop li:nth-child(4){animation-delay:.21s}.pop li:nth-child(5){animation-delay:.28s}
+.pop a::before{transition:translate .15s}.pop a:hover::before{translate:3px 0}
+.one .ot i{transform-origin:left;animation:barin .7s cubic-bezier(.2,.7,.3,1) both}
+}
+@keyframes popin{from{opacity:0;transform:translateY(10px)}}
+@keyframes barin{from{transform:scaleX(0)}}
 .hub-head h1{font-size:var(--h1-report);line-height:1.2}
 @media (min-width:1024px){.post-head h1{font-size:38px}}
 /* 글 머리: 빵부스러기(콘텐츠 › 질문 › 지역) → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 한눈에 그림·핵심 숫자 → 본문. */

@@ -190,17 +190,3 @@ def test_wide_map_view_shows_the_ranks_beside_it_and_phones_do_not():
     assert len(stick) == 1 and re.search(r'min-height:(\d+)px', ' '.join(stick[0])), got
     for sel in ('.gsec.gm-m .map-rank', '.gsec.gm-m .rk-seg', '.gsec.gm-m .map-rank.flow', '.gsec.gm-r .tilemap.rv-flow>.map-rank:not(.flow)'):
         assert ((), 'display:none') in [(m, b) for m, _s, b in C.find(css, sel)], sel
-
-
-def test_map_edge_cue_listens_to_the_window_once():
-    """가로로 미는 지도 상자의 가장자리 흐림(scrollCue)은 창 크기 처리기를 하나만 둔다 — 회차를 넘길 때마다 상자가 새로 생겨 처리기가 쌓이면 떼어 낸 상자가
-    붙들려 남는다(2026-12-01 리뷰 실측: 40번 넘기면 처리기 4→44개, DOM 2만 4천→11만 8천). 처리기는 지금 화면에 있는 상자만 다시 잰다.
-    변이(확인): 상자마다 window 에 붙이면 빨개진다. 픽스처: 새로 그린 상자 셋(마지막 하나만 화면에 있다)."""
-    js = J.fn(HS.home_source(), 'scrollCue') + '''
-var n=0, hs=[], window={addEventListener:function(t,f){ n++; hs.push(f); }}, live=[], seen=[];
-var document={querySelectorAll:function(){ return live; }};
-function mk(i){ var w={classList:{contains:function(c){ return c==='cue'; },toggle:function(){ seen.push(i); }}}; return {parentNode:w,scrollWidth:500,clientWidth:300,scrollLeft:0,addEventListener:function(){}}; }
-for(var i=0;i<3;i++){ var b=mk(i); scrollCue(b); live=[b]; }
-seen=[]; hs.forEach(function(f){ f(); });
-process.stdout.write(JSON.stringify([n,seen]));'''
-    assert J.node(js) == [1, [2, 2]]

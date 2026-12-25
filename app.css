@@ -485,13 +485,6 @@
   .map-datechip{margin:0 0 10px;font-size:13px;line-height:1.4;font-weight:500;color:var(--ink);text-align:left;font-variant-numeric:tabular-nums}
   .tilemap{padding:2px 0 4px}
   .map-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  /* 가로로 미는 지도의 가장자리 흐림(home-app.js scrollCue, 2026-10-30 디자인 리뷰 2차) — 밀 것이 남은 쪽에만 지면색으로 흐린다.
-     지도 칸이 불투명이라 표의 배경 그림자 대신 덮개를 쓴다. 누름은 막지 않는다. */
-  .cue{position:relative}
-  .cue::before,.cue::after{content:'';position:absolute;top:0;bottom:0;width:28px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:3}
-  .cue::before{left:0;background:linear-gradient(to left,rgba(244,246,245,0),var(--paper))}
-  .cue::after{right:0;background:linear-gradient(to right,rgba(244,246,245,0),var(--paper))}
-  .cue.cue-l::before,.cue.cue-r::after{opacity:1}
   /* minmax(0,…): 1fr 의 최소값은 표 폭이라 320px 에서 TOP 10 표가 페이지를 20px 가로로 밀었다(2026-09-23 실측). 넘치는 표는 상자 안에서 민다. */
   .map-rank{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:14px 0 20px}
   @media(max-width:720px){.map-rank{grid-template-columns:minmax(0,1fr)}}
@@ -529,7 +522,7 @@
     #view-stats .smode{max-width:1180px}
     #stats-market .gsec.gm-m .tilemap{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:40px;align-items:start}
     #stats-market .gsec.gm-m .tilemap>.map-top{grid-column:1/-1}
-    #stats-market .gsec.gm-m .tilemap>.cue,#stats-market .gsec.gm-m .tilemap>.map-suplegend{grid-column:1}
+    #stats-market .gsec.gm-m .tilemap>.map-cell,#stats-market .gsec.gm-m .tilemap>.map-suplegend{grid-column:1}
     #stats-market .gsec.gm-m .tilemap>.map-rank:not(.flow){display:grid;grid-template-columns:minmax(0,1fr);grid-column:2;grid-row:2/span 2;gap:22px;margin:0}
   }
   /* 두 표(약 890px)가 창에 다 들 때만 따라온다 — 낮은 창에서 붙이면 하락 표 아래쪽을 지도 끝까지 내려야 본다(12-01 리뷰) */
