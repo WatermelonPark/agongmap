@@ -1821,3 +1821,28 @@ def test_area_sum_adds_moveins_and_need_before_dividing():
     for bad in ('작은시+작은시', '작은시+', '작은시+서울'):
         with pytest.raises(CT.TableError):
             CT.value(d2, 'share3', [bad])
+
+
+def test_popular_posts_follow_the_file_and_disappear_when_stale(tmp_path):
+    """허브 '많이 본 글'은 popular.json 순서대로 다섯 편까지, 내려간 글은 건너뛰고, 집계 끝날이 35일 넘게 지나거나 남은 글이
+    셋 미만이거나 파일이 없으면 절이 빠진다. 방문 수는 화면에 없다.
+
+    변이: 묵음 검사를 빼면, 없는 글을 거르지 않으면(KeyError), POPULAR_N 자르기를 빼면 빨개진다.
+    픽스처: 가짜 글 일곱 편과 임시 폴더의 순위 파일. 저장소 파일은 적힌 글이 실제 원고에 있는지만 본다.
+    """
+    metas = [{'section': 'danji', 'slug': 's%d' % i, 'title': '글 <%d>' % i} for i in range(7)]
+    f = tmp_path / 'content' / 'popular.json'
+    f.parent.mkdir()
+    assert MC.popular_block(metas, str(tmp_path), '2030-02-01') == ''
+    put = lambda posts: f.write_text(json.dumps({'from': '2030-01-01', 'to': '2030-01-28', 'posts': posts}), encoding='utf-8')
+    put(['danji/s3', 'danji/gone', 'danji/s0', 'danji/s6', 'danji/s1', 'danji/s2', 'danji/s4'])
+    got = MC.popular_block(metas, str(tmp_path), '2030-03-04')
+    assert re.findall(r'href="/danji/(s\d)/"', got) == ['s3', 's0', 's6', 's1', 's2']
+    assert '글 &lt;3&gt;' in got and '1/1~1/28' in got
+    assert MC.popular_block(metas, str(tmp_path), '2030-03-05') == '', '묵은 순위가 남았다'
+    put(['danji/s3', 'danji/s0', 'danji/gone'])
+    assert MC.popular_block(metas, str(tmp_path), '2030-02-01') == ''
+    real = json.load(io.open(os.path.join(ROOT, MC.POPULAR_JSON), encoding='utf-8'))
+    have = {'%s/%s' % (m['section'], m['slug']) for m in _built_metas()}
+    assert real['from'] < real['to'] and len(set(real['posts'])) == len(real['posts'])
+    assert len([p for p in real['posts'] if p in have]) >= 3

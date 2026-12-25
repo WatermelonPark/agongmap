@@ -692,6 +692,12 @@ EXTRA_CSS = LIST_CSS + """
 .hub-head,.post-head{text-align:left}
 .hub-head{padding:32px 0 8px}
 .hub-q .qgrid,.hub-city .cityf{margin-bottom:0}
+.pop{list-style:none;counter-reset:p;margin:0 0 10px;padding:0;border-top:1px solid var(--line)}
+.pop li{counter-increment:p;border-bottom:1px solid var(--line)}
+.pop a{display:flex;gap:12px;align-items:baseline;padding:12px 0;font-size:15px;line-height:1.5;color:var(--ink);text-decoration:none}
+.pop a::before{content:counter(p);flex:none;width:14px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+.pop a:hover{text-decoration:underline}
+.hub-pop .cmeta{margin:0}
 .hub-head h1{font-size:var(--h1-report);line-height:1.2}
 @media (min-width:1024px){.post-head h1{font-size:38px}}
 /* 글 머리: 빵부스러기(콘텐츠 › 질문 › 지역) → 제목 → 메타 → 3줄 요약 → 이 글이 맞는 분 → 한눈에 그림·핵심 숫자 → 본문. */
@@ -1612,6 +1618,34 @@ def basic_row(root=ROOT):
             '</div></section>' % (html.escape(BASIC_H2), html.escape(BASIC_H2), ''.join(out)))
 
 
+POPULAR_JSON = 'content/popular.json'    # {'from','to','posts': ['섹션/slug', …]} — 개발·운영이 방문 통계에서 옮겨 적는다(방문 수는 싣지 않는다)
+POPULAR_N = 5
+POPULAR_DAYS = 35      # 집계 끝날에서 이만큼 지나면 절을 뺀다 — 갱신이 멈춘 순위를 지금 순위처럼 보이지 않는다
+
+
+def popular_block(metas, root=ROOT, today=None):
+    """허브 '많이 본 글'(2026-12-25 대표 결정) — 순위와 집계 기간만 보이고 방문 수는 적지 않는다.
+
+    파일이 없거나 묵었거나 남은 글이 셋 미만이면 빈 글자다(절이 통째로 빠진다). 내려간 글은 건너뛰고 다음 순위로 채운다."""
+    import datetime
+    import kst as KST
+    import sido_zones as SZ
+    try:
+        d = json.load(io.open(os.path.join(root, POPULAR_JSON), encoding='utf-8'))
+    except (IOError, OSError):
+        return ''
+    day = datetime.date.fromisoformat
+    if (day(today or KST.today_iso()) - day(d['to'])).days > POPULAR_DAYS:
+        return ''
+    by = {'%s/%s' % (m['section'], m['slug']): m for m in metas}
+    got = [by[k] for k in d['posts'] if k in by][:POPULAR_N]
+    if len(got) < 3:
+        return ''
+    rows = ''.join('<li><a href="/%s/%s/">%s</a></li>' % (m['section'], m['slug'], html.escape(m['title'])) for m in got)
+    return ('<section class="hub-pop"><div class="wrap"><h2 class="rh2">많이 본 글</h2><ol class="pop">%s</ol>'
+            '<p class="cmeta">%s~%s 방문자 수 순</p></div></section>' % (rows, SZ.day_text(d['from']), SZ.day_text(d['to'])))
+
+
 def build_reports(all_metas, data=None):
     """콘텐츠 허브(2026-11-05 개편) — '질문으로 찾기' 넷, '지역으로 찾기' 시도별 칩, '기본 개념' 칩, 최근 글(첫 HUB_FIRST 장 + 더 보기).
 
@@ -1621,11 +1655,12 @@ def build_reports(all_metas, data=None):
     newest = _newest(all_metas)
     body = ('<header class="hub-head"><div class="wrap">'
             '<nav class="crumb"><a href="/">아공맵</a> › <b>%s</b></nav>'
-            '<h1>%s</h1><p class="cmeta">%s</p>%s</div></header>'
+            '<h1>%s</h1><p class="cmeta">%s</p>%s</div></header>%s'
             '<section class="hub-q"><div class="wrap"><h2 class="rh2">질문으로 찾기</h2>%s</div></section>'
             '<section class="hub-city"><div class="wrap"><h2 class="rh2">지역으로 찾기</h2>%s</div></section>%s'
             '<section class="hub-recent"><div class="wrap"><h2 class="rh2">최근 글</h2>%s</div></section>%s'
             % (html.escape(REPORTS_TITLE), html.escape(REPORTS_NAME), html.escape(REPORTS_DESC), FIND_BOX,
+               popular_block(all_metas),
                questions_block(all_metas), city_chips(all_metas, units=_city_units()), basic_row(),
                cards_grid(newest, fold=HUB_FIRST, compact='klist') if newest else '<p>아직 글이 없습니다.</p>', FILTER_JS))
     url = '%s/%s/' % (SITE, REPORTS_DIR)
