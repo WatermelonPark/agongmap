@@ -17,7 +17,8 @@
 빠진다). 시작 달(초안을 만드는 달)의 입주분까지 넣는다(09-30 대표). 청약홈에만 있는 공고는 같은 단지끼리 묶고, '(N회차)'·
 조합원 취소분은 세대를 더하며 잔여·무순위 같은 재공고는 더하지 않는다(tail_kind, 전수리뷰 BL2-5). 두 자료의 이름은 블록 번호·공고 종류·
 앞에 붙은 지구 이름을 떼고 견준다(same_name, 2026-12-01). 이름도 세대수도 다른 단지(정비사업의 일반분양 공고, 이름이 바뀐 단지)는
-번지와 부번까지 같은 필지로 짝짓는다(same_parcel, 2026-12-25).
+번지와 부번까지 같은 필지로 짝짓는다(same_parcel, 2026-12-25). 분양을 취소하고 이름을 바꿔 다시 낸 공고는 나중 공고만 센다
+(drop_relaunched, 2026-12-26).
 """
 import json
 import os
@@ -457,8 +458,19 @@ ALIASES = (
 )
 
 
+# 분양을 취소하고 이름을 바꿔 다시 낸 단지 — (옛 공고 이름, 새 공고 이름). 옛 공고의 세대는 지어지지 않으므로 새 공고만 센다(drop_relaunched).
+# 취소를 보도로 확인한 것만 한 줄마다 근거와 함께 적는다. 의심되는 쌍은 merge 가 경고로 알린다(relaunch_suspects, 2026-12-26).
+RELAUNCHED = (
+    # 울산 남구 무거동 822-1, 481 → 481. 2025-03 보도: 분양을 취소하고 계약을 합의 해지했으며 일정을 다시 잡는다. 2026-04 같은 시행자가 다시 공고했다.
+    ('무거 비스타동원', '울산신복역 비스타 메트로'),
+    # 구미 도량동 산40-4(꽃동산 1단지), 1,350 → 1,355. 공사가 멈춰 2025-01 보증기관이 환급 절차를 안내했고, 2026-11 이름을 바꿔 같은 1단지를 공급한다(보도).
+    ('구미 그랑포레 데시앙', '구미 파크원 데시앙'),
+)
+
+
 def is_alias(a, b):
-    return any(norm(a) == norm(x) and norm(base_name(b)) == norm(y) for x, y in ALIASES)
+    """부동산원 이름 a 와 청약홈 이름 b 가 표로 확인한 한 단지인가 — 다시 낸 단지가 부동산원 목록에 옛 이름으로 있을 때도 한 번만 센다."""
+    return any(norm(a) == norm(x) and norm(base_name(b)) == norm(y) for x, y in ALIASES + RELAUNCHED)
 
 
 def same_parcel(r, c, ym, n, gc):
@@ -481,6 +493,60 @@ def same_parcel(r, c, ym, n, gc):
         return False
     x, y = (_PART_NO.search(base_name(s)) for s in (r['name'], c.get('HOUSE_NM')))
     return not (_ANY_BLOCK.search(c.get('HOUSE_NM') or '') or (x and y and x.group(1) != y.group(1)))
+
+
+RELAUNCH_UNITS_MIN = 0.95      # 다시 낸 공고로 의심하는 세대수 비(작은 쪽 ÷ 큰 쪽)
+
+
+def _owners(c):
+    """공고의 시행자 이름들 — 회사 꼴 표기를 떼고 쉼표로 나눈다('지엠파크(주),(주)태영건설' ↔ '지엠파크 주식회사')."""
+    return {re.sub(r'주식회사|\(주\)|㈜|\s', '', x) for x in (c.get('BSNS_MBY_NM') or '').split(',')} - {''}
+
+
+def _ch_ym(c):
+    ym = c.get('MVN_PREARNGE_YM') or ''
+    return ym[:4] + '-' + ym[4:6] if len(ym) >= 6 else ''
+
+
+def is_relaunch(old, new):
+    """청약홈 공고 new 가 old 의 분양을 취소하고 다시 낸 공고로 **의심되는가** — 알리는 데만 쓰고 세대를 빼지 않는다(relaunch_suspects).
+
+    필지·시행자·세대수가 같아도 취소를 뜻하지는 않는다. 광양 마동 348-4 는 번지와 시행자(신탁사)가 같은 두 단지가 920·925세대이고 입주가 14달
+    차이다('더샵 광양라크포엠'·'더샵 광양레이크센텀'). 그래서 빼는 일은 취소를 확인한 쌍(RELAUNCHED)만 한다. 의심 조건은 다음과 같다.
+      · 필지(parcel_key)가 같고 시행자가 하나라도 겹친다.
+      · 둘 다 본 공고다 — 회차·조합원 취소분·잔여 공고는 같은 분양의 나머지다(tail_kind).
+      · 입주가 여섯 달 넘게 밀렸다. 한 단지를 유형·블록·회차로 나눈 공고는 입주월이 같거나 몇 달 차이다(광교 A17 360·240, 내포 605·122).
+      · 세대수가 거의 같다(RELAUNCH_UNITS_MIN).
+      · 이름에 블록 번호·사전청약이 없고 단지·차수 번호가 같다(한쪽에만 있어도 다른 것이다)."""
+    p = parcel_key(old.get('HSSPLY_ADRES'))
+    if p is None or p != parcel_key(new.get('HSSPLY_ADRES')) or not _owners(old) & _owners(new):
+        return False
+    a, b = _ch_ym(old), _ch_ym(new)
+    if (old.get('RCRIT_PBLANC_DE') or '') >= (new.get('RCRIT_PBLANC_DE') or '') or not a or not b or _months(b) - _months(a) <= 6:
+        return False
+    n, m = sorted(int(c.get('TOT_SUPLY_HSHLDCO') or 0) for c in (old, new))
+    if not n or n < m * RELAUNCH_UNITS_MIN:
+        return False
+    names = [c.get('HOUSE_NM') or '' for c in (old, new)]
+    if any(tail_kind(x) != 'main' or _ANY_BLOCK.search(x) for x in names):
+        return False
+    x, y = (_PART_NO.findall(s) for s in names)
+    return x == y
+
+
+def drop_relaunched(ch):
+    """RELAUNCHED 의 새 공고가 목록에 있으면 그보다 앞서 난 옛 이름의 공고(본 공고·추가·잔여)를 모두 뺀다."""
+    dead = []
+    for x, y in RELAUNCHED:
+        days = [c.get('RCRIT_PBLANC_DE') or '' for c in ch if norm(base_name(c.get('HOUSE_NM'))) == norm(y)]
+        if days:
+            dead.append((norm(x), max(days)))
+    return [c for c in ch if not any(norm(base_name(c.get('HOUSE_NM'))) == x and (c.get('RCRIT_PBLANC_DE') or '') < d for x, d in dead)]
+
+
+def relaunch_suspects(ch, start):
+    """다시 낸 공고로 의심되지만 표(RELAUNCHED)에 없는 쌍의 이름 — 옛 공고의 입주월이 목록 기간(start 뒤)인 것만."""
+    return [(a.get('HOUSE_NM'), b.get('HOUSE_NM')) for a in ch if _ch_ym(a) >= start for b in ch if is_relaunch(a, b)]
 
 
 def _superseded(g, groups, city):
@@ -532,6 +598,11 @@ def merge(raw, city, start):
     # 청약홈 행은 공급 지역으로 받아 이 캐시의 시도 것뿐이다(area) — 줄임 주소도 이 도시다(19차)
     ch = sorted((r for r in raw['ch'] if in_city(r.get('HSSPLY_ADRES'), city, within, plain, twin, area=True)),
                 key=lambda c: (c.get('RCRIT_PBLANC_DE') or '', c.get('HOUSE_NM') or '', c.get('TOT_SUPLY_HSHLDCO') or ''))
+    ch = drop_relaunched(ch)
+    again = relaunch_suspects(ch, start)
+    if again:
+        print('%s%s — 분양을 취소하고 다시 낸 공고로 의심되는 쌍 %d건(둘 다 셌다, 확인되면 RELAUNCHED 에 적는다): %s'
+              % ('::warning::' if os.environ.get('GITHUB_ACTIONS') else 'WARN: ', label, len(again), again[:3]), file=sys.stderr)
     rows = [dict(ym=r['입주예정월'], name=r['아파트명'], gu=gu_of(r['주소'], city), addr=r['주소'],
                  n=int(r['세대수'] or 0), kind=r['사업유형'], src='입주예정물량정보', note='') for r in occ]
     # 청약홈 주소의 '구' 는 부동산원 목록에 나온 구일 때만 구다. gu_of 는 '…구' 로 끝나는 낱말을 모두 구로 읽어 '성남낙생지구'·
@@ -545,8 +616,7 @@ def merge(raw, city, start):
 
     groups = []
     for c in ch:
-        ym = c.get('MVN_PREARNGE_YM') or ''
-        ym = ym[:4] + '-' + ym[4:6] if len(ym) >= 6 else ''
+        ym = _ch_ym(c)
         if not ym or ym < start:
             continue
         n = int(c.get('TOT_SUPLY_HSHLDCO') or 0)
