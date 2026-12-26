@@ -187,7 +187,7 @@ def main(argv=None):
             skipped.append(str(e))
             continue
         try:
-            title = CT.fill_inline(meta['title'], data)
+            title = CT.fill_inline(meta['title'], CT.for_post(data, meta))      # 3년 창은 글이 정한다 — 페이지 제목과 같은 수
         except Exception:
             title = meta['title']
         miss = _font_misses(card_text(title))

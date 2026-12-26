@@ -27,7 +27,7 @@ def _rolled(data):
     """새해 첫 배치의 저장 모양 — 수집 기준월이 다음 해 1월로 넘어가고, 그보다 앞 해의 단지는 목록에서 빠진다."""
     d = copy.deepcopy(data)
     c = d.get('cities') or {}
-    y = int((c.get('start') or '2026-01')[:4]) + 1
+    y = int(MCM.list_start('9999-12')[:4])      # 원고가 고정한 가장 이른 창의 첫 해. 자료가 이미 새해 모양이면 더 밀지 않는다
     c['start'] = '%d-01' % y
     for f in (c.get('cities') or {}).values():
         f['by_year'] = {k: v for k, v in (f.get('by_year') or {}).items() if int(k) >= y}
@@ -106,3 +106,43 @@ def test_the_list_starts_no_later_than_the_earliest_post_window(tmp_path, monkey
     first = min(int(str(CM.read(p, s, g)[0]['date'])[:4]) + 1 for s, g, p in CM.posts(ROOT))
     assert MCM.list_start('%d-06' % first) == '%d-01' % first
     assert MCM.list_start('%d-11' % (first - 1)) == '%d-11' % (first - 1)     # 창이 아직 오지 않았으면 이번 달 그대로
+
+
+@pytest.mark.parametrize('name', ['test_city_values_agree_with_the_city_tables', 'test_a_year_not_published_yet_is_a_wait_not_an_error',
+                                  'test_the_moveins_chart_carries_the_three_year_line', 'test_three_year_window_starts_the_year_after_the_list_begins'])
+def test_the_gate_itself_passes_on_the_new_year_list(data, monkeypatch, tmp_path, name):
+    """새해 첫 배치가 받는 목록(기준월 1월)에서도 도시 시험이 초록이다. 시험이 창을 자료의 기준월로 뽑고 있어, 2027-01-01 부터 날마다 게이트가 빨개져
+    데이터 커밋이 멈출 참이었다(2026-12-26 전체 리뷰). 저장소의 목록은 12월 모양이라 PR 검사에서는 드러나지 않는다.
+    변이(확인): test_content_pages 의 _post_window 가 data 를 그대로 돌려주면 첫째가, 모의 글의 for_post 를 빼면 둘째가 빨개진다."""
+    import inspect
+    import test_content_pages as T
+    rolled = _rolled(data)
+    monkeypatch.setattr(CT, 'load', lambda *a, **k: copy.deepcopy(rolled))
+    monkeypatch.setattr(T, '_city_json', lambda root=None: copy.deepcopy(rolled['cities']))
+    fn = getattr(T, name)
+    fn(**({'tmp_path': tmp_path} if 'tmp_path' in inspect.signature(fn).parameters else {}))
+
+
+def test_rolling_the_list_start_does_not_add_or_drop_homes():
+    """목록의 시작 달만 새해로 밀면 새해 뒤 단지는 그대로다 — 짝짓기 뒤에 자른다. 달이 없는 '2027-00' 은 그 해에 남는다.
+    변이(확인): merge 가 occ 를 시작 달로 먼저 거르면 797 이 더해지고, in_list 가 글자 그대로 견주면 302 가 빠져 빨개진다."""
+    import city_movein as C
+    occ = lambda ym, nm, ad, n: {'입주예정월': ym, '아파트명': nm, '주소': ad, '세대수': str(n), '사업유형': '재개발'}
+    raw = {'sido': '서울', 'pop': [], 'occ': [occ('2026-12', '성동자이리버뷰', '서울특별시 성동구 용답동 108-1', 1670),
+                                           occ('2027-00', '두산위브더프레스티지', '서울특별시 구로구 고척동 1-1', 302),
+                                           occ('2027-03', '다른단지', '서울특별시 성동구 성수동 9-9', 100)],
+           'ch': [{'HOUSE_NM': '청계리버뷰자이', 'HSSPLY_ADRES': '서울특별시 성동구 용답동 108-1번지 일원', 'TOT_SUPLY_HSHLDCO': '797',
+                   'MVN_PREARNGE_YM': '202702', 'RCRIT_PBLANC_DE': '2026-06-01'}]}
+    dec, jan = (C.merge(raw, '서울', s)['rows'] for s in ('2026-12', '2027-01'))
+    assert [r['n'] for r in dec if r['ym'][:4] == '2027'] == [r['n'] for r in jan] == [302, 100]
+    assert sum(r['n'] for r in dec) == 2072
+
+
+def test_a_complex_without_a_month_is_not_month_zero():
+    """달이 정해지지 않은 단지는 표에서 '27년 중'이고 '몰리는 달'·분기에 끼지 않는다. 변이(확인): _ms·city_peak·city_moveins 의 '00' 갈래를 지우면 빨개진다."""
+    f = {'rows': [{'ym': '2027-00', 'name': '가', 'gu': '', 'n': 900}, {'ym': '2027-05', 'name': '나', 'gu': '', 'n': 100}],
+         'by_year_gu': {'2027': {'': 1000}}, 'occ_max': '2028-06', 'as_of': '2026-12-26'}
+    assert CT._ms('2027-00') == '27년 중' and CT._ms('2027-05') == '27.5'
+    assert CT.city_peak({}, f) == '2027년 5월 100세대'
+    assert [r[:2] for r in CT.city_moveins({}, f, '김포', '2027')[1]] == [['2027Q2', '100'], ['시기 미정', '900'], ['합계', '1,000']]
+    assert CT._month_span(['2027-00', '2027-05']) == '2027년 5월' and CT._month_span(['2027-00']) == '2027년'
