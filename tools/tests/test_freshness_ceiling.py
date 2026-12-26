@@ -228,10 +228,11 @@ def test_confirmed_source_pause_warns_until_review_date(monkeypatch):
     변이(각각 확인): check() 의 WARN.append 를 지우면 경고 단정이 빨강, paused_until 의 날짜 비교를 지우면 '다시 볼 날
           다음 날' 단정이 빨강, SOURCE_PAUSED 를 비우면 첫 단정이 빨강. ('원천이 앞섬'은 grace 안 뒤처짐이 상한보다 늘 짧아
           behind 판정에서 먼저 실패한다 — check() 의 `not behind` 는 그 순서가 바뀌어도 덮지 않게 둔 겹 막이다.)
-    픽스처: 2026-11-10 의 실제 상태 — KOSIS 규모별 매매·전세·월세 표가 2026.06 에서 멈춤(원천도 2026.06), 상한 130일.
+    픽스처: 2026-11-10 에 실제로 있던 상태(지금은 R-ONE 으로 옮겨 목록이 비었다) — KOSIS 규모별 매매·전세·월세 표가 2026.06 에서 멈춤(원천도 2026.06), 상한 130일.
           오늘은 고정한다(데이터 시점과 무관한 합성 날짜라 데이터가 앞으로 가도 같은 판정이다).
     """
     label, ours, cap = '규모별 매매', '2026.06', C.MAX_AGE_BASIC
+    monkeypatch.setattr(C, 'SOURCE_PAUSED', {label: ('2026-11-10', '2026-12-31', 'KOSIS 규모별 가격지수가 2026.06 에서 멈춤')})
     until = datetime.date.fromisoformat(C.SOURCE_PAUSED[label][1])
     frozen = lambda: C.digits(ours)  # noqa: E731
     ahead = lambda: '202609'  # noqa: E731  원천은 새 달을 냈다

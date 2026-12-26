@@ -2287,11 +2287,46 @@ def update_basic(failed=None, permits=None):
 # 본다 — 총계는 초소형(오피스텔성)이 섞여 왜곡되기 때문. 월간 4표를 아파트만
 # 걸러 시도급 20지역 × 규모 6구간으로 담는다. 지수 3종은 전월비 %를 사전 계산,
 # 전월세전환율은 수준(%) 그대로(단위가 달라 UI가 지표 블록으로 격리 표기).
-# 매 실행 전량 재조회(62개월×4호출, 표당 ~15k셀<40k)라 증분 병합이 필요 없다.
-SIZE_TBLS = [('매매', 'DT_30404_B014', True), ('전세', 'DT_30404_B015', True),
-             ('월세', 'DT_30404_B005', True), ('전환율', 'DT_30404_N0009', False)]
+# 매 실행 전량 재조회(62개월×표 넷)라 증분 병합이 필요 없다.
+# 가격지수 셋은 R-ONE '(월) 규모별 …가격지수_아파트', 전환율만 KOSIS 다(2026-12-27). KOSIS 의 같은 표(B014·B015·B005)는 2026.06 에서 멈췄고
+# R-ONE 은 2026.11 까지 있었다. 겹치는 달의 전월비를 지역 15곳 × 규모 6구간에서 견줘 2,012칸이 모두 같은 것을 확인하고 옮겼다.
+SIZE_TBLS = [('매매', 'T248413131622531', True), ('전세', 'T241913131645021', True),
+             ('월세', 'T244963131668796', True), ('전환율', 'DT_30404_N0009', False)]
 SIZE_LABELS = ['40㎡↓', '40~60㎡', '60~85㎡', '85~102㎡', '102~135㎡', '135㎡↑']
 SIZE_MONTHS = 62
+# R-ONE 규모 이름 → 구간 번호(KOSIS C3 과 같은 1~6). 둘째 구간은 표마다 이름이 다르다(매매·전세 '60㎡이하', 월세 '40㎡초과 ~ 60㎡이하' — 값은 같은
+# 40~60㎡ 구간이다). 분류 번호가 아니라 이름으로 고른다: 지역 번호는 표마다 달라, 매매 표의 서울 번호가 월세 표에서는 다른 지역이다.
+SIZE_RONE_CLS = {'40㎡이하': 1, '60㎡이하': 2, '40㎡초과~60㎡이하': 2, '60㎡초과~85㎡이하': 3, '85㎡초과~102㎡이하': 4, '102㎡초과~135㎡이하': 5,
+                 '135㎡초과': 6}
+
+
+def size_from_rone(tbl):
+    """규모별 표가 R-ONE 것인가(KOSIS 표 이름은 'DT_' 로 시작한다). 수집(update_size)과 감시(check_freshness.source_jobs)가 함께 쓴다."""
+    return not tbl.startswith('DT_')
+
+
+def _rone_size_rows(tbl):
+    """R-ONE 규모별 표 → KOSIS 규모별 응답과 같은 모양의 행(C2_NM 모델 지역, C3 구간, PRD_DE, DT). 뒤의 처리(_size_series)를 한 벌로 쓴다.
+
+    지역은 계층 이름(GRP_FULLNM)에서 rone_sido_key 로 고른다 — '전남광주>광주'도 옛 이름 '광주'로 받아 통합 전 달을 가중평균한다.
+    모르는 규모 이름이 오면 예외다. 조용히 버리면 그 구간만 빈다."""
+    src = _rone_recent_rows(tbl, 10 ** 9, 'MM', _rone_since('MM', SIZE_MONTHS))
+    full = {(r.get('GRP_FULLNM') or r.get('GRP_NM') or '').strip() for r in src}
+    want = {}
+    for n in list(WEEKLY_REGIONS) + list(_GJ_OLD):
+        k = rone_sido_key(full, n)
+        if k is not None:
+            want[k] = n
+    out = []
+    for r in src:
+        reg = want.get((r.get('GRP_FULLNM') or r.get('GRP_NM') or '').strip())
+        if reg is None:
+            continue
+        cls = re.sub(r'\s', '', r.get('CLS_NM') or '')
+        if cls not in SIZE_RONE_CLS:
+            raise RuntimeError('규모별 GUARD: R-ONE %s 의 규모 이름 %r 을 모른다 — 채택하지 않음' % (tbl, cls))
+        out.append({'C2_NM': reg, 'C2': '', 'C3': SIZE_RONE_CLS[cls], 'PRD_DE': str(r.get('WRTTIME_IDTFR_ID') or ''), 'DT': r.get('DTA_VAL')})
+    return out
 
 
 def size_last(D):
@@ -2406,9 +2441,12 @@ def update_size(stats, failed=None):
     부분 실패(응답에서 빠져 직전 값을 지킨 지역)가 붙는다."""
     metrics = {}
     for name, tbl, is_idx in SIZE_TBLS:
-        rows = kosis({'orgId': '408', 'tblId': tbl, 'objL1': '01', 'objL2': 'ALL',
-                      'objL3': 'ALL', 'itmId': 'ALL', 'prdSe': 'M',
-                      'newEstPrdCnt': str(SIZE_MONTHS)})
+        if size_from_rone(tbl):
+            rows = _rone_size_rows(tbl)
+        else:
+            rows = kosis({'orgId': '408', 'tblId': tbl, 'objL1': '01', 'objL2': 'ALL',
+                          'objL3': 'ALL', 'itmId': 'ALL', 'prdSe': 'M',
+                          'newEstPrdCnt': str(SIZE_MONTHS)})
         time.sleep(0.2)
         metrics[name] = _size_series(rows, is_idx)
     old = copy.deepcopy(stats.get('규모별'))

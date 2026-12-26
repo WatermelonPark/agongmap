@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """규모별(STATS['규모별'])의 '우리 최신'은 축 끝이 아니라 지표마다 값이 있는 마지막 달이다(전수리뷰 A-2·H2-10).
 
-재현하는 실제 상태: 규모별 축(dates)은 표 넷(매매 B014·전세 B015·월세 B005·전환율 N0009) 시점의 합집합이다. 2026-09-28 전환율이
+재현하는 실제 상태: 규모별 축(dates)은 표 넷 시점의 합집합이다. 2026-09-28 전환율이
 2026.07 을 실어 축 끝이 2026.07 이 됐는데 매매·전세·월세는 2026.06 에서 석 달째 멈춰 있었다. 감시는 매매 표 하나만 원천과 견주고
 우리 최신을 축 끝으로 읽어 초록이었고(나이 상한도 12월에야 돈다), 월간 뒤처짐 알림(month_lag)도 축 끝을 읽었다.
 픽스처: 그 모양의 합성 페이로드 — 축 2026.05~07, 매매·월세는 06 까지, 전세는 05 의 한 지역 한 칸만, 전환율은 07 까지.
@@ -15,6 +15,8 @@
 import datetime
 import os
 import sys
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import update_adv_data as U   # noqa: E402
@@ -63,3 +65,33 @@ def test_month_lag_reads_the_most_lagging_size_metric():
     assert L.monthly_months({}, stats) == {'규모별': (2026, 5), '금리': (2026, 10)}
     s = L.line({}, stats)
     assert s and '규모별 2026.05' in s, s
+
+
+def _rone_rows(vals, cls2='60㎡이하'):
+    """R-ONE 규모별 응답 꼴 — vals: {(계층 이름, 달): 지수}. 여섯 구간에 같은 값 + 구간 번호."""
+    names = ['40㎡이하', cls2, '60㎡초과 ~ 85㎡이하', '85㎡초과 ~ 102㎡이하', '102㎡초과 ~ 135㎡이하', '135㎡초과']
+    return [{'GRP_FULLNM': g, 'GRP_NM': g.split('>')[-1], 'GRP_ID': 1, 'CLS_NM': c, 'WRTTIME_IDTFR_ID': m, 'DTA_VAL': None if v is None else v + i}
+            for (g, m), v in vals.items() for i, c in enumerate(names)]
+
+
+@pytest.mark.parametrize('cls2', ['60㎡이하', '40㎡초과 ~ 60㎡이하'])
+def test_rone_size_rows_pick_sido_and_size_by_name(monkeypatch, cls2):
+    """R-ONE 규모별 가격지수가 KOSIS 와 같은 전월비 여섯 칸이 된다(2026-12-27 이전). 지역은 계층 이름, 규모는 구간 이름으로 고른다. 둘째 구간 이름은
+    표마다 다르다. 통합 전 달의 전남광주는 두 조각의 가중평균이고, 권역('서울>강남지역')은 싣지 않는다.
+    변이(확인): SIZE_RONE_CLS 에서 둘째 구간의 이름 하나를 빼면, rone_sido_key 대신 GRP_NM 을 그대로 쓰면(지방권) 빨개진다."""
+    v = {('서울', '202605'): 100, ('서울', '202606'): 110, ('서울>강남지역', '202605'): 1, ('서울>강남지역', '202606'): 9,
+         ('지방권', '202605'): 100, ('지방권', '202606'): 99, ('제주', '202605'): 100, ('제주', '202606'): None,
+         ('전남광주>광주', '202605'): 100, ('전남광주>광주', '202606'): 102, ('전남광주>전남', '202605'): 100, ('전남광주>전남', '202606'): 102}
+    monkeypatch.setattr(U, '_rone_recent_rows', lambda tbl, need, cycle='WK', since=None: _rone_rows(v, cls2))
+    got = U._size_series(U._rone_size_rows('T1'), True)
+    assert set(got) == {'서울', '지방', '제주', '전남광주'}
+    assert got['서울'] == {'202606': [10.0, 9.9, 9.8, 9.71, 9.62, 9.52]}
+    assert got['지방']['202606'][0] == -1.0 and got['전남광주']['202606'][0] == 2.0
+    assert got['제주'].get('202606', [None] * 6) == [None] * 6
+
+
+def test_an_unknown_rone_size_name_is_refused(monkeypatch):
+    """규모 이름이 바뀌면 그 칸만 조용히 비우지 않고 예외로 올린다(직전 값 유지). 변이(확인): 예외를 continue 로 바꾸면 빨개진다."""
+    monkeypatch.setattr(U, '_rone_recent_rows', lambda tbl, need, cycle='WK', since=None: _rone_rows({('서울', '202606'): 100}, '59㎡이하'))
+    with pytest.raises(RuntimeError):
+        U._rone_size_rows('T1')
