@@ -1760,7 +1760,7 @@ def test_neighbors_and_region_box_skip_posts_that_did_not_build(tmp_path, monkey
     monkeypatch.setattr(MC, 'build_reports', lambda metas, data: ('<html></html>', None))
     monkeypatch.setattr(MC.SP, 'read_old', lambda fp: None)
     monkeypatch.setattr(MC.SP, 'keep_dates', lambda page, old, lm: (page, lm, False))
-    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries: None)
+    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries, gone=(): None)
     for name in ('write_home_recent', 'write_zone_posts', 'write_weekly_column', 'write_moveins_cities'):
         monkeypatch.setattr(MC, name, lambda metas: 0)
     assert MC.main() == 0
@@ -1846,3 +1846,42 @@ def test_popular_posts_follow_the_file_and_disappear_when_stale(tmp_path):
     have = {'%s/%s' % (m['section'], m['slug']) for m in _built_metas()}
     assert real['from'] < real['to'] and len(set(real['posts'])) == len(real['posts'])
     assert len([p for p in real['posts'] if p in have]) >= 3
+
+
+def test_links_to_posts_that_are_not_baked_become_plain_text():
+    """자료를 기다려 굽지 못한 글로 가는 본문 링크는 글자만 남고, 구운 글·목록·다른 페이지 링크는 그대로다(광명 입주물량 글의 404, 2026-12-25).
+    변이(확인): build_page 에서 drop_dead_links 를 빼면 마지막이, 걸러 내는 조건을 뒤집으면 앞이 빨개진다."""
+    have = [{'section': 'danji', 'slug': 'ok-1'}]
+    s = '<a href="/danji/ok-1/">가</a> <a class="x" href="/danji/wait-1/#faq">나 <b>다</b></a> <a href="/danji/">라</a> <a href="/zone/x/">마</a>'
+    assert MC.drop_dead_links(s, have) == s.replace('<a class="x" href="/danji/wait-1/#faq">나 <b>다</b></a>', '나 <b>다</b>')
+    meta = {'section': 'danji', 'slug': 'x-link', 'title': '제목', 'summary': '요약입니다.', 'topic': 'redevelop', 'date': '2030-01-09',
+            'updated': '2030-01-10', 'sources': ['국토교통부']}
+    page, _ = MC.build_page(meta, '## 첫 절\n\n[기다리는 글](/danji/wait-1/)에 적었습니다.\n', CT.load(), others=[meta])
+    assert '/danji/wait-1/' not in page and '기다리는 글' in page
+
+
+def test_share_edition_moves_with_a_title_that_carries_data(tmp_path):
+    """제목에 데이터 숫자가 든 글은 숫자가 바뀌면 카드 주소와 공유 링크 회차가 달라진다. 그 밖의 글은 갱신일만 쓴다.
+    변이(확인): share_edition 이 갱신일만 돌려주면 빨개진다."""
+    a = {'section': 'city', 'slug': 'x', 'updated': '2030-01-10', 'title': '진주 24%', 'summary': '요약', 'title_data': True}
+    b = dict(a, title='진주 31%')
+    pa, pb = MC.share_payload(a, str(tmp_path)), MC.share_payload(b, str(tmp_path))
+    assert pa['url'] != pb['url'] and re.search(r'utm_campaign=post_20300110_[0-9a-f]{6}$', pa['url'])
+    assert MC.share_edition(a) != MC.share_edition(b)
+    assert MC.share_edition(dict(a, title_data=False)) == '2030-01-10'
+    # 카드 주소나 회차만 달라진 글은 '바뀐 글'이 아니다 — 카드가 새로 생긴 날 글 수백 편의 수정일이 함께 오르지 않게.
+    old = '<i>"dateModified": "2030-01-10"</i> /share/section-city.png?v=2030-01-10 utm_campaign=post_20300110"'
+    new = old.replace('section-city.png?v=2030-01-10', 'post-city-x.png?v=2030-01-10-abc123').replace('post_20300110', 'post_20300110_abc123').replace('"dateModified": "2030-01-10"', '"dateModified": "2030-02-01"')
+    got, lm, changed = MC.SP.keep_dates(new, old, '2030-02-01')
+    assert (lm, changed) == ('2030-01-10', False) and 'post-city-x.png?v=2030-01-10-abc123' in got and 'post_20300110_abc123' in got
+
+
+def test_a_broken_popular_file_only_drops_the_block(tmp_path, capsys):
+    """손으로 고치는 popular.json 의 오타는 '많이 본 글' 절만 빼고 경고를 남긴다 — 예전엔 생성기가 죽어 그날 데이터 커밋이 막힐 수 있었다.
+    변이(확인): ValueError·KeyError·TypeError 갈래를 지우면 빨개진다."""
+    metas = [{'section': 'danji', 'slug': 's%d' % i, 'title': '글'} for i in range(4)]
+    (tmp_path / 'content').mkdir()
+    ok = {'from': '2030-01-01', 'to': '2030-01-28', 'posts': ['danji/s0', 'danji/s1', 'danji/s2']}
+    for bad in (dict(ok, to='2030-1-4'), dict(ok, posts=None), {'posts': []}, [], '{'):
+        (tmp_path / 'content' / 'popular.json').write_text(bad if isinstance(bad, str) else json.dumps(bad), encoding='utf-8')
+        assert MC.popular_block(metas, str(tmp_path), '2030-02-01') == '' and 'popular.json' in capsys.readouterr().out, bad

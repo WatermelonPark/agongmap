@@ -50,6 +50,7 @@ on:
 
 permissions:
   contents: write
+  actions: write      # 부르는 쪽이 주지 않으면 발행 워크플로가 이 권한을 쓸 수 없다(시작부터 거부된다)
 
 jobs:
   rebake:

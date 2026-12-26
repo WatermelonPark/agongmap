@@ -194,7 +194,7 @@ def content_card_lines(root=None):
             if not os.path.exists(os.path.join(root, MC.card_rel(s, g)))]
     if not miss:
         return []
-    return ['ℹ️ 글 카드 없음 %d편 — 섹션 공통 카드로 나간다(다음 카드 단계가 굽는다): %s' % (len(miss), ', '.join(miss))]
+    return ['ℹ️ 글 카드 없음 %d편 — 섹션 공통 카드로 나간다(새 글이면 다음 회차에 사라진다, 이틀 넘게 남으면 카드 생성 기록의 건너뜀을 볼 것): %s' % (len(miss), ', '.join(miss))]
 
 
 def content_claim_lines(root=None):

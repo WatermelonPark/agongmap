@@ -382,3 +382,16 @@ process.stdout.write(JSON.stringify([f('강'),f('ㅅㅎ'),f('부산 강서'),f('
     assert got[0][0] == '강릉' and set(got[0]) == {'강릉', '서울 강서구', '부산 강서구'}
     assert got[6] == ['부산 서구', '부산 강서구'] and got[7][0] == '부산 서구', got
     assert got[1] == ['시흥'] and got[2] == ['부산 강서구'] and got[3] == ['광주·전남'] and got[4] == [] and got[5] == ['용인 기흥구']
+
+
+def test_official_name_still_finds_the_region_when_a_post_title_has_it():
+    """글 제목에 '서울시'가 들어 있어도 '서울시'는 서울 리포트를 먼저 낸다 — 줄인 이름은 결과가 하나도 없을 때만 써서, 그런 글이 생긴 뒤로 '서울시'가
+    글만 냈다(2026-12-25 전체 리뷰). 통합 뒤 이름 '전남광주통합특별시'도 찾고, 줄이면 빈 글자가 되는 '광역시'·'·' 는 모든 줄에 맞지 않는다.
+    변이(각각 확인): 지역이 없을 때 다시 찾는 줄을 옛 'n 이 0 일 때'로 되돌리면, 전남광주 바꾸기를 빼면, fit 의 빈 낱말 막기를 빼면 빨개진다.
+    픽스처: 합성 색인에 제목이 '서울시'인 글 하나를 더한 것."""
+    g = _find('''IDXJ.p.push(['서울시 심의 통과한 단지','/danji/z/','재건축','노원']);
+      out.a=type('서울시').map(function(x){ return x[1]; }); out.m=type('전남광주통합특별시').map(function(x){ return x[2]; });
+      out.e=type('광역시').length; out.dot=type('·').map(function(x){ return x[0]; });''')
+    assert g['a'][1].startswith('서울 아파트 공급') and any('심의 통과' in x for x in g['a']), g['a']
+    assert '/zone/e/' in g['m'], g['m']
+    assert g['e'] == 1 and 'fd-c' in g['dot'], g

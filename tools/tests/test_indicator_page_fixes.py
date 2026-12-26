@@ -289,3 +289,22 @@ def test_sitemap_update_dates_a_bare_url_instead_of_adding_a_twin(tmp_path, monk
     for p in ('/a/', '/b/', '/c/'):
         assert x.count('<loc>%s%s</loc>' % (site, p)) == 1, (p, x)
     assert x.count('<lastmod>2026-11-13</lastmod>') == 3, x
+
+
+def test_moveins_headline_drops_the_estimate_label_when_the_year_is_all_actual():
+    """머리 해의 네 분기가 모두 준공 실적이면 큰 숫자 줄과 og:title 이 그 해를 '추정'이라 부르지 않는다(2026-12-25 전체 리뷰 — 2027년 초 석 달쯤 그랬을 자리).
+    변이(확인): est_y 를 True 로 두면 뒤가, False 로 두면 앞이 빨개진다. 픽스처: 저장소 입주 계열에서 마지막 실적 해의 추정 표지를 켜고 끈 두 벌."""
+    base, _ = P.load()
+    y = [r['p'] for r in base['occupancy']['rows'] if not r.get('e')][-1][:4]
+    for est in (True, False):
+        a = copy.deepcopy(base)
+        for r in a['occupancy']['rows']:
+            if r['p'].startswith(y):
+                r.pop('e', None)
+                if est and r['p'].endswith('Q4'):
+                    r['e'] = 1
+        html, _ = I.build_moveins(a, '2031-03-03')
+        big = re.search(r'<div class="bigsub">([^<]*)', html).group(1)
+        og = re.search(r'property="og:title" content="([^"]*)"', html).group(1)
+        assert (I.MOVEINS_EST in big) is est, big
+        assert ('세대(%s 포함)' % I.MOVEINS_EST in og) is est, og

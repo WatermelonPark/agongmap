@@ -234,6 +234,10 @@ def _carry(entry, city, sido):
     return dict(entry, unit='군' if nm.endswith('군') else '시')
 
 
+class FetchFailed(Exception):
+    """수집을 청한 시도를 하나도 받지 못했다 — 파일을 그대로 두고 실패로 끝낸다(워크플로가 경고를 남긴다)."""
+
+
 def build(cities, start, fetch=False, keep=None):
     """도시마다 숫자를 모아 한 묶음으로. keep 에 있는 도시는 그 값을 그대로 쓴다(받지 않는다).
 
@@ -242,7 +246,7 @@ def build(cities, start, fetch=False, keep=None):
     때문에 열세 도시를 다시 받지 않고, 글이 올라온 날에 다른 글의 숫자가 따라 바뀌지도 않는다.
     """
     keep = keep or {}
-    out, done, empty = {}, set(), set()
+    out, done, empty, dead = {}, set(), set(), set()
     old = (_read(OUT) or {}).get('cities') or {}
     for city, sido in sorted(cities.items()):
         if city in keep:
@@ -257,6 +261,12 @@ def build(cities, start, fetch=False, keep=None):
                 # 이번 회차에 빠진다 — 원고 검사가 '자료에 없다'로 멈추는 쪽이 틀린 숫자로 발행하는 쪽보다 낫다.
                 empty.add(sido)
                 print('::warning::%s — %s 의 도시는 지난 값을 둔다' % (e, sido))
+            except (IOError, OSError) as e:
+                # 연결 실패·시간 초과·HTTP 오류. 예전엔 main 의 '캐시가 없다' 갈래로 새어, 한 시도의 시간 초과가 이미 받은 시도까지
+                # 버리고 정상 종료했다(2026-12-25 전체 리뷰).
+                empty.add(sido)
+                dead.add(sido)
+                print('::warning::입주예정 수집 실패(%s) — %s 의 도시는 지난 값을 둔다' % (type(e).__name__, sido))
         if sido in empty:
             if city in old:
                 out[city] = _carry(old[city], city, sido)
@@ -269,6 +279,8 @@ def build(cities, start, fetch=False, keep=None):
             sys.stderr.write('⚠️ 도시 자료를 만들지 못해 건너뛴다: %s (%s: %s)\n' % (city, type(e).__name__, e))
             if city in old:
                 out[city] = _carry(old[city], city, sido)   # 지난 값이 있으면 그대로 둔다(글이 갑자기 건너뛰어지지 않게)
+    if done and done == dead:
+        raise FetchFailed('시도 %d곳을 모두 받지 못했다' % len(done))
     return {'start': start, 'source': '한국부동산원 입주예정물량정보 · 청약홈 분양정보 · KOSIS 주민등록인구',
             'cities': out}
 
@@ -330,6 +342,9 @@ def main(argv=None):
         start = (_read(OUT) or {}).get('start') or start   # 기준월도 기존 파일을 따른다(섞이지 않게)
     try:
         body = build(cities, start, fetch=fetch, keep=keep)
+    except FetchFailed as e:
+        print('city moveins: %s — 파일을 그대로 둔다' % e)
+        return 1
     except (IOError, OSError) as e:
         # 캐시가 없으면 그 도시는 못 만든다. 기존 파일을 지우지 않고 그대로 둔다 — 옛 값이라도 있는 쪽이 낫다.
         print('city moveins: 원천 캐시를 읽지 못했다(%s) — 파일을 그대로 둔다' % e)

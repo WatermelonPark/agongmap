@@ -128,7 +128,7 @@ def _three_posts(monkeypatch, tmp_path, boom):
     monkeypatch.setattr(MC, 'build_reports', lambda metas, data: ('<html></html>', None))
     monkeypatch.setattr(MC.SP, 'read_old', lambda fp: None)
     monkeypatch.setattr(MC.SP, 'keep_dates', lambda page, old, lm: (page, lm, False))
-    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries: None)
+    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries, gone=(): None)
     for name in ('write_home_recent', 'write_zone_posts', 'write_weekly_column', 'write_moveins_cities'):
         monkeypatch.setattr(MC, name, lambda metas: 0)
     return built

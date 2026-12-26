@@ -262,6 +262,18 @@ def key_notes(entries):
     return out
 
 
+def link_notes(text):
+    """본문의 글 링크 → [(줄, ※ 글)]. 원고가 없거나 아직 구워지지 않은 글(자료를 기다리는 글)로 가는 링크는 사이트에 글자만 나간다."""
+    out = []
+    for i, ln in enumerate(text.split('\n')):
+        for sec, slug in re.findall(r'\]\(/(%s)/([a-z0-9-]+)/' % '|'.join(CM.SECTIONS), ln):
+            if not os.path.exists(os.path.join(ROOT, 'content', sec, slug + '.md')):
+                out.append((i + 1, '/%s/%s/ 라는 원고가 없다 — 주소를 볼 것(링크 없이 글자만 나간다)' % (sec, slug)))
+            elif not os.path.exists(os.path.join(ROOT, sec, slug, 'index.html')):
+                out.append((i + 1, '/%s/%s/ 는 아직 구워지지 않은 글이다 — 구워질 때까지 링크 없이 글자만 나간다' % (sec, slug)))
+    return out
+
+
 def table_notes(text):
     """원고 → [(줄, 알림)]. 열이 WIDE_TABLE_COLS 보다 많은 원고 표 — 휴대폰에서 어느 두 열이 보이는지 알려 준다(압축표, content_blocks.rt_table)."""
     out = []
@@ -344,7 +356,7 @@ def main(argv=None):
             summary = CM.read(path, sec, slug, lenient=True)[0].get('summary') or ''
         except Exception:
             summary = ''
-        for ln, why in sorted(term_notes(text) + layout_notes(text, summary, sec) + table_notes(text) + knotes.get(rel, [])
+        for ln, why in sorted(term_notes(text) + layout_notes(text, summary, sec) + table_notes(text) + link_notes(text) + knotes.get(rel, [])
                               + part_notes(text, data) + claim_notes(path, sec, slug, text, data)):
             print('  ※    %s:%d  %s' % (rel, ln, why))
         for ln, why in sorted(waits):

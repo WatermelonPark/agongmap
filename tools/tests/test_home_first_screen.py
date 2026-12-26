@@ -470,3 +470,14 @@ def test_home_weekly_map_shows_sales_and_jeonse_rows():
     t = J.fn(h, 'priceTilesHtml')
     assert 'sggMapSvg(s.vals,' in t and "'위 = 매매 · 아래 = 전세'" in t
     assert 'sggMapSvg' not in J.fn(h, 'renderWeeklyGrid'), '주간 구역에 지도가 남았다 — 홈 지도는 하나다'
+
+
+def test_weekly_conclusion_names_every_sido_with_the_same_value():
+    """표시값이 같은 시도는 모두 적는다 — 2026-02-23 주는 서울·전북이 모두 +0.11 인데 서울만 적었다(2026-12-25 전체 리뷰). 지역을 꼽는 문장의 정본 규칙이다.
+    변이(확인): who 를 best[0] 하나로 되돌리면 빨개진다. 픽스처: 두 곳 동률, 네 곳 동률, 크기가 같고 방향이 반대인 두 곳."""
+    def one(vals):
+        ma = [vals.get(r, 0.01) for r in MW.SIDO]
+        return MW.conclusion({'regions': list(MW.SIDO), 'rows': [{'p': '2030-01-07', 'ma': ma}]})
+    assert one({'서울': 0.11, '전북': 0.111})['text'] == '서울·전북 +0.11%, 가장 크게 올랐습니다'
+    assert '외 1곳' in one({'서울': -0.2, '경기': -0.2, '인천': -0.2, '부산': -0.2})['who']
+    assert one({'서울': 0.3, '경기': -0.3})['who'] == '서울'

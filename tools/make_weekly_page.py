@@ -141,7 +141,8 @@ HEAD_UP, HEAD_DN, HEAD_FLAT = '가장 크게 올랐습니다', '가장 크게 �
 
 
 def conclusion(W):
-    """최신 주의 결론: 표시값(pv2r) 기준 절대 변동이 가장 큰 시도(동률이면 표시 순서가 앞선 곳).
+    """최신 주의 결론: 표시값(pv2r) 기준 절대 변동이 가장 큰 시도. 표시값이 같은 시도는 모두 적는다
+    (지역을 꼽는 문장의 정본 규칙, 이름 줄은 WM.who_text). 크기가 같고 방향이 반대인 곳은 표시 순서가 앞선 쪽의 방향만 적는다.
 
     돌려주는 것 {'p': 조사일, 'text': '경기 +0.23%, 가장 크게 올랐습니다', 'dir': 'up'|'dn'|'',
     'who': '경기', 'val': '+0.23%', 'verb': '가장 크게 올랐습니다'}. 모두 보합이면 who·val 이 None 이고
@@ -165,7 +166,7 @@ def conclusion(W):
     if r == 0:
         return {'p': p, 'text': HEAD_FLAT, 'dir': '', 'who': None, 'val': None, 'verb': HEAD_FLAT, 'best': best}
     verb = HEAD_UP if r > 0 else HEAD_DN
-    who = SZ.disp(best[0])   # 화면 이름(백로그 46) — best 는 키 그대로 둔다
+    who = WM.who_text(SZ.disp(z) for z, v in sido if pv2r(v) == r)   # 화면 이름(백로그 46) — best 는 키 그대로 둔다
     return {'p': p, 'text': '%s %s%%, %s' % (who, pv2(best[1]), verb), 'dir': sign(best[1]),
             'who': who, 'val': pv2(best[1]) + '%', 'verb': verb, 'best': best}
 

@@ -768,3 +768,14 @@ def test_post_images_carry_their_size(tmp_path, monkeypatch):
     monkeypatch.setattr(MC, 'ROOT', str(tmp_path))
     got = MC.content_img_src(''.join('<p><img src="img/%s.png" alt="그림" loading="lazy"></p>' % x for x in 'abcd'), 'danji')
     assert '<img src="/content/danji/img/a.png" alt="그림" loading="lazy" width="1200" height="630">' in got and got.count('width=') == 1, got
+
+
+def test_asking_rent_is_not_called_a_median():
+    """'전세 매물'(지금 나온 매물의 호가)은 휴대폰 압축표에서 '전세 중위'라고 부르지 않고, 중위값 열이 있으면 그 열을 남긴다.
+    단지 글 7편이 매물 한 건의 호가를 '전세 중위'로 보였다(여의도 시범 18평형 5억, 실제 중위 2억 6,000만 — 2026-12-25 전체 리뷰).
+    변이(확인): key_head 의 조건을 '율' 검사로 되돌리면, _KEYS 의 (?! 매물) 을 지우면 빨개진다."""
+    med = '전세 실거래 건수·중위값(2026년 9~11월)'
+    assert CB.key_head('전세 매물') == '전세 매물' and CB.key_head('전세가율') == '전세가율'
+    assert CB.key_head(med) == CB.key_head('전세(8~10월)') == '전세 중위'
+    head = ['평형', '매물 호가', '전세 매물', med, '전세가율']
+    assert [head[j] for j in CB.key_cols(head)] == ['매물 호가', med]

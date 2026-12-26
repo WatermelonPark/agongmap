@@ -15,6 +15,7 @@
 실행: python tools/make_content_pages.py   # 생성 + sitemap 갱신. 원고가 없으면 아무것도 바꾸지 않는다.
 """
 import functools
+import hashlib
 import html
 import io
 import json
@@ -62,24 +63,30 @@ def section_card_rel(section):
 def og_image(meta, root=ROOT):
     """글의 og:image 주소. 글별 카드 → 섹션 공통 카드 → 브랜드 카드 순으로 떨어진다.
 
-    판(?v=)은 원고의 updated 다. 카드는 제목·분류·지역만 그리므로 **원고가 바뀔 때만** 달라진다 — 그래서
-    카드 파일의 해시를 읽지 않아도 되고, 카드(게이트 뒤)와 페이지(게이트 앞)의 생성 순서가 서로 묶이지
-    않는다. 숫자를 담은 카드였다면 데이터가 바뀐 날마다 둘을 같은 순서로 다시 구워야 했다.
+    판(?v=)은 원고의 updated 다. 카드는 제목·분류·지역만 그리므로 카드 파일의 해시를 읽지 않아도 되고, 카드와 페이지의 생성
+    순서가 서로 묶이지 않는다. 제목에 자리표({{v:share:…}})가 있는 글은 데이터가 바뀌면 카드도 바뀌므로 채운 제목의 짧은 해시를
+    더 붙인다(share_edition, 2026-12-25 전체 리뷰 — 진주 24%→31% 때 주소가 그대로라 옛 그림이 남을 수 있었다).
     카드가 아직 없는 회차(새 글이 올라온 날)에도 미리보기가 비지 않게 두 단계로 떨어진다.
     """
     for rel in (card_rel(meta['section'], meta['slug']), section_card_rel(meta['section'])):
         if os.path.exists(os.path.join(root, rel)):
-            return '%s/%s?v=%s' % (SITE, rel, meta['updated'])
+            return '%s/%s?v=%s' % (SITE, rel, share_edition(meta))
     return SITE + OG_IMAGE
+
+
+def share_edition(meta):
+    """공유 판 — 갱신일, 제목이 데이터를 말하는 글(title_data)은 '갱신일-제목 해시 여섯 자'."""
+    day = str(meta['updated'])
+    return '%s-%s' % (day, hashlib.md5(meta['title'].encode('utf-8')).hexdigest()[:6]) if meta.get('title_data') else day
 
 
 def share_payload(meta, root=ROOT):
     """글 공유 버튼 내용(page_share.block 의 d). 그림은 og:image 와 같은 카드다.
 
-    링크 회차는 post_갱신일 — 카카오톡이 페이지 주소로 미리보기를 보관하므로 글을 고치면 주소도 달라져 새로 긁어 간다.
+    링크 회차는 post_갱신일(제목에 데이터가 든 글은 뒤에 _해시) — 카카오톡이 페이지 주소로 미리보기를 보관하므로 글을 고치면 주소도 달라져 새로 긁어 간다.
     """
     url = '%s/%s/%s/' % (SITE, meta['section'], meta['slug'])
-    return {'ct': 'post', 'url': PS.link(url, 'post_share', 'post_' + str(meta['updated']).replace('-', '')),
+    return {'ct': 'post', 'url': PS.link(url, 'post_share', 'post_' + share_edition(meta).replace('-', '_').replace('_', '', 2)),
             'title': meta['title'], 'text': meta['summary'], 'img': og_image(meta, root), 'w': 1200, 'h': 630, 'btn': '글 읽기'}
 
 
@@ -1485,6 +1492,8 @@ def build_page(meta, body_md, data, prev=None, nxt=None, others=None, board=None
                           ('place', re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', place).group(1)) if place else '', '비교'))
               if (src_html if x[0] == 'src' else faq_html if x[0] == 'faq' else place)]
     jump, toc = CB.toc_html(items)
+    if others is not None:
+        body_html, faq_html = drop_dead_links(body_html, others), drop_dead_links(faq_html, others)
     wide = _wide(body_html)
     body = (
         '<header class="post-head"><div class="wrap">%s<h1>%s</h1>'
@@ -1511,6 +1520,16 @@ def build_page(meta, body_md, data, prev=None, nxt=None, others=None, board=None
     page = re.sub(r'<meta property="og:image" content="[^"]*">',
                   '<meta property="og:image" content="%s">' % html.escape(og_image(meta)), page, count=1)
     return page, meta['updated']
+
+
+_POST_LINK = re.compile(r'<a [^>]*?href="/(%s)/([a-z0-9-]+)/(?:[?#][^"]*)?"[^>]*>(.*?)</a>' % '|'.join(CM.SECTIONS), re.S)
+
+
+def drop_dead_links(page, everyone):
+    """구워지지 않은 글(자료를 기다리는 글)로 가는 링크는 글자만 남긴다 — 그 글이 구워지면 링크가 돌아온다. /city/gwangmyeong-2027-moveins/ 본문이
+    기다리는 단지 글을 가리켜 404 였다(2026-12-25 전체 리뷰)."""
+    have = {(m['section'], m['slug']) for m in everyone}
+    return _POST_LINK.sub(lambda m: m.group(0) if (m.group(1), m.group(2)) in have else m.group(3), page)
 
 
 def city_index(posts_meta, data):
@@ -1641,18 +1660,24 @@ def popular_block(metas, root=ROOT, today=None):
     import sido_zones as SZ
     try:
         d = json.load(io.open(os.path.join(root, POPULAR_JSON), encoding='utf-8'))
+        day = datetime.date.fromisoformat
+        old = (day(today or KST.today_iso()) - day(d['to'])).days
+        span = (SZ.day_text(d['from']), SZ.day_text(d['to']))
+        posts = [k for k in d['posts'] if isinstance(k, str)]
     except (IOError, OSError):
         return ''
-    day = datetime.date.fromisoformat
-    if (day(today or KST.today_iso()) - day(d['to'])).days > POPULAR_DAYS:
+    except (ValueError, KeyError, TypeError) as e:      # 손으로 고치는 파일이다 — 오타 하나가 그날 데이터 커밋을 막지 않게 절만 뺀다
+        _warn('content/popular.json 을 읽지 못해 많이 본 글을 뺀다 — %s: %s' % (type(e).__name__, e))
+        return ''
+    if old > POPULAR_DAYS:
         return ''
     by = {'%s/%s' % (m['section'], m['slug']): m for m in metas}
-    got = [by[k] for k in d['posts'] if k in by][:POPULAR_N]
+    got = [by[k] for k in posts if k in by][:POPULAR_N]
     if len(got) < 3:
         return ''
     rows = ''.join('<li><a href="/%s/%s/">%s</a></li>' % (m['section'], m['slug'], html.escape(m['title'])) for m in got)
     return ('<section class="hub-pop"><div class="wrap"><h2 class="rh2">많이 본 글</h2><ol class="pop">%s</ol>'
-            '<p class="cmeta">%s~%s 방문자 수 순</p></div></section>' % (rows, SZ.day_text(d['from']), SZ.day_text(d['to'])))
+            '<p class="cmeta">%s~%s 방문자 수 순</p></div></section>' % ((rows,) + span))
 
 
 def build_reports(all_metas, data=None):
@@ -2049,7 +2074,9 @@ def main(strict=False):
         try:
             for name in meta.get('city') or []:
                 CT.city_codes(data, name)                  # 이름표에 없는 도시는 건너뛴다(허브 칩·시세 링크가 그 이름으로 만들어진다)
-            filled.append((sec, CT.check_lengths(CT.fill_meta(meta, data)), body))
+            full = CT.check_lengths(CT.fill_meta(meta, data))
+            full['title_data'] = full['title'] != meta['title']      # 제목이 데이터 숫자를 말한다(share_edition)
+            filled.append((sec, full, body))
         except CT.TableError as e:
             if strict:
                 raise
@@ -2133,9 +2160,10 @@ def main(strict=False):
         page, lm, _ = SP.keep_dates(page, SP.read_old(fp), lm or I.PUBLISHED)
         io.open(fp, 'w', encoding='utf-8', newline='\n').write(page)
         entries.append(('/%s/' % sec, lm))
-    for gone in prune_stale_pages(written, wrote):
+    removed = prune_stale_pages(written, wrote)
+    for gone in removed:
         _warn('건너뛴 글의 옛 페이지를 지운다 — 이번 회차에 구워지지 않았다: %s' % gone)
-    I.update_sitemap(entries)
+    I.update_sitemap(entries, removed)
     all_metas = [m for items in by_sec.values() for m, _ in items
                  if os.path.exists(os.path.join(ROOT, m['section'], m['slug'], 'index.html'))]
     # 네 섹션을 한자리에 모은 /reports/ — 상단·하단 탭 '콘텐츠'가 여기로 온다.

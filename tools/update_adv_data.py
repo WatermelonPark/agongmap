@@ -939,8 +939,10 @@ def _hold_sido_empty(monthly, cur, failed=None, tag='monthly', unit='달'):
         if row['p'] in saved:
             rows += _reindex_rows([copy.deepcopy(saved[row['p']])], cur.get('regions') or regs, regs)
     if not held:
+        _hold_one_sido(monthly, saved, cur, regs, idx, failed, tag, unit)
         return []
     monthly['rows'] = rows
+    _hold_one_sido(monthly, saved, cur, regs, idx, failed, tag, unit)
     new = [p for p in held if p not in saved]
     for part in ('seoul', 'sgg'):
         if monthly.get(part) and new:
@@ -950,6 +952,36 @@ def _hold_sido_empty(monthly, cur, failed=None, tag='monthly', unit='달'):
     if failed is not None:
         failed.append('%s:시도 결측 보류' % tag)
     return held
+
+
+def _hold_one_sido(block, saved, cur, regs, idx, failed, tag, unit):
+    """응답의 **모든** 시점에서 매매·전세가 빈 시도 하나는 저장된 값을 지킨다(2026-12-25 전체 리뷰).
+
+    위 보류는 시도가 '전부' 빌 때만 선다. 원천이 한 시도의 이름만 바꾸면('강원' → '강원특별자치도') 그 시도만 창 전체(최근 20주·
+    14달)가 None 으로 덮이고 '소급수정'으로 기록됐다. 응답에 값이 한 칸이라도 있으면 건드리지 않는다 — 원천이 어느 시점 값만
+    거둔 것은 원천을 따른다. 저장분에 없던 새 시점은 빈 채로 실린다(다른 시도의 새 값을 막지 않는다).
+    """
+    rows, old_regs = block['rows'], cur.get('regions') or regs
+
+    def val(row, k, i):
+        return row[k][i] if isinstance(row.get(k), list) and i < len(row[k]) else None
+    lost = []
+    for i in idx:
+        if regs[i] not in old_regs or any(val(r, k, i) is not None for r in rows for k in ('ma', 'je')):
+            continue
+        j, hit = old_regs.index(regs[i]), False
+        for r in rows:
+            old = saved.get(r['p']) or {}
+            for k in ('ma', 'je', 'wo'):
+                v = val(old, k, j)
+                if v is not None and isinstance(r.get(k), list) and i < len(r[k]) and r[k][i] is None:
+                    r[k][i], hit = v, True
+        if hit:
+            lost.append(regs[i])
+    if lost:
+        print('::warning::%s: %s 값이 받은 %s 모두에서 비었다 — 저장값을 지킨다(원천 이름·계층 확인)' % (tag, ', '.join(lost), unit))
+        if failed is not None:
+            failed.append('%s:%s 결측 보류' % (tag, '·'.join(lost)))
 
 
 def _union_cols(old_cols, new_cols):
