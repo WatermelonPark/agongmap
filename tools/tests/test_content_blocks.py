@@ -787,3 +787,11 @@ def test_a_range_under_a_median_header_says_it_is_a_range():
     head = ['단지', '매매 실거래(6~11월)', '실거주 매물 호가']
     out = CB.rt_table(head, [['가', '2건 25억~27억', '3건, 5억~6억'], ['나', '9건 20억~22억, 21억', '1건, 7억']], lambda s: s, 'tight')
     assert '25억~27억 <em>범위 2건</em>' in out and out.count('범위') == 1, out
+
+
+def test_a_cell_that_also_gives_the_median_is_not_called_a_range():
+    """단지 이름이 앞에 붙어 나눠지지 않는 칸('삼성 7건(0) 22억~26억, 23억 8,000만')은 끝 수가 중위값이다 — '범위'를 붙이지 않는다(시범1구역 글,
+    2026-12-26 리뷰). 변이(확인): rt_table 의 ', ' 조건을 지우면 빨개진다."""
+    head = ['평형', '2025년 상반기 건수(제외)·범위·중위값', '2026년 6~11월 건수(제외)·범위·중위값']
+    out = CB.rt_table(head, [['32평형', '삼성 7건(0) 22억 5,000만~26억 9,000만, 23억 8,000만', '삼성 2건(0) 25억~27억']], lambda s: s, 'tight')
+    assert out.count('범위 </em>') + out.count('<em>범위') == 1 and '23억 8,000만 <em>' not in out, out
