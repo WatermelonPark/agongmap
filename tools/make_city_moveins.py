@@ -18,6 +18,7 @@
     python tools/make_city_moveins.py                      캐시(tools/cache/city)만으로 다시 만든다
 도시 목록은 `content/` 원고의 `region` 에서 읽는다 — 글이 늘면 그 도시가 자동으로 들어온다(손 목록 없음).
 """
+import http.client
 import io
 import json
 import os
@@ -261,8 +262,8 @@ def build(cities, start, fetch=False, keep=None):
                 # 이번 회차에 빠진다 — 원고 검사가 '자료에 없다'로 멈추는 쪽이 틀린 숫자로 발행하는 쪽보다 낫다.
                 empty.add(sido)
                 print('::warning::%s — %s 의 도시는 지난 값을 둔다' % (e, sido))
-            except (IOError, OSError) as e:
-                # 연결 실패·시간 초과·HTTP 오류. 예전엔 main 의 '캐시가 없다' 갈래로 새어, 한 시도의 시간 초과가 이미 받은 시도까지
+            except (OSError, ValueError, http.client.HTTPException) as e:
+                # 연결 실패·시간 초과·HTTP 오류·잘린 응답·JSON 이 아닌 응답. 예전엔 main 의 '캐시가 없다' 갈래로 새어, 한 시도의 시간 초과가 이미 받은 시도까지
                 # 버리고 정상 종료했다(2026-12-25 전체 리뷰).
                 empty.add(sido)
                 dead.add(sido)

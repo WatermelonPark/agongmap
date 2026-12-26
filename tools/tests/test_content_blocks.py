@@ -779,3 +779,11 @@ def test_asking_rent_is_not_called_a_median():
     assert CB.key_head(med) == CB.key_head('전세(8~10월)') == '전세 중위'
     head = ['평형', '매물 호가', '전세 매물', med, '전세가율']
     assert [head[j] for j in CB.key_cols(head)] == ['매물 호가', med]
+
+
+def test_a_range_under_a_median_header_says_it_is_a_range():
+    """휴대폰 머리가 '중위'인 핵심 열에서 범위만 적은 칸은 작은 줄이 '범위'로 시작한다(양재 도곡우성 '25억~27억', 2026-12-26 리뷰). 중위값 칸과
+    '중위'가 아닌 열(호가)은 그대로다. 변이(확인): rt_table 의 '범위' 줄을 지우면 빨개진다."""
+    head = ['단지', '매매 실거래(6~11월)', '실거주 매물 호가']
+    out = CB.rt_table(head, [['가', '2건 25억~27억', '3건, 5억~6억'], ['나', '9건 20억~22억, 21억', '1건, 7억']], lambda s: s, 'tight')
+    assert '25억~27억 <em>범위 2건</em>' in out and out.count('범위') == 1, out

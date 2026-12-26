@@ -10,6 +10,7 @@
 무엇을 깨뜨리면 빨개지나(실제로 확인): fetch 의 재시도 루프를 한 번으로 줄이면 ①이, 빈 목록 검사를 지우면 ②가,
 build 의 SourceEmpty 처리를 지우면 ③이 빨개진다.
 """
+import http.client
 import json
 import os
 import sys
@@ -162,12 +163,18 @@ def test_network_error_on_one_sido_keeps_the_others_fresh(monkeypatch, tmp_path)
     monkeypatch.setattr(M, 'city_facts', lambda city, sido, start: {'sido': sido, 'fresh': True})
     dead = {'경남', '경기'}
 
+    err = [TimeoutError('timed out')]
+
     def fetch(sido):
         if sido in dead:
-            raise TimeoutError('timed out')
+            raise err[0]
     monkeypatch.setattr(M.CMV, 'fetch', fetch)
     assert M.main(['--fetch']) == 1 and out.read_bytes() == before
     dead.discard('경기')
     assert M.main(['--fetch']) == 0
     got = json.loads(out.read_text(encoding='utf-8'))['cities']
     assert got['시흥'] == {'sido': '경기', 'fresh': True} and got['김해'] == last['김해']
+    for err[0] in (json.JSONDecodeError('x', '<html>', 0), http.client.IncompleteRead(b'')):      # 200 인데 JSON 이 아니거나 잘린 응답
+        out.write_bytes(before)
+        assert M.main(['--fetch']) == 0
+        assert json.loads(out.read_text(encoding='utf-8'))['cities'] == got

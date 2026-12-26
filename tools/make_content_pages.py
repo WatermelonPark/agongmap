@@ -1266,7 +1266,7 @@ function show(a,img){
 window.addEventListener('popstate',function(){ if(HIST){ HIST=false; shut(); } });
 document.addEventListener('click',function(e){
   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
-  var a=e.target.closest&&e.target.closest('a.cimg,.cfig figcaption a'); if(!a) return;
+  var a=e.target.closest&&e.target.closest('a.cimg,.cfig:not(.mpf) figcaption a'); if(!a) return;
   var f=a.closest('.cfig'); e.preventDefault(); show(a,(f||a).querySelector('img'));
 });
 })();</script>"""

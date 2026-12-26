@@ -391,7 +391,8 @@ def test_official_name_still_finds_the_region_when_a_post_title_has_it():
     픽스처: 합성 색인에 제목이 '서울시'인 글 하나를 더한 것."""
     g = _find('''IDXJ.p.push(['서울시 심의 통과한 단지','/danji/z/','재건축','노원']);
       out.a=type('서울시').map(function(x){ return x[1]; }); out.m=type('전남광주통합특별시').map(function(x){ return x[2]; });
-      out.e=type('광역시').length; out.dot=type('·').map(function(x){ return x[0]; });''')
+      out.sp=type('서울 특별시').map(function(x){ return x[1]; }); out.e=type('광역시').length; out.dot=type('·').map(function(x){ return x[0]; });''')
     assert g['a'][1].startswith('서울 아파트 공급') and any('심의 통과' in x for x in g['a']), g['a']
     assert '/zone/e/' in g['m'], g['m']
+    assert any((x or '').startswith('서울 아파트 공급') for x in g['sp']), g['sp']      # 띄어 쓴 정식 이름 — 줄여서 빈 낱말은 버린다(2026-12-26 재검토)
     assert g['e'] == 1 and 'fd-c' in g['dot'], g

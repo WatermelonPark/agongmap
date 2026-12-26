@@ -1885,3 +1885,11 @@ def test_a_broken_popular_file_only_drops_the_block(tmp_path, capsys):
     for bad in (dict(ok, to='2030-1-4'), dict(ok, posts=None), {'posts': []}, [], '{'):
         (tmp_path / 'content' / 'popular.json').write_text(bad if isinstance(bad, str) else json.dumps(bad), encoding='utf-8')
         assert MC.popular_block(metas, str(tmp_path), '2030-02-01') == '' and 'popular.json' in capsys.readouterr().out, bad
+
+
+def test_map_credit_link_is_not_opened_as_a_picture():
+    """위치 지도 밑 '© OpenStreetMap' 링크는 크게 보기 창이 가로채지 않는다 — 지도와 그림이 다 있는 글에서 깨진 그림이 떴다(2026-12-26 리뷰).
+    변이(확인): VIEW_JS 의 :not(.mpf) 를 지우면 빨개진다. 지도 틀이 정말 mpf 를 다는지도 구운 글로 본다."""
+    assert ".cfig:not(.mpf) figcaption a" in MC.VIEW_JS
+    src = io.open(os.path.join(ROOT, 'tools', 'content_blocks.py'), encoding='utf-8').read()
+    assert 'class="cfig mpf"' in src

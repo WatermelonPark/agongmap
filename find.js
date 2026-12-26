@@ -92,8 +92,8 @@
       r=found(ws); n=r.z.length+r.s.length+r.p.length;
       /* 글이 맞았어도 지역이 없으면 줄인 이름으로 지역을 찾는다 — 글 제목에 '서울시'가 든 뒤로 '서울시'가 글만 내고 서울 리포트를 숨겼다(2026-12-25). */
       if(!r.z.length&&!r.s.length){
-        rw=ws.map(soft); var r2=found(rw);
-        r.z=r2.z; r.s=r2.s; if(!r.p.length){ r.p=r2.p; ws=rw; }
+        rw=ws.map(soft).filter(Boolean); var r2=found(rw);
+        r.z=r2.z; r.s=r2.s; if(r2.p.length&&!r.p.length){ r.p=r2.p; ws=rw; }
         n=r.z.length+r.s.length+r.p.length;
       }
       /* 글자를 만드는 중('시흐')에는 앞 결과를 잠깐 둔다 — '없습니다'가 번쩍이지 않게. 조합이 끝나거나(compositionend) 0.4초가 지나면 그대로 그린다:

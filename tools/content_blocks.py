@@ -273,6 +273,8 @@ def rt_table(head, rows, inline, kind):
         for j, c in list(enumerate(r))[1:]:
             big, small = cell_parts(head[j] if j < len(head) else '', c)
             k = cls.get(j) or ('kx' if keys else '')
+            if j in cls and '중위' in key_head(head[j]) and '~' in big and '중위' not in big:
+                small = ('범위 ' + small).strip()      # 거래가 한두 건이라 범위만 적은 칸 — 휴대폰 머리가 '중위'라 그대로 두면 범위를 중위값으로 읽는다(2026-12-26)
             nw = ' nw' if len(big) <= NB_MAX else ''                    # 짧은 값만 한 줄로 못 박는다('아직 매매 실거래 없음(입주 직후)'이 열을 넓혔다)
             big, small = inline(big), inline(small)
             big = re.sub(r'\((중위 [^()<>]{1,14})\)', r'<span class="nb">(\1)</span>', big)

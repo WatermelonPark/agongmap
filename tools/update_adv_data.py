@@ -930,7 +930,7 @@ def _hold_sido_empty(monthly, cur, failed=None, tag='monthly', unit='달'):
         return all(i >= len(row.get(k) or []) or row[k][i] is None for k in ('ma', 'je') for i in idx)
     cur = cur or {}
     saved = {r['p']: r for r in cur.get('rows') or []}
-    held, rows = [], []
+    held, rows, gone = [], [], _one_sido_gone(monthly['rows'], idx)
     for row in monthly['rows']:
         if not empty(row):
             rows.append(row)
@@ -939,10 +939,10 @@ def _hold_sido_empty(monthly, cur, failed=None, tag='monthly', unit='달'):
         if row['p'] in saved:
             rows += _reindex_rows([copy.deepcopy(saved[row['p']])], cur.get('regions') or regs, regs)
     if not held:
-        _hold_one_sido(monthly, saved, cur, regs, idx, failed, tag, unit)
+        _hold_one_sido(monthly, saved, cur, regs, gone, failed, tag, unit)
         return []
     monthly['rows'] = rows
-    _hold_one_sido(monthly, saved, cur, regs, idx, failed, tag, unit)
+    _hold_one_sido(monthly, saved, cur, regs, gone, failed, tag, unit)
     new = [p for p in held if p not in saved]
     for part in ('seoul', 'sgg'):
         if monthly.get(part) and new:
@@ -954,7 +954,12 @@ def _hold_sido_empty(monthly, cur, failed=None, tag='monthly', unit='달'):
     return held
 
 
-def _hold_one_sido(block, saved, cur, regs, idx, failed, tag, unit):
+def _one_sido_gone(rows, idx):
+    """받은 응답의 모든 시점에서 매매·전세가 빈 시도 칸 번호 — 빈 시점을 저장분으로 되돌리기 **전에** 세야 한다."""
+    return [i for i in idx if all(i >= len(r.get(k) or []) or r[k][i] is None for r in rows for k in ('ma', 'je'))]
+
+
+def _hold_one_sido(block, saved, cur, regs, gone, failed, tag, unit):
     """응답의 **모든** 시점에서 매매·전세가 빈 시도 하나는 저장된 값을 지킨다(2026-12-25 전체 리뷰).
 
     위 보류는 시도가 '전부' 빌 때만 선다. 원천이 한 시도의 이름만 바꾸면('강원' → '강원특별자치도') 그 시도만 창 전체(최근 20주·
@@ -966,8 +971,8 @@ def _hold_one_sido(block, saved, cur, regs, idx, failed, tag, unit):
     def val(row, k, i):
         return row[k][i] if isinstance(row.get(k), list) and i < len(row[k]) else None
     lost = []
-    for i in idx:
-        if regs[i] not in old_regs or any(val(r, k, i) is not None for r in rows for k in ('ma', 'je')):
+    for i in gone:
+        if regs[i] not in old_regs:
             continue
         j, hit = old_regs.index(regs[i]), False
         for r in rows:
