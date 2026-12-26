@@ -545,7 +545,7 @@ def test_city_tables_drop_empty_columns_and_say_what_the_list_covers():
             assert head == ['입주 예정', '단지(구)', '세대'], '%s: 구를 단지 옆 괄호로 접지 않았다 — %s' % (name, head)
             gu1 = f['rows'][0].get('gu') or '구 미상'
             assert rows[0][1].endswith('(%s)' % gu1), '%s: 단지 칸에 구가 없다 — %s' % (name, rows[0])
-        assert re.match(r'^\d{2}\.\d{1,2}$', rows[0][0]), '%s: 입주 예정 칸이 표 칸 날짜 꼴(27.2)이 아니다 — %s' % (name, rows[0][0])
+        assert all(re.match(r'^\d{2}(\.([1-9]|1[0-2])|년 중)$', r[0]) for r in rows), '%s: 입주 예정 칸이 표 칸 날짜 꼴(27.2)이 아니다 — %s' % (name, rows[0][0])
         assert '입주분까지 공개된 목록' in note, '%s: 각주가 목록 범위를 말하지 않는다 — %s' % (name, note)
         assert re.search(r'\(\d{1,2}/\d{1,2} 조사\)', note), '%s: 각주에 조사일(10/27 꼴)이 없다 — %s' % (name, note)
     assert saw_gu and saw_flat, '구가 갈리는 도시와 갈리지 않는 도시를 둘 다 밟지 못했다'
