@@ -150,6 +150,9 @@ class _Sources:
         return v
 
     def rone_latest(self, tbl, cycle, since=None):
+        if tbl in self.tables:          # 규모별 가격지수 셋은 R-ONE 월간 표다
+            self._hit(tbl)
+            return self._val(tbl, max(self.last[n] for n in self.tables[tbl]))
         key = '주간' if cycle == 'WK' else '월간'
         self._hit(key)
         if cycle == 'WK':

@@ -1104,8 +1104,8 @@ def rone_latest(tbl, cycle, since=None):
 # 감시는 여기 한 곳에 모으고, 배치가 실제로 부르는 인자와 같은지는 test_freshness_sources 가 배치 함수를
 # 가짜 원천으로 돌려 본다(전수리뷰 #40·#109). 배치가 계열을 바꾸면 그 시험이 빨개진다 — 이 값을 함께 바꿀 것.
 RATE_ECOS = ('721Y001', 'M', '2010000')          # CD(91일) — update_rate
-SIZE_KOSIS = ('408', {'objL1': '01'})             # 규모별 — update_size(네 표 U.SIZE_TBLS 모두 같은 인자)
-# 규모별은 표 넷(매매 B014·전세 B015·월세 B005·전환율 N0009)을 **표마다** 원천과 견주고, 우리 최신은 그 지표에 값이 있는 마지막 달
+SIZE_KOSIS = ('408', {'objL1': '01'})             # 규모별 — update_size(U.SIZE_TBLS 가운데 KOSIS 표)
+# 규모별은 표 넷(매매·전세·월세 R-ONE, 전환율 KOSIS N0009)을 **표마다** 원천과 견주고, 우리 최신은 그 지표에 값이 있는 마지막 달
 # (update_adv_data.size_last)이다(전수리뷰 A-2). 예전엔 매매 표 하나만 조회하고 우리 최신을 축 끝(dates[-1] — 네 표 시점의 합집합)
 # 으로 읽어, 전환율 하나가 앞서 나가자 매매·전세·월세가 석 달째 멈춘 것을 감시도 나이 상한도 못 봤다.
 SIZE_LABEL = '규모별 %s'
@@ -1241,17 +1241,8 @@ def too_old(label, ours, max_age):
 # 멈춘 채 나이 상한을 넘음'을 실패가 아니라 경고(WARN)로 둔다 — 같은 원천 정지로 매일 경보 메일이 가지 않게
 # (2026-11-10 대표 결정 '연말까지 경고로'). 원천이 새 달을 내는데 우리가 못 받으면(behind) 그대로 실패고, 원천 조회가
 # 실패해 원천 시점을 모르는 회차도 그대로 실패다. 다시 볼 날이 지나면 저절로 실패로 돌아간다 — 그날까지 원천이
-# 살아나지 않으면 판정 단위·원천을 바꿀지 사람이 정한다(R-ONE 규모별 표로 옮기기 — 키가 있는 세션 몫).
-SOURCE_PAUSED = {
-    # ⚠️ 멎은 것은 **가격지수 계열 셋**(B014 매매·B015 전세·B005 월세)이지 묶음 전체가 아니다. 같은
-    #    「전국주택가격동향조사」의 전환율(N0009)은 2026.09 까지 있고 2026-11-19 에 갱신됐다. 그래서 이
-    #    정지를 '묶음이 멎었다'로 읽으면 안 된다 — 되살아났는지 볼 때 전환율만 보고 풀었다가는 가격지수가
-    #    빈 채로 지나간다(2026-11-27 KOSIS 화면 재확인: 가격지수 셋은 여전히 2026.06·갱신일 2026-07-30).
-    '규모별 %s' % n: ('2026-11-10', '2026-12-31',
-                    'KOSIS 전국주택가격동향(기준월 2026.01)의 가격지수 계열(B014·B015·B005)이 2026.06 에서 '
-                    '멈춤(자료갱신일 2026-07-30, 2026-11-27 재확인). 같은 묶음의 전환율 N0009 는 2026.09 까지 정상')
-    for n in ('매매', '전세', '월세')
-}
+# 살아나지 않으면 판정 단위·원천을 바꿀지 사람이 정한다. 꼴: {'규모별 매매': ('2026-11-10', '2026-12-31', '사유')}.
+SOURCE_PAUSED = {}      # 지금은 없다. 규모별 가격지수 셋은 2026-12-27 에 R-ONE 표로 옮겼다(update_adv_data.SIZE_TBLS)
 
 
 def paused_until(label, today=None):
@@ -1427,8 +1418,12 @@ def source_jobs(stats, adv=None):
     for name, cfg in sorted(U.BASIC_CONF.items()):
         jobs[('basic', name)] = lambda c=cfg: kosis_latest(c['org'], c['tbl'], c['objn'], 'M')
     if '규모별' in stats:
+        last = U.size_last(stats['규모별'])
         for name, tbl, _ in U.SIZE_TBLS:
-            jobs[('규모별', name)] = lambda t=tbl: kosis_latest(SIZE_KOSIS[0], t, 3, 'M', SIZE_KOSIS[1])
+            if U.size_from_rone(tbl):
+                jobs[('규모별', name)] = lambda t=tbl, s=_price_since(last.get(name), 'MM'): rone_latest(t, 'MM', s)
+            else:
+                jobs[('규모별', name)] = lambda t=tbl: kosis_latest(SIZE_KOSIS[0], t, 3, 'M', SIZE_KOSIS[1])
     for name, cfg in sorted(U.SUPPLY_CONF.items()):
         last = ((stats.get(name) or {}).get('dates') or [None])[-1]
         jobs[('supply', name)] = (lambda c=cfg, sc=_supply_since(last):
