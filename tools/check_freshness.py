@@ -828,7 +828,9 @@ def check_region_rows(fetch=None, now=None, state_dir=None, retry=None, run_id=N
             print('  %-10s 지역 목록 조회 실패 (%s)' % (label, str(e)[:40]))
             continue
 
-        missing = [z for z in U.WEEKLY_REGIONS if _sido_lookup(names, z) is None]
+        # 통합 마디 없이 광주·전남 조각만 오는 회차는 배치가 가중평균으로 집는다(U.rone_sido_value) — 결측이 아니다
+        missing = [z for z in U.WEEKLY_REGIONS if _sido_lookup(names, z) is None
+                   and not (z == U._GJ_NEW and all(_sido_lookup(names, g) is not None for g in U._GJ_OLD))]
         if missing:
             fails.append('%s 지역 결측: %s — 원천 계층이 바뀌어 배치가 못 집는다'
                          % (label, ', '.join(missing)))

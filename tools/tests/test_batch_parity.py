@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import textwrap
 
 import pytest
 
@@ -591,3 +592,44 @@ def test_the_rebake_loop_can_not_trigger_itself():
             assert m.group(1) == 'GITHUB_TOKEN', \
                 '%s 가 PAT(%s)로 푸시한다 — 봇 커밋이 런을 다시 불러 끝없이 돈다' % (
                     os.path.basename(p), m.group(1))
+
+
+def test_publish_conflict_is_rethrown_once_and_a_push_is_announced(tmp_path):
+    """굽는 사이 다른 런이 같은 파일을 올려 rebase 가 부딪히면 새 회차를 한 번 던지고 끝낸다. 다시 던진 회차(RETRY=1)도 부딪히면 빨갛게 끝난다.
+    올린 회차는 바뀐 주소의 색인을 요청한다(글 주소가 한 번도 나가지 않았다 — 2026-12-25 전체 리뷰).
+
+    변이(확인): RETRY 검사를 빼면 둘째가, gh 줄을 지우면 첫째가, ping_indexnow 줄을 지우면 셋째가 빨개진다.
+    픽스처: 임시 원격 저장소와 사본 하나, 부른 말을 적어 두는 가짜 gh·python. 워크플로의 '커밋·푸시' 스텝을 그대로 돌린다.
+    """
+    bash = shutil.which('bash')
+    if not bash:
+        pytest.skip('bash 가 없다 — 워크플로 조각을 돌려 볼 수 없다(CI 러너에는 있다)')
+    t = _pub_text()
+    m = re.search(r'^      - name: 변경 있으면 커밋·푸시\n.*?^        run: \|\n(.*?)(?=^      - |\Z)', t, re.S | re.M)
+    assert m and re.search(r'^permissions:\n  contents: write\n  actions: write', t, re.M)
+    assert re.search(r'^  actions: write', io.open(REBAKE, encoding='utf-8').read(), re.M), '부르는 쪽이 권한을 주지 않으면 발행이 시작되지 않는다'
+    script = 'git() { command git -c core.autocrlf=false "$@"; }\ngh() { echo "$@" >> ../called; }\npython() { echo "$@" >> ../called; }\n' + textwrap.dedent(m.group(1))
+
+    def run(name, retry, clash):
+        top = tmp_path / name
+        (top / 'src').mkdir(parents=True)
+        g = lambda d, *a: subprocess.run(['git', '-c', 'core.autocrlf=false', '-c', 'user.name=t', '-c', 'user.email=t@t'] + list(a), cwd=str(d), check=True, capture_output=True)
+        g(top / 'src', 'init', '-q', '-b', 'main')
+        (top / 'src' / 'sitemap.xml').write_text('a', encoding='utf-8')
+        g(top / 'src', 'add', 'sitemap.xml'), g(top / 'src', 'commit', '-qm', 'base')
+        g(top, 'clone', '-q', '--bare', 'src', 'origin.git'), g(top, 'clone', '-q', 'origin.git', 'run')
+        if clash:
+            (top / 'src' / 'sitemap.xml').write_text('batch', encoding='utf-8')
+            g(top / 'src', 'commit', '-qam', 'batch'), g(top / 'src', 'push', '-q', str(top / 'origin.git'), 'main')
+        (top / 'run' / 'sitemap.xml').write_text('publish', encoding='utf-8')
+        p = subprocess.run([bash, '-c', script], cwd=str(top / 'run'), capture_output=True, text=True, encoding='utf-8', errors='replace',
+                           timeout=120, env=dict(os.environ, RETRY=retry, GH_TOKEN='x'))
+        f = top / 'called'
+        return p.returncode, f.read_text(encoding='utf-8') if f.exists() else '', p.stdout + p.stderr
+
+    rc, called, log = run('first', '', True)
+    assert rc == 0 and called.strip() == 'workflow run publish-content.yml --ref main -f retry=1', log
+    rc, called, log = run('again', '1', True)
+    assert rc == 1 and not called, log
+    rc, called, log = run('clean', '', False)
+    assert rc == 0 and called.strip() == 'tools/ping_indexnow.py --changed HEAD~1', log

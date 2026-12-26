@@ -33,6 +33,11 @@ on:
       - 'tools/split_data.py'
       - 'tools/site_nav.py'
   workflow_dispatch:
+    inputs:
+      retry:
+        description: '충돌 뒤 자동으로 다시 던진 회차(1). 손으로 돌릴 때는 비워 둔다'
+        required: false
+        default: ''
   # 산출물 재생성 워크플로(rebake-outputs.yml)가 main 푸시마다 이 워크플로를 그대로 부른다 —
   # 굽는 절차를 두 곳에 적지 않기 위해서다. 그쪽 트리거는 경로를 고르지 않는다.
   workflow_call:
@@ -45,6 +50,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write      # 충돌로 못 올린 회차를 한 번 다시 던진다(아래 푸시 루프)
 
 jobs:
   publish:
@@ -147,6 +153,9 @@ jobs:
           python -m pytest tools/tests/ -q
 
       - name: 변경 있으면 커밋·푸시
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY: ${{ github.event.inputs.retry }}
         run: |
           set -e
           # zone(지역 묶음)·share(글 카드)가 빠져 있었다. 생성기가 고친 파일이 커밋 대상 밖에 남으면
@@ -193,7 +202,11 @@ jobs:
               echo "커밋 없음 — 같은 내용을 다른 런이 이미 발행했다(정상)"; pushed=2; break
             fi
             if [ "$PULLED" = 1 ] && git push; then
-              echo "발행 완료"; pushed=1; break
+              echo "발행 완료"; pushed=1
+              # 새 글·고친 글의 색인 요청. 매일 배치에만 있어 글 주소는 한 번도 나가지 않았다 — sitemap 변화가 이 발행 커밋에
+              # 들어가므로 배치가 견주는 두 판에는 이미 같이 들어 있다(2026-12-25 전체 리뷰). 실패해도 발행은 끝난 뒤다.
+              python tools/ping_indexnow.py --changed HEAD~1 || echo "::warning::IndexNow 핑 실패(색인 지연만 발생)"
+              break
             fi
             if [ "$PULLED" != 1 ]; then
               # rebase 가 충돌했다. 여기서는 재시도하지 않는다 — 충돌 파일은 전부 생성 산출물이고,
@@ -203,6 +216,12 @@ jobs:
               CONF=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
               git rebase --abort 2>/dev/null || true
               WHO=$(git log -1 --format='%an' FETCH_HEAD 2>/dev/null || true)
+              # 굽고 시험하는 10여 분 사이에 매일 배치가 같은 파일을 올리면 여기로 온다. 새 회차는 원격 끝에서 다시 구우므로 한 번 다시
+              # 던진다. 다시 던진 회차도 부딪히면 그때 빨갛게 끝낸다(끝없이 던지지 않는다).
+              if [ -z "$RETRY" ] && gh workflow run publish-content.yml --ref main -f retry=1; then
+                echo "::warning::rebase 충돌(${CONF:-모름}) — 이 회차는 올리지 않고 새 회차를 던졌다"
+                exit 0
+              fi
               echo "::error::rebase 충돌로 이 발행이 유실된다 — 충돌: ${CONF:-모름} (원격 끝 작성자: ${WHO:-모름}). 같은 바탕에서는 재시도해도 같은 충돌이라 멈춘다. 이 워크플로를 수동 실행하면 원격 끝 위에서 다시 구워 풀린다."
               exit 1
             fi

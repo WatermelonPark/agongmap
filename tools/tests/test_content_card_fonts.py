@@ -65,3 +65,11 @@ def test_publish_workflow_checks_the_card_font_cmap():
     at = t.index(check)
     cards = t.index('python tools/make_content_cards.py')
     assert pip < at < cards, '글꼴 표 대조가 도구 설치 뒤, 카드 생성 앞에 있어야 한다'
+
+
+def test_square_metre_titles_get_their_own_card():
+    """제목에 '㎡' 가 든 글도 제 카드를 받는다 — 그림에는 글꼴에 있는 'm²' 로 그린다. 178편이 이 글자 하나로 카드 없이 나갔다(2026-12-25 전체 리뷰).
+    변이(확인): card_text 가 글자를 그대로 돌려주면 빨개진다. 글꼴 두 벌에 그릴 글자가 다 있는지도 본다."""
+    t = CC.card_text('마포래미안푸르지오 84㎡ 실거래')
+    assert t == '마포래미안푸르지오 84m² 실거래' and not CC._font_misses(t)
+    assert all(ord(c) in set(v) for v in _cmap().values() for c in 'm²')

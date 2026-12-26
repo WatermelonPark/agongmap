@@ -7,9 +7,13 @@
 """
 import io
 import os
+import re
+import subprocess
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import format_batch_report as F  # noqa: E402
 YML = os.path.join(ROOT, '.github', 'workflows', 'update-cloud.yml')
 
 
@@ -30,15 +34,25 @@ def test_workflow_restores_and_saves_the_state_cache():
     assert t.index('actions/cache/restore@v4') < t.index('python3 tools/format_batch_report.py') < t.index('actions/cache/save@v4')
 
 
-def test_state_in_falls_back_to_the_cache_when_the_issue_is_missing():
-    """이슈 본문이 비면 캐시 표식으로 `_state_in.txt`를 채운다 — 형식기 호출 앞이어야 한다.
+def test_state_in_falls_back_to_the_cache_when_the_issue_is_missing(tmp_path):
+    """이슈 본문에 표식이 없으면(본문이 비었거나, 감시가 새로 연 이슈거나) 캐시 표식을 덧붙인다 — 형식기 호출 앞이어야 한다.
 
-    변이(실제로 확인): 폴백 줄을 지우면 이 시험이 빨개진다.
+    워크플로의 그 셸 조각을 임시 폴더에서 실제로 돌린다. 변이(확인): 조건을 예전 `[ ! -s _state_in.txt ]` 로 되돌리면 '새 이슈'가 빨개진다.
     """
     t = _t()
-    fb = 'cp .stall_state/state.txt _state_in.txt'
-    assert fb in t, '이슈가 없을 때 캐시 표식으로 잇는 줄이 없다'
-    assert t.index(fb) < t.index('python3 tools/format_batch_report.py'), '캐시 폴백이 형식기 앞이어야 한다'
+    m = re.search(r"^ +if ! grep -q '<!-- stall ' _state_in\.txt.*?^ +fi\n", t, re.S | re.M)
+    assert m, '이슈에 표식이 없을 때 캐시 표식으로 잇는 줄이 없다'
+    assert m.start() < t.index('python3 tools/format_batch_report.py'), '캐시 폴백이 형식기 앞이어야 한다'
+    mark, new = '<!-- stall first=100 mailed=2030-01-01 -->', '<!-- stall first=900 mailed= -->'
+    (tmp_path / '.stall_state').mkdir()
+    for body, cache, want in (('', '옛 본문\n\n%s\n' % mark, (100, '2030-01-01')), ('새 이슈 본문\n', mark + '\n', (100, '2030-01-01')),
+                              ('본문\n\n%s\n' % new, mark + '\n', (900, '')), ('본문\n', '표식 없음\n', None)):
+        (tmp_path / '_state_in.txt').write_text(body, encoding='utf-8', newline='\n')
+        (tmp_path / '.stall_state' / 'state.txt').write_text(cache, encoding='utf-8', newline='\n')
+        r = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', m.group(0)], cwd=str(tmp_path), capture_output=True)
+        assert r.returncode == 0, r.stderr
+        got = (tmp_path / '_state_in.txt').read_text(encoding='utf-8')
+        assert F.stall_read(got) == want and got.startswith(body.strip()), (body, got)
 
 
 def test_state_is_written_to_the_cache_after_the_report():

@@ -554,6 +554,16 @@ def test_missing_region_is_caught(monkeypatch):
     assert not any('서울' in f for f in fails), '집히는 지역을 잡으면 오탐'
 
 
+def test_merged_region_sent_only_as_its_two_parts_is_not_missing(monkeypatch):
+    """원천이 '전남광주' 마디 없이 광주·전남 조각만 주는 회차는 배치가 가중평균으로 집으므로 결측이 아니다(2025-05~2026-07 에 실제로 그랬다,
+    2026-12-25 전체 리뷰). 조각 하나까지 빠지면 결측이다. 변이(확인): missing 의 _GJ_OLD 조건을 지우면 앞이, all 을 any 로 바꾸면 뒤가 빨개진다."""
+    base = {n for n in _full() if not n.startswith('전남광주')}
+    _names(monkeypatch, base | {'전남광주>광주', '전남광주>전남'})
+    assert C.check_region_rows() == []
+    _names(monkeypatch, base | {'전남광주>광주'})
+    assert any('전남광주' in f for f in C.check_region_rows())
+
+
 def test_sido_lookup_matches_the_batch_rule():
     """감시가 배치와 **같은 규칙**으로 찾아야 한다. 규칙이 갈리면 감시는 통과하는데
     배치만 못 집는(또는 그 반대) 상태가 된다."""

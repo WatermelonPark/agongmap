@@ -19,6 +19,7 @@
 """
 import datetime
 import io
+import json
 import os
 import re
 import sys
@@ -159,7 +160,10 @@ def test_alerts_fire_only_for_scheduled_real_failures():
     assert "needs.freshness.result" not in cond, '1차 시간 초과만으로 보내면 안 된다'
     n = _code(_wf('nightly-alert.yml'))
     assert "github.event.workflow_run.event == 'schedule'" in n
-    assert "github.event.workflow_run.conclusion == 'failure'" in n
+    cond = re.search(r'^    if: \$\{\{(.*)\}\}', n, re.M).group(1)
+    assert 'github.event.workflow_run.conclusion)' in cond
+    assert json.loads(re.search(r"fromJSON\('(\[.*?\])'\)", cond).group(1)) == ['failure', 'cancelled', 'timed_out'], \
+        '시간 상한을 넘긴 예약 시험(cancelled)은 경보가 없다'
     ci_name = _wf('ci-tests.yml').splitlines()[0][len('name: '):]
     assert "workflows: ['%s']" % ci_name in n, 'ci-tests 이름이 바뀌면 경보가 조용히 끊긴다'
 

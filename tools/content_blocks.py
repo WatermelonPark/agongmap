@@ -180,8 +180,8 @@ def key_head(t):
     """압축표 머리 — 값이 중위값인 열은 머리가 '중위'를 말하고 칸에서는 그 낱말을 뺀다(좁은 칸에서 '중위 12억 / 6,000' 으로 갈렸다)."""
     if t.startswith('매매 실거래'):
         return '실거래 중위'
-    if t.startswith('전세'):
-        return '전세 중위' if '율' not in t else t
+    if t.startswith('전세') and ('중위값' in t or t.startswith('전세(')):      # '전세 매물'(호가)·'전세가율'은 중위값이 아니다(2026-12-25 전체 리뷰)
+        return '전세 중위'
     s = short_head(t)
     return s.replace('실거래', '중위') if '중위값' in t and s != t else s
 
@@ -216,7 +216,7 @@ def cell_parts(head, text):
 
 
 # 압축표에서 이름 옆에 남길 두 열 — 앞의 것일수록 먼저(열 머리로 고른다). 하나도 안 걸리면 앞의 두 값 열.
-_KEYS = (r'^매매 실거래|^2026년 .*중위값|^중위값', r'^필요 현금', r'^2025년 .*중위값', r'^실거주 매물', r'^전세', r'^입주 예정', r'^배정초|^가까운 초',
+_KEYS = (r'^매매 실거래|^2026년 .*중위값|^중위값', r'^필요 현금', r'^2025년 .*중위값', r'^실거주 매물', r'^전세(?! 매물)', r'^입주 예정', r'^배정초|^가까운 초',
          r'^세대수 등급', r'역 .*(?:거리|도보)$', r'^건수', r'^세대수$')
 
 
@@ -273,6 +273,8 @@ def rt_table(head, rows, inline, kind):
         for j, c in list(enumerate(r))[1:]:
             big, small = cell_parts(head[j] if j < len(head) else '', c)
             k = cls.get(j) or ('kx' if keys else '')
+            if j in cls and '중위' in key_head(head[j]) and '~' in big and ', ' not in big and '중위' not in big:
+                small = ('범위 ' + small).strip()      # 거래가 한두 건이라 범위만 적은 칸 — 휴대폰 머리가 '중위'라 그대로 두면 범위를 중위값으로 읽는다(2026-12-26). '범위, 중위값'을 함께 적은 칸에는 붙이지 않는다
             nw = ' nw' if len(big) <= NB_MAX else ''                    # 짧은 값만 한 줄로 못 박는다('아직 매매 실거래 없음(입주 직후)'이 열을 넓혔다)
             big, small = inline(big), inline(small)
             big = re.sub(r'\((중위 [^()<>]{1,14})\)', r'<span class="nb">(\1)</span>', big)

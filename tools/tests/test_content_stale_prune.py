@@ -59,3 +59,16 @@ def test_main_calls_the_prune_after_building():
     """생성기 main 이 실제로 이 정리를 부른다 — 함수만 있고 호출이 빠지면 같은 사고가 그대로 난다."""
     src = io.open(os.path.join(HERE, '..', 'make_content_pages.py'), encoding='utf-8').read()
     assert 'prune_stale_pages(written, wrote)' in src, 'main 이 옛 페이지 정리를 부르지 않는다'
+
+
+def test_a_removed_page_leaves_the_sitemap(monkeypatch, tmp_path):
+    """지운 글의 주소는 sitemap 에서도 빠진다(남으면 검색엔진에 404 를 알린다, 2026-12-25 전체 리뷰). 이웃 줄은 그대로다.
+    변이(확인): update_sitemap 의 gone 줄을 지우면, main 이 removed 를 넘기지 않으면 빨개진다."""
+    one = '\n  <url>\n    <loc>%s/danji/%s/</loc>\n    <lastmod>2030-01-01</lastmod>\n    <priority>0.8</priority>\n  </url>'
+    x = '<urlset>' + ''.join(one % (M.I.SITE, s) for s in ('a', 'b', 'c')) + '\n</urlset>\n'
+    (tmp_path / 'sitemap.xml').write_text(x, encoding='utf-8')
+    monkeypatch.setattr(M.I, 'ROOT', str(tmp_path))
+    M.I.update_sitemap([], ['/danji/b/'])
+    assert (tmp_path / 'sitemap.xml').read_text(encoding='utf-8') == x.replace(one % (M.I.SITE, 'b'), '')
+    src = io.open(os.path.join(os.path.dirname(M.__file__), 'make_content_pages.py'), encoding='utf-8').read()
+    assert 'I.update_sitemap(entries, removed)' in src

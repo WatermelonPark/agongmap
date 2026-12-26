@@ -614,3 +614,39 @@ def test_confirmed_value_replaces_the_provisional_label():
     # 꼬리표가 떨어졌으므로 늦게 온 잠정 증감률이 확정값을 덮지 않는다
     U.merge_prov(D, {nxt: {r: RATE for r in regions}}, DEC)
     assert D['dates'][-1] == '%d.%02d' % nxt and D['series'][regions[0]][-1] == confirmed[regions[0]]
+
+
+@pytest.mark.parametrize('which,window', [('weekly', 20), ('monthly', None)])
+def test_one_sido_missing_from_the_whole_window_keeps_its_saved_values(monkeypatch, tmp_path, which, window):
+    """원천이 시도 하나의 이름만 바꾸면 그 시도만 창 전체가 빈다 — 저장된 값을 지키고 .fetch_failed 에 남긴다. 예전 보류는 시도가 **전부** 빌 때만
+    서서, 강원 20주·14달이 '소급수정'이라는 이름으로 None 에 덮였다(2026-12-25 전체 리뷰). 다른 시도의 정정은 그대로 실린다.
+    변이(확인): _hold_one_sido 의 부름을 지우면 빨개진다. 픽스처: 저장분의 최근 창을 다시 받은 응답에서 강원 열만 None, 다른 한 칸은 정정."""
+    run = _Run(monkeypatch, tmp_path)
+    cur = run.before[which]
+    resp = _truncated(cur, -(window or U.RECENT_MONTHS), None)
+    i = resp['regions'].index('강원')
+    for r in resp['rows']:
+        for k in ('ma', 'je', 'wo'):
+            if isinstance(r.get(k), list):
+                r[k] = [None if j == i else x for j, x in enumerate(r[k])]
+    j = resp['regions'].index('서울')
+    resp['rows'][-1]['ma'][j] = 9.87
+    run.set('fetch_' + which, resp)
+    got = run.main()[which]
+    c = cur['regions'].index('강원')
+    for a, b in zip(got['rows'], cur['rows']):
+        assert a['p'] == b['p'] and all(a[k][c] == b[k][c] for k in ('ma', 'je')), a['p']
+    assert got['rows'][-1]['ma'][j] == 9.87, '다른 시도의 정정까지 막혔다'
+    assert which + ':강원 결측 보류' in run.file('.fetch_failed')
+
+
+def test_one_missing_sido_is_held_even_when_another_period_is_all_empty():
+    """같은 응답에 시도가 전부 빈 시점이 섞여도 한 시도의 보류가 선다 — 그 시점을 저장분으로 되돌린 뒤에 세면 '값이 있다'로 보였다(2026-12-26
+    재검토). 변이(확인): _one_sido_gone 을 되돌린 rows 로 부르면 빨개진다. 픽스처: 강원이 내내 빈 세 시점, 가운데는 모든 시도가 빔."""
+    regs = ['서울', '강원']
+    row = lambda p, a, b: {'p': p, 'ma': [a, b], 'je': [a, b]}
+    cur = {'regions': regs, 'rows': [row('2030.01', 1, 2), row('2030.02', 3, 4), row('2030.03', 5, 6)]}
+    new = {'regions': regs, 'rows': [row('2030.01', 1, None), row('2030.02', None, None), row('2030.03', 9, None)]}
+    failed = []
+    U._hold_sido_empty(new, cur, failed)
+    assert [r['ma'] for r in new['rows']] == [[1, 2], [3, 4], [9, 6]] and 'monthly:강원 결측 보류' in failed

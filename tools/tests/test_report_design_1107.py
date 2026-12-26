@@ -345,3 +345,36 @@ def test_cycle_reference_sections_are_folded_and_open_from_links():
     assert re.search(r"/\^#ref\[1-4\]\$/", s) and "hashchange" in s and "details.refd" in s, '#refN 으로 오면 펴는 스크립트가 없다'
     # 들어오는 링크가 실제로 #refN 을 쓴다 — 블로그 초안 도구와 이 페이지의 다음 링크.
     assert 'href="#ref1"' in s
+
+
+def test_quarter_table_fade_has_its_style():
+    """분기표를 감싸는 .cue 의 규칙을 시도 리포트가 스스로 싣는다 — 홈 app.css 에서 지도용 흐림을 걷으며 같이 사라져, 390px 에서 표가 잘려도 단서가
+    없었다(2026-12-25 전체 리뷰). 지도 상자는 감싸지 않는다(대표 결정). '리포트 공유하기' 단추는 두 번 눌러도 원래 글자로 돌아온다.
+    변이(확인): WK_CSS 에서 CUE_CSS 를 빼면, 공유 단추의 원래 글자를 누를 때마다 저장하면 빨개진다."""
+    import make_sido_pages as P
+    import make_weekly_page as MW
+    assert MW.CUE_CSS in P.WK_CSS
+    s = P.share_section('서울')
+    assert 'if(b._o==null)b._o=b.innerHTML' in s and 'clearTimeout(b._t)' in s
+
+
+def test_basic_stats_tooltip_shows_the_unit_not_the_word_year():
+    """기본통계 그래프의 말풍선은 '연 %' 단위에서 '%' 를 보인다 — 첫 낱말만 떼어 '2.8 연'으로 나왔다(2026-12-25 전체 리뷰).
+    변이(확인): replace(/^연 /,'') 를 지우면 빨개진다."""
+    import _js as J
+    src = _read('home-stats.js')
+    expr = re.search(r"\$\{fmtN\(c\.raw\)\} \$\{(unitT\(D\.unit\).*?)\}`", src).group(1)
+    got = J.node('const unitT=u=>u, f=u=>{const D={unit:u};return %s;};process.stdout.write(JSON.stringify(["연 %%","천 호","%%"].map(f)));' % expr)
+    assert got == ['%', '천', '%']
+
+
+def test_sido_report_sections_are_closed():
+    """시도 리포트의 div·section 여닫음이 맞는다 — '숫자로 보면' 절의 div 하나가 열린 채 19쪽에 나갔다(2026-12-25 전체 리뷰).
+    변이(확인): 그 절의 닫는 태그 하나를 빼면 빨개진다. 픽스처: 저장소의 실제 자료로 구운 서울·부산."""
+    adv, stats, calc = _ctx()
+    pq = M.price_quarters(adv)
+    for z in ('서울', '부산'):
+        page = M.build_page(z, calc, stats, pq, calc['zones'], adv.get('weekly'), monthly=adv.get('monthly'))
+        body = re.sub(r'<script.*?</script>|<!--.*?-->', '', page, flags=re.S)
+        for tag in ('div', 'section', 'table'):
+            assert len(re.findall(r'<%s[ >]' % tag, body)) == body.count('</%s>' % tag), tag

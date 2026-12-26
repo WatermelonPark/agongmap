@@ -415,6 +415,12 @@ def _city_path(data):
     return {n: f for n, f in have.items() if CT.city(data, n)}
 
 
+def _post_window(data):
+    """원고가 고정한 가장 이른 3년 창 — 자료의 기준월로 창을 뽑으면 새해 첫 배치에서 창이 한 해 밀려 이 파일의 시험이 배치를 막는다(2026-12-26)."""
+    first = min(str(CM.read(p, s, g, lenient=True)[0]['date'])[:4] for s, g, p in CM.posts(ROOT))
+    return CT.for_post(data, {'date': first})
+
+
 def test_city_values_agree_with_the_city_tables():
     """도시 값 자리표(need·pop·peak·share)가 같은 도시의 표와 어긋나지 않는다.
 
@@ -423,7 +429,7 @@ def test_city_values_agree_with_the_city_tables():
     나란히 실리므로, 둘이 갈리면 읽는 사람이 바로 본다.
     픽스처: tools/data/city_moveins.json 의 실제 도시 전부. 그 파일이 없으면 검사할 것이 없으니 건너뛴다.
     """
-    data = CT.load()
+    data = _post_window(CT.load())
     cities = sorted(_city_path(data))
     if not cities:
         pytest.skip('도시 자료가 없다')
@@ -445,7 +451,8 @@ def test_city_values_agree_with_the_city_tables():
         # peak: 단지 목록에서 달마다 더해 가장 많은 달과 같은가
         agg = {}
         for r in f['rows']:
-            agg[r['ym']] = agg.get(r['ym'], 0) + r['n']
+            if r['ym'][5:7] != '00':          # 달이 정해지지 않은 단지는 '몰리는 달'에 끼지 않는다
+                agg[r['ym']] = agg.get(r['ym'], 0) + r['n']
         ym, n = max(sorted(agg.items()), key=lambda x: x[1])
         # ratio: 두 해 행의 세대 수 비와 같은가(콘텐츠-도시 요청으로 연 자리표)
         ys = [r[0] for r in got]
@@ -538,7 +545,7 @@ def test_city_tables_drop_empty_columns_and_say_what_the_list_covers():
             assert head == ['입주 예정', '단지(구)', '세대'], '%s: 구를 단지 옆 괄호로 접지 않았다 — %s' % (name, head)
             gu1 = f['rows'][0].get('gu') or '구 미상'
             assert rows[0][1].endswith('(%s)' % gu1), '%s: 단지 칸에 구가 없다 — %s' % (name, rows[0])
-        assert re.match(r'^\d{2}\.\d{1,2}$', rows[0][0]), '%s: 입주 예정 칸이 표 칸 날짜 꼴(27.2)이 아니다 — %s' % (name, rows[0][0])
+        assert all(re.match(r'^\d{2}(\.([1-9]|1[0-2])|년 중)$', r[0]) for r in rows), '%s: 입주 예정 칸이 표 칸 날짜 꼴(27.2)이 아니다 — %s' % (name, rows[0][0])
         assert '입주분까지 공개된 목록' in note, '%s: 각주가 목록 범위를 말하지 않는다 — %s' % (name, note)
         assert re.search(r'\(\d{1,2}/\d{1,2} 조사\)', note), '%s: 각주에 조사일(10/27 꼴)이 없다 — %s' % (name, note)
     assert saw_gu and saw_flat, '구가 갈리는 도시와 갈리지 않는 도시를 둘 다 밟지 못했다'
@@ -741,7 +748,7 @@ def test_card_text_matches_the_manuscript_title():
             continue
         meta, _ = CM.read(path, sec, slug)
         try:
-            want = CT.fill_inline(meta['title'], data)
+            want = CT.fill_inline(meta['title'], CT.for_post(data, meta))
         except CT.Pending:
             want = meta['title']
         from PIL import Image
@@ -1655,7 +1662,7 @@ def test_a_year_not_published_yet_is_a_wait_not_an_error(tmp_path):
     픽스처: 실제 도시 하나에서 창의 마지막 해를 **지운** 자료를 지어 쓴다 — 오늘 자료에 그런 도시가
       있는지에 기대지 않는다.
     """
-    data = CT.load()
+    data = CT.for_post(CT.load(), {'date': '2026-11-05'})      # 아래 모의 글의 작성일 — 창은 자료가 아니라 글이 정한다
     want = CT._future_years(data)
     cities = dict(_city_json().get('cities') or {})
     full = [n for n, f in sorted(cities.items())
@@ -1760,7 +1767,7 @@ def test_neighbors_and_region_box_skip_posts_that_did_not_build(tmp_path, monkey
     monkeypatch.setattr(MC, 'build_reports', lambda metas, data: ('<html></html>', None))
     monkeypatch.setattr(MC.SP, 'read_old', lambda fp: None)
     monkeypatch.setattr(MC.SP, 'keep_dates', lambda page, old, lm: (page, lm, False))
-    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries: None)
+    monkeypatch.setattr(MC.I, 'update_sitemap', lambda entries, gone=(): None)
     for name in ('write_home_recent', 'write_zone_posts', 'write_weekly_column', 'write_moveins_cities'):
         monkeypatch.setattr(MC, name, lambda metas: 0)
     assert MC.main() == 0
@@ -1846,3 +1853,50 @@ def test_popular_posts_follow_the_file_and_disappear_when_stale(tmp_path):
     have = {'%s/%s' % (m['section'], m['slug']) for m in _built_metas()}
     assert real['from'] < real['to'] and len(set(real['posts'])) == len(real['posts'])
     assert len([p for p in real['posts'] if p in have]) >= 3
+
+
+def test_links_to_posts_that_are_not_baked_become_plain_text():
+    """자료를 기다려 굽지 못한 글로 가는 본문 링크는 글자만 남고, 구운 글·목록·다른 페이지 링크는 그대로다(광명 입주물량 글의 404, 2026-12-25).
+    변이(확인): build_page 에서 drop_dead_links 를 빼면 마지막이, 걸러 내는 조건을 뒤집으면 앞이 빨개진다."""
+    have = [{'section': 'danji', 'slug': 'ok-1'}]
+    s = '<a href="/danji/ok-1/">가</a> <a class="x" href="/danji/wait-1/#faq">나 <b>다</b></a> <a href="/danji/">라</a> <a href="/zone/x/">마</a>'
+    assert MC.drop_dead_links(s, have) == s.replace('<a class="x" href="/danji/wait-1/#faq">나 <b>다</b></a>', '나 <b>다</b>')
+    meta = {'section': 'danji', 'slug': 'x-link', 'title': '제목', 'summary': '요약입니다.', 'topic': 'redevelop', 'date': '2030-01-09',
+            'updated': '2030-01-10', 'sources': ['국토교통부']}
+    page, _ = MC.build_page(meta, '## 첫 절\n\n[기다리는 글](/danji/wait-1/)에 적었습니다.\n', CT.load(), others=[meta])
+    assert '/danji/wait-1/' not in page and '기다리는 글' in page
+
+
+def test_share_edition_moves_with_a_title_that_carries_data(tmp_path):
+    """제목에 데이터 숫자가 든 글은 숫자가 바뀌면 카드 주소와 공유 링크 회차가 달라진다. 그 밖의 글은 갱신일만 쓴다.
+    변이(확인): share_edition 이 갱신일만 돌려주면 빨개진다."""
+    a = {'section': 'city', 'slug': 'x', 'updated': '2030-01-10', 'title': '진주 24%', 'summary': '요약', 'title_data': True}
+    b = dict(a, title='진주 31%')
+    pa, pb = MC.share_payload(a, str(tmp_path)), MC.share_payload(b, str(tmp_path))
+    assert pa['url'] != pb['url'] and re.search(r'utm_campaign=post_20300110_[0-9a-f]{6}$', pa['url'])
+    assert MC.share_edition(a) != MC.share_edition(b)
+    assert MC.share_edition(dict(a, title_data=False)) == '2030-01-10'
+    # 카드 주소나 회차만 달라진 글은 '바뀐 글'이 아니다 — 카드가 새로 생긴 날 글 수백 편의 수정일이 함께 오르지 않게.
+    old = '<i>"dateModified": "2030-01-10"</i> /share/section-city.png?v=2030-01-10 utm_campaign=post_20300110"'
+    new = old.replace('section-city.png?v=2030-01-10', 'post-city-x.png?v=2030-01-10-abc123').replace('post_20300110', 'post_20300110_abc123').replace('"dateModified": "2030-01-10"', '"dateModified": "2030-02-01"')
+    got, lm, changed = MC.SP.keep_dates(new, old, '2030-02-01')
+    assert (lm, changed) == ('2030-01-10', False) and 'post-city-x.png?v=2030-01-10-abc123' in got and 'post_20300110_abc123' in got
+
+
+def test_a_broken_popular_file_only_drops_the_block(tmp_path, capsys):
+    """손으로 고치는 popular.json 의 오타는 '많이 본 글' 절만 빼고 경고를 남긴다 — 예전엔 생성기가 죽어 그날 데이터 커밋이 막힐 수 있었다.
+    변이(확인): ValueError·KeyError·TypeError 갈래를 지우면 빨개진다."""
+    metas = [{'section': 'danji', 'slug': 's%d' % i, 'title': '글'} for i in range(4)]
+    (tmp_path / 'content').mkdir()
+    ok = {'from': '2030-01-01', 'to': '2030-01-28', 'posts': ['danji/s0', 'danji/s1', 'danji/s2']}
+    for bad in (dict(ok, to='2030-1-4'), dict(ok, posts=None), {'posts': []}, [], '{'):
+        (tmp_path / 'content' / 'popular.json').write_text(bad if isinstance(bad, str) else json.dumps(bad), encoding='utf-8')
+        assert MC.popular_block(metas, str(tmp_path), '2030-02-01') == '' and 'popular.json' in capsys.readouterr().out, bad
+
+
+def test_map_credit_link_is_not_opened_as_a_picture():
+    """위치 지도 밑 '© OpenStreetMap' 링크는 크게 보기 창이 가로채지 않는다 — 지도와 그림이 다 있는 글에서 깨진 그림이 떴다(2026-12-26 리뷰).
+    변이(확인): VIEW_JS 의 :not(.mpf) 를 지우면 빨개진다. 지도 틀이 정말 mpf 를 다는지도 구운 글로 본다."""
+    assert ".cfig:not(.mpf) figcaption a" in MC.VIEW_JS
+    src = io.open(os.path.join(ROOT, 'tools', 'content_blocks.py'), encoding='utf-8').read()
+    assert 'class="cfig mpf"' in src

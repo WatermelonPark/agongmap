@@ -356,14 +356,15 @@ def _mask_dates(html):
 
 
 # 주소에 내용 해시가 붙는 공용 조각 — 해시만 바뀐 것은 그 페이지의 내용이 바뀐 것이 아니다.
-ASSET_RE = re.compile(r'/(find\.js|desk\.css)\?v=\w+')
+# 글 공유 카드 주소·공유 링크 회차도 같다(카드가 새로 생기거나 판이 바뀐 것이지 글이 바뀐 것이 아니다, 2026-12-25).
+ASSET_RE = re.compile(r'/(find\.js|desk\.css)\?v=\w+|(/share/)(?:post|section)-[\w.-]+\.png\?v=[\w-]+|(utm_campaign=post_)\w+')
 
 
 def _swap_assets(old_html, new_html):
     """옛 페이지의 공용 조각 주소만 새 판 것으로(그 밖은 옛 글자 그대로) — find.js 한 글자를 고친 날 리포트·지표 23쪽의
     dateModified·'페이지 수정'·sitemap lastmod 가 모두 그날로 올랐다(2026-12-01 리뷰)."""
-    now = {m.group(1): m.group(0) for m in ASSET_RE.finditer(new_html)}
-    return ASSET_RE.sub(lambda m: now.get(m.group(1), m.group(0)), old_html)
+    now = {m.group(m.lastindex): m.group(0) for m in ASSET_RE.finditer(new_html)}
+    return ASSET_RE.sub(lambda m: now.get(m.group(m.lastindex), m.group(0)), old_html)
 
 
 def read_old(path):
@@ -650,8 +651,8 @@ def share_section(z):
         'method:navigator.share?"web_share":"copy",region:rk});}catch(e){}'
         'if(navigator.share){navigator.share({title:t,text:x,url:u}).catch(function(){});return;}'
         'var b=document.querySelector(".zshare-btn");'
-        'function done(m){if(!b)return;var o=b.innerHTML;b.textContent=m;'
-        'setTimeout(function(){b.innerHTML=o;},2000);}'
+        'function done(m){if(!b)return;if(b._o==null)b._o=b.innerHTML;b.textContent=m;'
+        'clearTimeout(b._t);b._t=setTimeout(function(){b.innerHTML=b._o;},2000);}'
         'if(navigator.clipboard&&navigator.clipboard.writeText){'
         'navigator.clipboard.writeText(t+"\\n"+u).then(function(){done("링크가 복사됐어요");})'
         '.catch(function(){done("복사 실패 — 주소창을 복사하세요");});}'
@@ -842,7 +843,7 @@ WK_CSS = ('.ztb th small.zbase{display:block;font-size:13px;font-weight:400;colo
           '.zyear{font-size:var(--fs-dense);line-height:1.7;color:var(--ink2);margin-top:12px}.zyear b{color:var(--ink);margin-right:4px}'
           # 시세 지도(zone_map): 주간·월간 단추는 홈 .gt(app.css), 지도 상자는 /weekly/ 머리 지도와 같은 .mm-scroll(MW.MAP_BOX_CSS)
           '.zm-seg{margin:2px 0 12px}.zm-cap{font-size:13px;line-height:1.6;color:var(--muted);margin:8px 0 12px}'
-          + MW.MAP_BOX_CSS)
+          + MW.MAP_BOX_CSS + MW.CUE_CSS)   # 분기표 가장자리 흐림(zone.js cueBox)의 규칙 — app.css 에서 지도용을 걷으며 함께 사라졌던 것(2026-12-25)
 
 
 def _wk_cell(v):
@@ -1336,7 +1337,7 @@ def build_page(z, calc, stats, pq, others, weekly=None, names=None, monthly=None
         # 값(<span>)을 칸 제목 <b> 안에 둔다(D3) — 검색 스니펫이 '누적 순부족'만 뽑지 않고 '누적 순부족 311,689세대 부족'을
         # 뽑게. 겉모습은 그대로다(.zcell span 이 block·큰 글자, 색은 WK_CSS 의 .zcell b span).
         h.append('<div class="zcell"><b>%s <span>%s</span></b><i>%s</i></div>' % (k, v, note))
-    h.append('</div></section>')
+    h.append('</div></div></section>')
     h.append(POSTS_SLOT)   # 이 지역 글(make_content_pages 가 채운다) — 판정 숫자 바로 뒤
 
     # ── 기간별 표 ──

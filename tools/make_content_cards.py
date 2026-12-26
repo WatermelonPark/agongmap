@@ -67,6 +67,12 @@ def _bold_cmap():
     return set(TTFont(os.path.join(CK.FONT_DIR, CK.FONT_FILES['Bold'])).getBestCmap())
 
 
+def card_text(title):
+    """카드에 그릴 글자 — 카드 글꼴에 없는 '㎡' 는 'm²' 로 그린다. 예전엔 그 글자 하나로 카드를 통째로 건너뛰어 단지 글 178편의
+    공유 미리보기가 제목 없는 섹션 공통 카드로 나갔다(2026-12-25 전체 리뷰). PNG 글 칸의 title 은 원고 제목 그대로다."""
+    return title.replace('㎡', 'm²')
+
+
 def _font_misses(text):
     """카드 글꼴에 없는 글자. 두부(□)가 박힌 카드를 퍼뜨리지 않으려고 먼저 본다.
 
@@ -181,16 +187,16 @@ def main(argv=None):
             skipped.append(str(e))
             continue
         try:
-            title = CT.fill_inline(meta['title'], data)
+            title = CT.fill_inline(meta['title'], CT.for_post(data, meta))      # 3년 창은 글이 정한다 — 페이지 제목과 같은 수
         except Exception:
             title = meta['title']
-        miss = _font_misses(title)
+        miss = _font_misses(card_text(title))
         if miss:
             # 두부가 박힌 카드를 퍼뜨리지 않는다. 그 글은 섹션 공통 카드로 떨어진다.
             skipped.append('%s/%s: 카드 글꼴에 없는 글자 %s' % (sec, slug, ''.join(miss)))
             continue
         chip = MC.SECTION_META[sec][0]
-        img, lines = draw_card(title, chip, (meta.get('region') or '').strip())
+        img, lines = draw_card(card_text(title), chip, (meta.get('region') or '').strip())
         if save(img, card_rel(sec, slug), {'title': title, 'chip': chip, 'lines': '\n'.join(lines)}):
             wrote += 1
         secs.add(sec)

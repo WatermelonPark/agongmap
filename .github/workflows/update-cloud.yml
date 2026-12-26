@@ -813,7 +813,10 @@ jobs:
           if [ -n "$AN" ]; then gh issue view "$AN" --json body --jq .body > _state_in.txt 2>/dev/null || : > _state_in.txt; fi
           # 경보 이슈가 없거나 닫혀 있으면 위가 비어 있다 — 캐시에 남긴 표식으로 시계를 잇는다(백로그 59).
           # 이게 없으면 이슈가 닫히는 날마다 멈춤 시계가 처음으로 돌아가 '하루 넘게 멈춤' 메일이 늦거나 반복된다.
-          if [ ! -s _state_in.txt ] && [ -s .stall_state/state.txt ]; then cp .stall_state/state.txt _state_in.txt; fi
+          # 감시·예약 시험이 그 사이 새 경보 이슈를 열면 본문은 있는데 표식이 없다 — 표식이 있는지로 판단하고 표식만 덧붙인다(2026-12-25).
+          if ! grep -q '<!-- stall ' _state_in.txt && [ -s .stall_state/state.txt ]; then
+            { echo; grep -o '<!-- stall [^>]*-->' .stall_state/state.txt || true; } >> _state_in.txt
+          fi
           rm -f _state_out.txt
           if ! python3 tools/format_batch_report.py "$R" --kst "$KST" --run-url "$RUN" --owner "$OWNER" --weekday "$WD" --meta _report.meta \
                  --state-in _state_in.txt --state-out _state_out.txt > _report.md; then

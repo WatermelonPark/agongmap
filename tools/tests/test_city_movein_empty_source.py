@@ -10,6 +10,7 @@
 무엇을 깨뜨리면 빨개지나(실제로 확인): fetch 의 재시도 루프를 한 번으로 줄이면 ①이, 빈 목록 검사를 지우면 ②가,
 build 의 SourceEmpty 처리를 지우면 ③이 빨개진다.
 """
+import http.client
 import json
 import os
 import sys
@@ -145,3 +146,35 @@ def test_unit_filling_failure_never_stops_the_build(monkeypatch, tmp_path):
     monkeypatch.setattr(M, 'city_facts', facts)
     got = M.build({'무안': '전남광주', '김해': '경남'}, '2026-11')['cities']
     assert got['무안'] == last['무안'] and got['김해'] == {'sido': '경남', 'fresh': True}
+
+
+def test_network_error_on_one_sido_keeps_the_others_fresh(monkeypatch, tmp_path):
+    """한 시도의 연결 오류는 그 시도의 도시만 지난 값으로 두고 나머지는 갱신한다. 한 곳도 못 받으면 파일을 두고 1 로 끝난다(워크플로가 경고를 남긴다).
+    예전엔 main 의 '캐시가 없다' 갈래로 새어 모든 도시가 옛 값으로 남고 정상 종료했다(2026-12-25 전체 리뷰).
+    변이(확인): build 의 (IOError, OSError) 갈래를 지우면 앞이, FetchFailed 를 지우면 뒤가 빨개진다. 픽스처: 경남만 / 모두 시간 초과."""
+    monkeypatch.setattr(C, 'CACHE', str(tmp_path / 'nocache'))
+    out = tmp_path / 'city_moveins.json'
+    last = {'시흥': {'sido': '경기', 'by_year': {'2028': 500}}, '김해': {'sido': '경남', 'by_year': {'2028': 1}}}
+    out.write_text(json.dumps({'cities': last}, ensure_ascii=False), encoding='utf-8')
+    before = out.read_bytes()
+    monkeypatch.setattr(M, 'OUT', str(out))
+    monkeypatch.setenv('DATA_GO_KR_KEY', 'x')
+    monkeypatch.setattr(M, 'cities_wanted', lambda: {'시흥': '경기', '김해': '경남'})
+    monkeypatch.setattr(M, 'city_facts', lambda city, sido, start: {'sido': sido, 'fresh': True})
+    dead = {'경남', '경기'}
+
+    err = [TimeoutError('timed out')]
+
+    def fetch(sido):
+        if sido in dead:
+            raise err[0]
+    monkeypatch.setattr(M.CMV, 'fetch', fetch)
+    assert M.main(['--fetch']) == 1 and out.read_bytes() == before
+    dead.discard('경기')
+    assert M.main(['--fetch']) == 0
+    got = json.loads(out.read_text(encoding='utf-8'))['cities']
+    assert got['시흥'] == {'sido': '경기', 'fresh': True} and got['김해'] == last['김해']
+    for err[0] in (json.JSONDecodeError('x', '<html>', 0), http.client.IncompleteRead(b'')):      # 200 인데 JSON 이 아니거나 잘린 응답
+        out.write_bytes(before)
+        assert M.main(['--fetch']) == 0
+        assert json.loads(out.read_text(encoding='utf-8'))['cities'] == got

@@ -683,11 +683,14 @@ def build_moveins(adv, today=None):
         MOVEINS_EST, Y, num(nat26), Y1, num(nat27), num(sudo[Y] or 0), num(sudo[Y1] or 0))
     url = SITE + '/moveins/'
 
+    # 머리 해의 네 분기가 모두 준공 실적이면(해가 바뀌고 1분기 실적이 나오기 전 석 달쯤) '추정'이라 적지 않는다(2026-12-25 전체 리뷰)
+    est_y = any(r.get('e') for r in rows if r['p'].startswith(Y))
+
     body = """<header class="wrap">
   <div class="chip">지표 해설</div>
   <h1>아파트 입주물량 —<br>공급이 시장에 도착하는 순간</h1>
   <div class="big">%(nat26)s<small>세대</small></div>
-  <div class="bigsub">%(Y)s년 전국 입주물량(준공 실적+%(est)s) <span class="nw">· %(Y1)s년 %(nat27)s세대</span></div>
+  <div class="bigsub">%(Y)s년 전국 입주물량(준공 실적%(est)s) <span class="nw">· %(Y1)s년 %(nat27)s세대</span></div>
 </header>
 
 <section class="wrap">
@@ -731,11 +734,12 @@ def build_moveins(adv, today=None):
            lead_y='%g년' % (SZ.LEAD_Q / 4.0), back_y='%g년' % (SZ.BACKLOG_WINDOW / 4.0), est_txt=est_regions_text(),
            occ_lo=SZ.OCC_LO_PCT, occ_hi=SZ.OCC_HI_PCT,
            sudo26=num(sudo[Y] or 0), sudo27=num(sudo[Y1] or 0),
-           sudodir=updown(sudo[Y], sudo[Y1]), Y0=years[0], Y=Y, Y1=Y1, est=MOVEINS_EST,
+           sudodir=updown(sudo[Y], sudo[Y1]), Y0=years[0], Y=Y, Y1=Y1, est='+' + MOVEINS_EST if est_y else '',
            city=city_html())
 
     html = fill(SHELL, title=title,
-                ogtitle='아파트 입주물량 — %s년 전국 %s세대(%s 포함)' % (Y, num(nat26), MOVEINS_EST),
+                ogtitle='아파트 입주물량 — %s' % ('%s년 전국 %s세대(%s 포함)' % (Y, num(nat26), MOVEINS_EST) if est_y else
+                                                 '%s년 전국 %s세대, %s년은 %s' % (Y, num(nat26), Y1, MOVEINS_EST)),
                 desc=desc, url=url, body=body,
                 ld=ld_pack('아파트 입주물량 — 시도별 입주 예정과 의미', desc, url, '입주물량', today),
                 src='국토교통부 주택건설실적(준공·착공)',
@@ -744,10 +748,12 @@ def build_moveins(adv, today=None):
 
 
 # ---- sitemap ---------------------------------------------------------------
-def update_sitemap(entries):
-    """entries: [(path('/moveins/'), lastmod_iso)] — 있으면 lastmod 갱신, 없으면 추가."""
+def update_sitemap(entries, gone=()):
+    """entries: [(path('/moveins/'), lastmod_iso)] — 있으면 lastmod 갱신, 없으면 추가. gone: 페이지를 지운 path — 그 url 줄도 뺀다."""
     p = os.path.join(ROOT, 'sitemap.xml')
     x = io.open(p, encoding='utf-8').read()
+    for path in gone:
+        x = re.sub(r'\s*<url>\s*<loc>%s</loc>(?:(?!</url>).)*</url>' % re.escape(SITE + path), '', x, flags=re.S)
     for path, lm in entries:
         loc = SITE + path
         pat = r'(<loc>%s</loc>\s*<lastmod>)[^<]*(</lastmod>)' % re.escape(loc)

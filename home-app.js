@@ -11,7 +11,7 @@
    새로고침 뒤 첫 부팅이 결과를 build_reload 로 한 번 잰다(현장에서 실제로 일어나는지 보려고).
    판 값은 sw.js 의 VERSION 과 같다 — VERSION 을 올리면 index.html data-build 와 여기, 분할 파일(home-stats.js)의
    판 표식도 같이(test_home_build). 분할 파일 쪽 대조는 아래 partBuildOk(B11). */
-const HOME_BUILD='v230';
+const HOME_BUILD='v231';
 let BUILD_RELOAD=false;
 (function(){
   try{
@@ -219,6 +219,16 @@ function lateBlock(cur,late){
   }
   return out;
 }
+/* 기본통계 계열도 같은 규칙 — 준공·착공은 data-core.js 와 data-rest.json 에 다 있는데, 서비스워커가 옛 data-rest.json 을 주면 홈 표·그래프의
+   최신 분기가 옛 값으로 돌아가 모자라게 나왔다(2026-12-25 전체 리뷰). 늦게 온 것이 더 옛것이면 그 뒤 달만 지금 것에서 잇는다. */
+function lateStat(cur,late){
+  const lastD=s=>s&&s.dates&&s.dates.length?s.dates[s.dates.length-1]:'';
+  if(!cur||!late||lastD(late)>=lastD(cur))return late;
+  const n=cur.dates.findIndex(d=>d>lastD(late)), out=Object.assign({},late,{dates:late.dates.concat(cur.dates.slice(n)),series:{}});
+  Object.keys(late.series).forEach(k=>{ const c=cur.series[k];
+    out.series[k]=late.series[k].concat(cur.dates.slice(n).map((_,i)=>c?c[n+i]:null)); });
+  return out;
+}
 let _loaded={};
 function loadData(url){
   /* 통계 탭 진입 시 trend(그래프) → rest(기본통계 11계열) 순서로 둘 다 받는다.
@@ -238,7 +248,7 @@ function loadData(url){
   }).then(d=>{
     const A=Object.assign({},d.ADV);
     ['weekly','monthly'].forEach(k=>{ if(A[k])A[k]=lateBlock(ADV[k],A[k]); });
-    Object.assign(ADV,A); Object.assign(STATS,d.STATS);
+    Object.assign(ADV,A); Object.keys(d.STATS||{}).forEach(k=>{ STATS[k]=lateStat(STATS[k],d.STATS[k]); });
     // 통계 화면 파일(home-stats.js)이 아직 오는 중이거나 못 받았으면 그 안내를 남긴다
     if(box&&!PART_WAIT&&!PART_FAIL)box.style.display='none';
   }).catch(e=>{
@@ -278,6 +288,7 @@ function showView(v,updateHash){
     if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
   vHome.style.display=v==='home'?'':'none';
   vStats.style.display=v==='stats'?'':'none';
+  if(v==='home'&&window.TB_VIEW==='graph')renderSidoGraph();   // 시세 화면에 있는 동안 폭이 바뀌었으면 다시 그린다(같으면 아무것도 안 한다)
   window.scrollTo(0,0);
   if(v==='stats'&&!statsInited){
     /* 통계 화면 코드는 home-stats.js 에 있다(B11). statsOpen 은 그 파일과 그래프 데이터(data-trend.json)가 둘 다
@@ -1718,6 +1729,8 @@ function grSet(r){
   try{ sessionStorage.setItem('agong_gr',r); }catch(e){}
   var el=document.getElementById('graph-wrap'); if(el) el.dataset.done='';
   renderSidoGraph();
+  /* 다시 그리면 고르던 선택 상자가 새것으로 바뀐다 — 초점을 돌려놓지 않으면 화살표로 지역을 하나 넘길 때마다 끊긴다(2026-12-25 전체 리뷰) */
+  var s=document.getElementById('gr-reg'); if(s) s.focus({preventScroll:true});
 }
 function renderSidoGraph(){
   var el=document.getElementById('graph-wrap');

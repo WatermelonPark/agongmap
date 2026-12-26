@@ -368,6 +368,11 @@ def gu_of(addr, city):
     return ''
 
 
+def in_list(ym, start):
+    """목록 시작 달(start) 뒤인가. 원천은 달이 정해지지 않은 단지를 '2027-00' 으로 준다 — 그 해 1월로 보아, 새해 첫 회차에 그 해에서 빠지지 않게 한다."""
+    return (ym or '').replace('-00', '-01') >= start
+
+
 def _months(ym):
     return int(ym[:4]) * 12 + int(ym[5:7])
 
@@ -546,7 +551,7 @@ def drop_relaunched(ch):
 
 def relaunch_suspects(ch, start):
     """다시 낸 공고로 의심되지만 표(RELAUNCHED)에 없는 쌍의 이름 — 옛 공고의 입주월이 목록 기간(start 뒤)인 것만."""
-    return [(a.get('HOUSE_NM'), b.get('HOUSE_NM')) for a in ch if _ch_ym(a) >= start for b in ch if is_relaunch(a, b)]
+    return [(a.get('HOUSE_NM'), b.get('HOUSE_NM')) for a in ch if in_list(_ch_ym(a), start) for b in ch if is_relaunch(a, b)]
 
 
 def _superseded(g, groups, city):
@@ -588,9 +593,11 @@ def merge(raw, city, start):
     if plain and within is not None and head not in within:
         raise KeyError('%s — 앞말 %s 이(가) 이 캐시의 시도(%s)가 아니다' % (label, head, raw.get('sido')))
     twin = not plain and _is_metro(city) and has_twin(raw, city, within)
-    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain, twin) and (r.get('입주예정월') or '') >= start]
+    # 시작 달보다 앞선 행도 짝짓기에는 쓰고 맨 끝에서 뺀다. 먼저 빼면 해가 바뀐 날 짝을 잃은 청약홈 공고가 새 단지로 선다 — 2026-12 '성동자이리버뷰'가
+    # 빠지자 2027-02 공고 '청계리버뷰자이' 797 이 서울 2027년에 더해질 참이었다(2026-12-26 전체 리뷰).
+    occ = [r for r in raw['occ'] if in_city(r.get('주소'), city, within, plain, twin) and r.get('입주예정월')]
     # 전국 표에서 어느 시인지 정할 수 없는 줄임 주소는 넣지 않고 알린다 — 조용히 한쪽에 넣으면 남의 세대가 된다(19차)
-    amb = [r.get('주소') for r in raw['occ'] if (r.get('입주예정월') or '') >= start and ambiguous_short(r.get('주소'), city, plain, twin)]
+    amb = [r.get('주소') for r in raw['occ'] if in_list(r.get('입주예정월'), start) and ambiguous_short(r.get('주소'), city, plain, twin)]
     if amb:
         # GitHub Actions 에서는 실행 화면 주석으로도 띄운다 — 표준 오류 한 줄은 아무도 읽지 않았다(코드 리뷰 25차)
         print('%s%s — 어느 시인지 모르는 줄임 주소 %d건은 넣지 않았다: %s'
@@ -617,7 +624,7 @@ def merge(raw, city, start):
     groups = []
     for c in ch:
         ym = _ch_ym(c)
-        if not ym or ym < start:
+        if not ym or not in_list(ym, start):
             continue
         n = int(c.get('TOT_SUPLY_HSHLDCO') or 0)
         add = adds_households(c.get('HOUSE_NM'))
@@ -692,6 +699,7 @@ def merge(raw, city, start):
         # 부동산원 목록 기간인데 그쪽에 없는 공고는 목록 갱신 뒤에 나온 공고다(10-16 대구 '더샵 동인센트리체' 10-02 공고).
         g['note'] = '입주예정물량정보에 없음 · 청약 공급 세대만 셈' if g['ym'] <= occ_max else '청약 공급 세대만 셈(조합원·임대 몫 제외)'
         rows.append(g)
+    rows = [r for r in rows if in_list(r['ym'], start)]
     rows.sort(key=lambda r: (r['ym'], r['name']))
     return dict(city=label, start=start, occ_max=occ_max, rows=rows)
 

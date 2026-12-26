@@ -112,3 +112,26 @@ def test_same_view_tab_press_keeps_the_entry_state():
     m = re.search(r'if\(v===curView\)history\.replaceState\(([^,]+),', body)
     assert m, '같은 화면 갈래(v===curView)의 replaceState 를 찾지 못했다 — 코드가 바뀌었으면 이 시험도 고칠 것'
     assert m.group(1).strip() == 'history.state', '같은 화면 탭이 항목 state 를 %s 로 덮는다' % m.group(1)
+
+
+def test_a_stale_basic_stats_file_keeps_the_latest_months():
+    """옛 data-rest.json 이 늦게 와도 준공·착공의 최신 달은 코어 값이 남고, 옛 이력은 그대로 이어진다. 더 새 파일은 통째로 쓴다.
+    예전엔 통째로 덮어 홈 표의 26년 3분기 전국 준공이 58,294 → 42,050 이 됐다(2026-12-25 전체 리뷰 실측).
+    변이(확인): loadData 가 lateStat 없이 d.STATS[k] 를 그대로 실으면 빨개진다. 픽스처: 합성 계열(코어는 뒤 세 달, 묵은 파일은 앞 세 달, 새 파일은 다섯 달)."""
+    js = """
+var ADV={}, PART_WAIT=0, PART_FAIL=false, STATS={'준공':{unit:'호',dates:['2026.02','2026.03','2026.04'],series:{'전국':[2,3,4],'서울':[20,30,40]}}};
+const document={getElementById(){return null;}};
+var __NEXT=null; function fetch(u){return Promise.resolve({ok:true,json(){return Promise.resolve(__NEXT);}});}
+let _loaded={};
+""" + J.fns(_app(), 'lateBlock', 'lateStat', 'loadData') + """
+(async function(){ var o={};
+  __NEXT={STATS:{'준공':{unit:'호',dates:['2026.01','2026.02','2026.03'],series:{'전국':[1,2,3],'서울':[10,20,30],'옛':[7,7,7]}},'금리':{dates:['2026.01'],series:{}}}};
+  await loadData('/data-rest.json'); o.stale=STATS['준공']; o.rate=!!STATS['금리'];
+  _loaded={}; __NEXT={STATS:{'준공':{dates:['2026.04','2026.05'],series:{'전국':[4,5]}}}}; await loadData('/data-rest.json'); o.fresh=STATS['준공'];
+  process.stdout.write(JSON.stringify(o));
+})().catch(e=>{console.error(e&&e.stack||e);process.exit(1);});
+"""
+    o = J.node(js)
+    assert o['stale']['dates'] == ['2026.01', '2026.02', '2026.03', '2026.04'] and o['rate']
+    assert o['stale']['series'] == {'전국': [1, 2, 3, 4], '서울': [10, 20, 30, 40], '옛': [7, 7, 7, None]}
+    assert o['fresh']['series'] == {'전국': [4, 5]}

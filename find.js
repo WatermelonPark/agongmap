@@ -42,7 +42,7 @@
   /* 낱말 하나가 글자에 맞는 정도: 글자의 맨 앞이면 3, 안의 어느 낱말 앞이면 2('부산 서구'의 '서구'가 '부산 강서구'보다 먼저), 그 밖의 안이면 1,
      아니면 0. 초성만 쓴 낱말은 초성끼리 견준다. */
   function fit(text,w){
-    var k=/^[ㄱ-ㅎ]+$/.test(w)?cho:norm, n=norm(w), i=k(text).indexOf(n);
+    var k=/^[ㄱ-ㅎ]+$/.test(w)?cho:norm, n=norm(w), i=n?k(text).indexOf(n):-1;      // 빈 낱말('광역시'를 줄인 것)은 아무것도 아니다 — 모든 줄에 맞던 것
     if(i<=0) return i<0?0:3;
     return String(text).split(/[\s·]+/).some(function(t){ return k(t).indexOf(n)===0; })?2:1;
   }
@@ -51,10 +51,10 @@
     return list.map(function(x,i){ return [score(textOf(x),ws),i,x]; }).filter(function(a){ return a[0]>0; })
       .sort(function(a,b){ return b[0]-a[0]||a[1]-b[1]; }).map(function(a){ return a[2]; });
   }
-  /* 정식 이름 → 우리 이름표의 짧은 이름: '전라남도' → '전남', '서울특별시'·'서울시' → '서울', '수원시' → '수원'. 찾은 것이 없을 때만 쓴다. 두 글자는
+  /* 정식 이름 → 우리 이름표의 짧은 이름: '전라남도' → '전남', '서울특별시'·'서울시' → '서울', '수원시' → '수원'. 지역이 하나도 없을 때만 쓴다. 두 글자는
      더 줄이지 않는다 — '대구'·'중구'·'청도'가 '대'·'중'·'청'이 되면 남의 지역이 나온다. */
   function soft(w){
-    var s=norm(w).replace(/^(전|경|충)[라상청]([남북])/,'$1$2').replace(/(특별자치[시도]|특별시|광역시|자치도)$/,'');
+    var s=norm(w).replace(/^전남광주(통합)?/,'광주전남').replace(/^(전|경|충)[라상청]([남북])/,'$1$2').replace(/(특별자치[시도]|특별시|광역시|자치도)$/,'');
     return s.length>2?s.replace(/[시도군구]$/,''):s;
   }
   /* 맞은 글자만 형광으로(띄어 쓴 낱말은 처음 맞은 것 하나). 이름은 글자로만 넣는다 — 색인의 글자를 HTML 로 읽지 않는다. */
@@ -87,10 +87,15 @@
   function draw(e){
     clearTimeout(LATER);
     if(!IDX||!out) return;
-    var q=inp.value.trim(), ws=q?q.split(/\s+/):[], r=null, n=0;
+    var q=inp.value.trim(), ws=q?q.split(/\s+/).filter(norm):[], rw=ws, r=null, n=0;
     if(ws.length){
       r=found(ws); n=r.z.length+r.s.length+r.p.length;
-      if(!n){ ws=ws.map(soft); r=found(ws); n=r.z.length+r.s.length+r.p.length; }
+      /* 글이 맞았어도 지역이 없으면 줄인 이름으로 지역을 찾는다 — 글 제목에 '서울시'가 든 뒤로 '서울시'가 글만 내고 서울 리포트를 숨겼다(2026-12-25). */
+      if(!r.z.length&&!r.s.length){
+        rw=ws.map(soft).filter(Boolean); var r2=found(rw);
+        r.z=r2.z; r.s=r2.s; if(r2.p.length&&!r.p.length){ r.p=r2.p; ws=rw; }
+        n=r.z.length+r.s.length+r.p.length;
+      }
       /* 글자를 만드는 중('시흐')에는 앞 결과를 잠깐 둔다 — '없습니다'가 번쩍이지 않게. 조합이 끝나거나(compositionend) 0.4초가 지나면 그대로 그린다:
          크롬은 글자를 확정할 때 조합 중인 input 만 보내, 두기만 하면 '판교'에 '파'의 결과가 남아 Enter 가 파주를 열었다(2026-12-01 재검토). */
       if(!n&&e&&e.isComposing){ LATER=setTimeout(draw,400); return; }
@@ -105,10 +110,10 @@
       out.appendChild(c);
       return;
     }
-    var zRow=function(x){ return row(x[1],x[0]+' 아파트 공급',x[2],ws); }, sido='시도 공급 리포트';
+    var zRow=function(x){ return row(x[1],x[0]+' 아파트 공급',x[2],rw); }, sido='시도 공급 리포트';
     group(sido,r.z,4,zRow,'곳');
     group('시군구 시세'+(IDX.w?' · '+IDX.w+' 조사 매매':''),r.s,8,function(x){
-      return row((HOME?'':'/')+'#stats-market-week~'+x[1],x[0],x[3],ws,/^\+(?!0\.00)/.test(x[3])?'u':/^[−-]/.test(x[3])?'d':''); },'곳');
+      return row((HOME?'':'/')+'#stats-market-week~'+x[1],x[0],x[3],rw,/^\+(?!0\.00)/.test(x[3])?'u':/^[−-]/.test(x[3])?'d':''); },'곳');
     /* 시군구만 맞았으면 그 시군구가 든 시도의 공급 리포트도 함께 — 공급 판정은 시도 단위라 '시흥'의 답은 경기에 있다. 맞은 줄 뒤에 둔다 */
     if(!r.z.length&&r.s.length) group(sido,IDX.z.filter(function(x){ return x[0]===r.s[0][2]; }),4,zRow,'곳');
     group('글',r.p,10,function(x){ return row(x[1],x[0],x[2],ws); },'편');

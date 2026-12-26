@@ -768,3 +768,30 @@ def test_post_images_carry_their_size(tmp_path, monkeypatch):
     monkeypatch.setattr(MC, 'ROOT', str(tmp_path))
     got = MC.content_img_src(''.join('<p><img src="img/%s.png" alt="그림" loading="lazy"></p>' % x for x in 'abcd'), 'danji')
     assert '<img src="/content/danji/img/a.png" alt="그림" loading="lazy" width="1200" height="630">' in got and got.count('width=') == 1, got
+
+
+def test_asking_rent_is_not_called_a_median():
+    """'전세 매물'(지금 나온 매물의 호가)은 휴대폰 압축표에서 '전세 중위'라고 부르지 않고, 중위값 열이 있으면 그 열을 남긴다.
+    단지 글 7편이 매물 한 건의 호가를 '전세 중위'로 보였다(여의도 시범 18평형 5억, 실제 중위 2억 6,000만 — 2026-12-25 전체 리뷰).
+    변이(확인): key_head 의 조건을 '율' 검사로 되돌리면, _KEYS 의 (?! 매물) 을 지우면 빨개진다."""
+    med = '전세 실거래 건수·중위값(2026년 9~11월)'
+    assert CB.key_head('전세 매물') == '전세 매물' and CB.key_head('전세가율') == '전세가율'
+    assert CB.key_head(med) == CB.key_head('전세(8~10월)') == '전세 중위'
+    head = ['평형', '매물 호가', '전세 매물', med, '전세가율']
+    assert [head[j] for j in CB.key_cols(head)] == ['매물 호가', med]
+
+
+def test_a_range_under_a_median_header_says_it_is_a_range():
+    """휴대폰 머리가 '중위'인 핵심 열에서 범위만 적은 칸은 작은 줄이 '범위'로 시작한다(양재 도곡우성 '25억~27억', 2026-12-26 리뷰). 중위값 칸과
+    '중위'가 아닌 열(호가)은 그대로다. 변이(확인): rt_table 의 '범위' 줄을 지우면 빨개진다."""
+    head = ['단지', '매매 실거래(6~11월)', '실거주 매물 호가']
+    out = CB.rt_table(head, [['가', '2건 25억~27억', '3건, 5억~6억'], ['나', '9건 20억~22억, 21억', '1건, 7억']], lambda s: s, 'tight')
+    assert '25억~27억 <em>범위 2건</em>' in out and out.count('범위') == 1, out
+
+
+def test_a_cell_that_also_gives_the_median_is_not_called_a_range():
+    """단지 이름이 앞에 붙어 나눠지지 않는 칸('삼성 7건(0) 22억~26억, 23억 8,000만')은 끝 수가 중위값이다 — '범위'를 붙이지 않는다(시범1구역 글,
+    2026-12-26 리뷰). 변이(확인): rt_table 의 ', ' 조건을 지우면 빨개진다."""
+    head = ['평형', '2025년 상반기 건수(제외)·범위·중위값', '2026년 6~11월 건수(제외)·범위·중위값']
+    out = CB.rt_table(head, [['32평형', '삼성 7건(0) 22억 5,000만~26억 9,000만, 23억 8,000만', '삼성 2건(0) 25억~27억']], lambda s: s, 'tight')
+    assert out.count('범위 </em>') + out.count('<em>범위') == 1 and '23억 8,000만 <em>' not in out, out

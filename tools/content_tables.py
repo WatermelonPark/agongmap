@@ -282,7 +282,9 @@ def city_moveins(data, f, name, year=None):
         if len([g for g in gu if g]) < 2:
             q = {}
             for r in (f.get('rows') or []):
-                if r['ym'].startswith(str(year)):
+                if r['ym'].startswith(str(year)) and r['ym'][5:7] == '00':      # 달이 정해지지 않은 단지(_ms)
+                    q['시기 미정'] = q.get('시기 미정', 0) + r['n']
+                elif r['ym'].startswith(str(year)):
                     q['%sQ%d' % (year, (int(r['ym'][5:7]) - 1) // 3 + 1)] = \
                         q.get('%sQ%d' % (year, (int(r['ym'][5:7]) - 1) // 3 + 1), 0) + r['n']
             if not q and _listed(f, year):
@@ -473,7 +475,7 @@ def city_peak(data, f, year=None):
     """
     agg = {}
     for r in (f.get('rows') or []):
-        if year and not r['ym'].startswith(str(year)):
+        if (year and not r['ym'].startswith(str(year))) or r['ym'][5:7] == '00':
             continue
         agg[r['ym']] = agg.get(r['ym'], 0) + r['n']
     if not agg:
@@ -758,7 +760,10 @@ def _ds(iso):
 
 
 def _ms(ym):
+    """단지 표의 입주월 — 원천이 달을 정하지 않은 '2027-00' 은 '27년 중'(예전엔 '27.0' 으로 나갔다, 2026-12-26 전체 리뷰)."""
     import sido_zones as SZ
+    if str(ym)[4:] == '-00':
+        return '%s년 중' % ym[2:4]
     return SZ.month_short(ym)
 
 
@@ -934,7 +939,9 @@ def value(data, kind, args):
 # 그림·표·문장이 같은 수를 말하게 여기서도 위의 함수만 부른다(따로 세지 않는다). 그리는 일은 content_blocks 가 한다.
 def _month_span(yms):
     """['2026-11', '2026-12'] → '2026년 11~12월'(한 해 안의 달들)."""
-    ms = sorted({int(m[5:7]) for m in yms})
+    ms = sorted({int(m[5:7]) for m in yms} - {0})
+    if not ms:
+        return '%s년' % yms[0][:4]
     return '%s년 %d월' % (yms[0][:4], ms[0]) if len(ms) == 1 else '%s년 %d~%d월' % (yms[0][:4], ms[0], ms[-1])
 
 
