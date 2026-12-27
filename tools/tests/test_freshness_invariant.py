@@ -830,7 +830,7 @@ def test_a_series_unseen_two_rounds_running_fails_the_watch(monkeypatch, tmp_pat
     clock['t'] += 24 * 3600
     C._gate(one_round('303'))
     # 확인된 원천 정지(기한 안)는 이틀째여도 경고로만 둔다
-    paused = next(iter(C.SOURCE_PAUSED))
+    paused = '규모별 매매'
     monkeypatch.setattr(C, 'paused_until', lambda label, today=None: 'x' if label == paused else None)
     C._gate(one_round('404', paused))
     clock['t'] += 24 * 3600

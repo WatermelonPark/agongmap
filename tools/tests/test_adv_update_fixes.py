@@ -601,6 +601,7 @@ def test_size_token_only_when_the_payload_changes(monkeypatch):
     st = copy.deepcopy(U.read_current_stats())
     saved = copy.deepcopy(st['규모별'])
     monkeypatch.setattr(U, 'kosis', lambda p: [])
+    monkeypatch.setattr(U, '_rone_size_rows', lambda tbl: [])
     monkeypatch.setattr(U, '_size_series', lambda rows, is_idx: {})
     monkeypatch.setattr(U.time, 'sleep', lambda s: None)
     monkeypatch.setattr(U, 'build_size', lambda metrics, prev, failed=None: copy.deepcopy(saved))
